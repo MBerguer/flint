@@ -4,7 +4,7 @@ import type { Vec2 } from './types';
  * Tracks are authored as a list of pieces, like a slot-car set, walked by a turtle from the start line.
  * Distances are in tiles (TILE world units). Heading 0 points along +x; positive turn angles are left (counter-clockwise).
  */
-export const TILE = 8;
+export const TILE = 24;
 /** Distance between centerline samples in world units. */
 export const SAMPLE_STEP = 0.5;
 

@@ -5,7 +5,7 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
 
 ## Phase 1: one car on a real track
 
-- [ ] T001 Tuning file and real tile size
+- [x] T001 Tuning file and real tile size
   - Create `src/data/tuning.ts` exporting every starting number from D5, D6 and D7 as named constants, grouped by
     section (`DRIVE`, `JUMP`, `COLLIDE`, `RACE`, `WEAPON`), each with a one-line comment.
   - Change `TILE` in `src/sim/track.ts` to 24 (D2). Keep `tests/track.test.ts` passing.
