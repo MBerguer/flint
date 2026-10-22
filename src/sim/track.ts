@@ -1,0 +1,132 @@
+import type { Vec2 } from './types';
+
+/**
+ * Tracks are authored as a list of pieces, like a slot-car set, walked by a turtle from the start line.
+ * Distances are in tiles (TILE world units). Heading 0 points along +x; positive turn angles are left (counter-clockwise).
+ */
+export const TILE = 8;
+/** Distance between centerline samples in world units. */
+export const SAMPLE_STEP = 0.5;
+
+export type Piece =
+  | { kind: 'straight'; len: number; width?: number }
+  /** angle in degrees, radius in tiles to the centerline */
+  | { kind: 'turn'; dir: 'L' | 'R'; angle: number; radius: number; width?: number }
+  /** a straight that changes height by `rise` tiles (negative goes down) */
+  | { kind: 'slope'; len: number; rise: number; width?: number }
+  /** a straight with no ground under it: cars must be airborne to cross it */
+  | { kind: 'gap'; len: number; width?: number };
+
+export interface TrackDef {
+  id: string;
+  name: string;
+  /** default road width in tiles */
+  width: number;
+  pieces: Piece[];
+}
+
+export interface TrackSample {
+  pos: Vec2;
+  /** ground height in world units */
+  z: number;
+  /** radians */
+  heading: number;
+  /** arc length from the start line in world units */
+  s: number;
+  /** road width in world units */
+  width: number;
+  gap: boolean;
+}
+
+export interface TrackGeometry {
+  def: TrackDef;
+  samples: TrackSample[];
+  length: number;
+  /** distance between the end of the last piece and the start line, in world units; ~0 for a closed loop */
+  closureError: number;
+  headingError: number;
+}
+
+export function buildTrack(def: TrackDef): TrackGeometry {
+  const samples: TrackSample[] = [];
+  let x = 0;
+  let y = 0;
+  let z = 0;
+  let heading = 0;
+  let s = 0;
+  const push = (width: number, gap: boolean) =>
+    samples.push({ pos: { x, y }, z, heading, s, width: width * TILE, gap });
+
+  for (const p of def.pieces) {
+    const width = p.width ?? def.width;
+    if (p.kind === 'turn') {
+      const r = p.radius * TILE;
+      const total = (p.angle * Math.PI) / 180;
+      const arc = r * total;
+      const n = Math.max(1, Math.ceil(arc / SAMPLE_STEP));
+      const sign = p.dir === 'L' ? 1 : -1;
+      for (let i = 0; i < n; i++) {
+        const dTheta = (total / n) * sign;
+        // advance along the chord of a small arc
+        const chord = 2 * r * Math.sin(Math.abs(dTheta) / 2);
+        const mid = heading + dTheta / 2;
+        x += Math.cos(mid) * chord;
+        y += Math.sin(mid) * chord;
+        heading += dTheta;
+        s += arc / n;
+        push(width, false);
+      }
+    } else {
+      const len = p.len * TILE;
+      const n = Math.max(1, Math.ceil(len / SAMPLE_STEP));
+      const rise = p.kind === 'slope' ? p.rise * TILE : 0;
+      for (let i = 0; i < n; i++) {
+        x += Math.cos(heading) * (len / n);
+        y += Math.sin(heading) * (len / n);
+        z += rise / n;
+        s += len / n;
+        push(width, p.kind === 'gap');
+      }
+    }
+  }
+
+  const closureError = Math.hypot(x, y) + Math.abs(z);
+  const twoPi = Math.PI * 2;
+  const headingError = Math.abs(((heading % twoPi) + twoPi) % twoPi);
+  return { def, samples, length: s, closureError, headingError: Math.min(headingError, twoPi - headingError) };
+}
+
+export interface TrackProjection {
+  index: number;
+  s: number;
+  /** signed distance from the centerline, positive to the left of travel */
+  lateral: number;
+  z: number;
+  onRoad: boolean;
+  gap: boolean;
+}
+
+/** Projects a world position onto the track. Pass the previous index as a hint so the search stays local. */
+export function projectOnTrack(track: TrackGeometry, pos: Vec2, hint?: number): TrackProjection {
+  const n = track.samples.length;
+  let best = 0;
+  let bestD = Infinity;
+  const scan = (from: number, to: number) => {
+    for (let k = from; k <= to; k++) {
+      const i = ((k % n) + n) % n;
+      const p = track.samples[i]!.pos;
+      const d = (p.x - pos.x) ** 2 + (p.y - pos.y) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+  };
+  if (hint === undefined) scan(0, n - 1);
+  else scan(hint - 80, hint + 80);
+  const smp = track.samples[best]!;
+  const nx = -Math.sin(smp.heading);
+  const ny = Math.cos(smp.heading);
+  const lateral = (pos.x - smp.pos.x) * nx + (pos.y - smp.pos.y) * ny;
+  return { index: best, s: smp.s, lateral, z: smp.z, onRoad: Math.abs(lateral) <= smp.width / 2, gap: smp.gap };
+}
