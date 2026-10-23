@@ -98,7 +98,7 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   - Floating position number above each car; minimap top-left drawing the track grid and coloured car dots (D8).
   Verify: e2e: start a race, step 300, assert the minimap canvas exists and has non-background pixels; screenshot.
 
-- [ ] T015 Results screen
+- [x] T015 Results screen
   - DOM overlay after the race: top three with trophy names, points and prize (RESEARCH 1.4), "Continue" button.
   Verify: e2e: run a race to the end in manual mode with the autopilot, assert the results overlay shows 3 rows
   with the right point values.

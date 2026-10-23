@@ -9,10 +9,12 @@ import { buildCar, updateCar, type CarMeshHandle } from './render/carMesh';
 import { toThree } from './render/coords';
 import { carSpeed, type CarState } from './sim/car';
 import { NO_INPUT, type InputState } from './sim/types';
-import { createRace, createStartGrid, stepRace, type RaceState } from './sim/race';
+import { createRace, createStartGrid, stepRace, type RacePhase, type RaceState } from './sim/race';
 import { pixelStats, type DebugApi } from './debug';
 import { createMinimap, drawMinimap } from './ui/minimap';
+import { createResultsOverlay } from './ui/results';
 import { buildPositionNumbers, updatePositionNumbers, type PositionNumberHandle } from './render/positionNumbers';
+import { autopilotInput } from './sim/ai';
 
 const errors: string[] = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));
@@ -32,7 +34,11 @@ const player: CarState = cars[0]!;
 const carMesh: CarMeshHandle = buildCar();
 const race: RaceState = createRace();
 const minimap = createMinimap(document.getElementById('ui')!);
+const results = createResultsOverlay(document.getElementById('ui')!);
 const positionNumbers: PositionNumberHandle = buildPositionNumbers(cars);
+
+/** Task T015: the debug API toggles the scripted player autopilot that runs a full race to the results overlay. */
+let autopilotEnabled = false;
 
 const PLATEAU: PlateauStyle = { road: 0x3a3f4a, edge: 0xd8d8d8, railHeight: 0.6, cliff: 0x22262f };
 renderer.scene.add(buildGround());
@@ -42,11 +48,18 @@ for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
 
 let tick = 0;
 let lastFrame = performance.now();
+/** The phase the results overlay visibility was last driven from, so it only reacts to real phase changes. */
+let lastPhase: RacePhase | undefined;
 const loop = new FixedLoop({
   step(dt: number) {
     tick++;
     const phase = race.phase;
-    const inputs: InputState[] = phase === 'countdown' ? [NO_INPUT, NO_INPUT] : [input.read(0), input.read(1)];
+    const readInput = (i: number): InputState => {
+      if (autopilotEnabled) return autopilotInput(cars[i]!, track);
+      const value = input.read(i);
+      return value ?? NO_INPUT;
+    };
+    const inputs: InputState[] = phase === 'countdown' ? [NO_INPUT, NO_INPUT] : [readInput(0), readInput(1)];
     while (inputs.length < cars.length) inputs.push(NO_INPUT);
     stepRace(cars, inputs, track, race, dt);
   },
@@ -59,6 +72,11 @@ const loop = new FixedLoop({
     renderer.iso.follow(toThree(player.pos.x, player.pos.y, player.z), toThree(player.vel.x, player.vel.y, player.vz));
     renderer.render();
     drawMinimap(minimap, track, cars);
+    if (race.phase !== lastPhase) {
+      lastPhase = race.phase;
+      results.setVisible(race.phase === 'finished');
+      if (race.phase === 'finished') results.draw(race.results);
+    }
     api.ready = true;
   },
 });
@@ -68,6 +86,9 @@ const api: DebugApi = {
   errors,
   setManual(manual) {
     loop.manual = manual;
+  },
+  setAutopilot(enabled) {
+    autopilotEnabled = enabled;
   },
   step(n) {
     loop.stepN(n);

@@ -11,6 +11,8 @@ export interface DebugApi {
   errors: string[];
   /** stop real-time stepping; the sim only advances through step() */
   setManual(manual: boolean): void;
+  /** toggle the scripted player autopilot used to run a full race in the e2e (task T015) */
+  setAutopilot(enabled: boolean): void;
   /** advance the sim by n fixed 1/60 s steps, then render once */
   step(n: number): void;
   /** force a player's input until cleared with null */
