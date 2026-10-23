@@ -7,6 +7,10 @@ import type { Vec2 } from './types';
 export const TILE = 24;
 /** Distance between centerline samples in world units. */
 export const SAMPLE_STEP = 0.5;
+/**
+ * One height level is 0.25 TILE (DESIGN.md D4.2: plateau levels are of 0.25 TILE); a `slope` piece's rise is in tiles.
+ */
+export const LEVEL_IN_TILES = 0.25;
 
 export type Piece =
   | { kind: 'straight'; len: number; width?: number }

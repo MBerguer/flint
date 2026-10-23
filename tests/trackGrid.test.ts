@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTrackFromSpec, specToPieces, MAX_TRACK_STEPS, type TrackSpec } from '../src/sim/trackGrid';
+import { CHEM6_1 } from '../src/data/tracks/chem6-1';
+import { LEVEL_IN_TILES, TILE } from '../src/sim/track';
 
 const ROAD_WIDTH = 2;
 
@@ -96,5 +98,21 @@ describe('specToPieces', () => {
 
   it('throws when the walk needs more than the step limit', () => {
     expect(() => specToPieces(longLine)).toThrow(new RegExp(`more than the ${MAX_TRACK_STEPS} step limit`));
+  });
+});
+
+describe('heights and slopes', () => {
+  it('turns a height change between consecutive tiles into a slope', () => {
+    const track = buildTrackFromSpec({ ...plainRing, id: 'height-ring', heights: { '0,4': 1 } });
+    expect(track.samples.some((s) => Math.abs(s.z - LEVEL_IN_TILES * TILE) < 1e-6)).toBe(true);
+  });
+
+  it('gives Chem VI track 1 the two slope bands and closes on the new heights', () => {
+    const pieces = specToPieces(CHEM6_1);
+    expect(pieces.filter((p) => p.kind === 'slope')).toHaveLength(4);
+    const track = buildTrackFromSpec(CHEM6_1);
+    const maxZ = Math.max(...track.samples.map((s) => s.z));
+    expect(maxZ).toBeCloseTo(LEVEL_IN_TILES * TILE, 5);
+    expect(track.closureError).toBeLessThan(0.05);
   });
 });

@@ -26,10 +26,11 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   Verify: `tests/tracks.test.ts` loops over every track in `TRACKS`: it builds, closes (`closureError < 0.05`),
   and visits every `#`/`S` tile.
 
-- [ ] T004 Heights and slopes
+- [x] T004 Heights and slopes
   - Support `heights` in `specToPieces` (D4.2 step 4) and give `chem6-1` the two slope bands RESEARCH.md mentions
     (one tile up by 1 level on each far straight, back down on the next tile).
   Verify: unit test: the built track's max `z` equals 1 level (0.25 * TILE) and the loop still closes in x, y, z.
+    Notes: the two bands are authored as one tile up by one level on each far straight, back down on the next tile.
 
 - [ ] T005 Plateau and cliffs mesh
   - In `src/render/plateauMesh.ts` build one box per road tile from ground (z = 0) to plateau top (D4.4), with the

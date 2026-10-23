@@ -1,4 +1,4 @@
-import { buildTrack, type Piece, type TrackGeometry } from './track';
+import { buildTrack, LEVEL_IN_TILES, type Piece, type TrackGeometry } from './track';
 
 /** Race direction of a grid tile; heading 0 points along +x and positive turns are left. */
 export type GridDirection = 'N' | 'E' | 'S' | 'W';
@@ -11,7 +11,7 @@ export interface TrackStart {
 
 /**
  * Authoring format of a track: an array of grid rows of road tiles (`#`, `S` for the start line) and empty
- * cells (`.`). Heights (D4.2 step 4) and features are accepted as data but not handled by the converter yet.
+ * cells (`.`). Heights (D4.2 step 4) become slope pieces; features are accepted as data but not handled yet.
  */
 export interface TrackSpec {
   id: string;
@@ -21,7 +21,7 @@ export interface TrackSpec {
   start: TrackStart;
   /** Road width in tiles. */
   width?: number;
-  /** Plateau level per tile in levels of 0.25 TILE, keys "row,col". Heights are not handled yet. */
+  /** Plateau level per tile in levels of 0.25 TILE, keys "row,col". A change between consecutive tiles is a slope. */
   heights?: Record<string, number>;
 }
 
@@ -75,9 +75,18 @@ function isRoad(grid: string[], r: number, c: number): boolean {
   return ch === '#' || ch === 'S';
 }
 
+/** Plateau level of a tile in levels of 0.25 TILE; empty or unlisted tiles rest on the ground (level 0). */
+function heightAt(grid: string[], heights: Record<string, number> | undefined, r: number, c: number): number {
+  const row = grid[r];
+  if (row === undefined) return 0;
+  const level = heights?.[`${r},${c}`];
+  if (level === undefined) return 0;
+  return level;
+}
+
 /**
  * Walks the track grid tile by tile and turns it into the list of pieces that `buildTrack` replays.
- * Follows docs/DESIGN.md section 4.2 steps 1, 2, 3 and 5; heights (step 4) come later.
+ * Follows docs/DESIGN.md section 4.2 steps 1, 2, 3, 4 and 5.
  */
 export function specToPieces(spec: TrackSpec): Piece[] {
   const grid = spec.grid;
@@ -89,6 +98,7 @@ export function specToPieces(spec: TrackSpec): Piece[] {
   let heading = startHeading;
   let steps = 0;
   let emitted = false;
+  let level = heightAt(grid, spec.heights, row, col);
 
   if (!isRoad(grid, row, col)) {
     throw new Error(`track ${spec.id} start tile (${row},${col}) is not a road tile`);
@@ -125,7 +135,14 @@ export function specToPieces(spec: TrackSpec): Piece[] {
       throw new Error(`track ${spec.id} dead end at tile (${ahead.r},${ahead.c})`);
     }
     if (aheadCh === '#' || aheadCh === 'S') {
-      push({ kind: 'straight', len: 1, width });
+      const nextLevel = heightAt(grid, spec.heights, ahead.r, ahead.c);
+      const rise = (nextLevel - level) * LEVEL_IN_TILES;
+      if (nextLevel !== level) {
+        push({ kind: 'slope', len: 1, rise, width });
+      } else {
+        push({ kind: 'straight', len: 1, width });
+      }
+      level = nextLevel;
       row = ahead.r;
       col = ahead.c;
       continue;
