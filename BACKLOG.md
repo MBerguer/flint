@@ -32,7 +32,7 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   Verify: unit test: the built track's max `z` equals 1 level (0.25 * TILE) and the loop still closes in x, y, z.
     Notes: the two bands are authored as one tile up by one level on each far straight, back down on the next tile.
 
-- [ ] T005 Plateau and cliffs mesh
+- [x] T005 Plateau and cliffs mesh
   - In `src/render/plateauMesh.ts` build one box per road tile from ground (z = 0) to plateau top (D4.4), with the
     road ribbon from `trackMesh.ts` on top. Cliff sides get a darker material than the top. Gap tiles get no block.
   - Ground plane at z = 0 covering the 8x8 grid plus a margin of 2 tiles.

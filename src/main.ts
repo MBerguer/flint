@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { FixedLoop } from './core/loop';
 import { KeyboardInput } from './core/input';
-import { buildTrack, TILE } from './sim/track';
-import { TEST_LOOP } from './data/tracks/test-loop';
+import { TILE } from './sim/track';
+import { buildTrackFromSpec } from './sim/trackGrid';
+import { CHEM6_1 } from './data/tracks/chem6-1';
 import { Renderer } from './render/renderer';
+import { buildPlateau, buildGround, type PlateauStyle } from './render/plateauMesh';
 import { buildTrackMesh } from './render/trackMesh';
 import { toThree } from './render/coords';
 import { pixelStats, type DebugApi } from './debug';
@@ -20,9 +22,11 @@ console.error = (...args: unknown[]) => {
 const container = document.getElementById('app')!;
 const renderer = new Renderer(container);
 const input = new KeyboardInput();
-const track = buildTrack(TEST_LOOP);
+const track = buildTrackFromSpec(CHEM6_1);
 
-renderer.scene.add(buildTrackMesh(track, { road: 0x3a3f4a, edge: 0xd8d8d8, railHeight: 0.6 }));
+const PLATEAU: PlateauStyle = { road: 0x3a3f4a, edge: 0xd8d8d8, railHeight: 0.6, cliff: 0x22262f };
+renderer.scene.add(buildGround());
+renderer.scene.add(buildPlateau(track, PLATEAU));
 
 // placeholder marker at the start line until cars exist
 const marker = new THREE.Mesh(
