@@ -47,7 +47,7 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   throttle it slows down; steering at speed changes heading; at high speed a hard steer produces sideways velocity
   that then decays (slide).
 
-- [ ] T007 Rails
+- [x] T007 Rails
   - Cars collide with the road edge rails per D5.4 using `projectOnTrack` lateral offset; speed loss and bounce.
   Verify: unit test: a car driven straight at a rail at 30 u/s ends with |lateral| <= road half width and lower
   speed, and never crosses the rail over 300 steps.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTrack } from '../src/sim/track';
+import { buildTrack, projectOnTrack } from '../src/sim/track';
 import type { TrackDef } from '../src/sim/track';
 import { createCar, stepCar, carSpeed, type CarState } from '../src/sim/car';
 import { DRIVE } from '../src/data/tuning';
@@ -67,5 +67,30 @@ describe('car physics', () => {
     expect(car.grounded).toBe(true);
     expect(car.z).toBe(6);
     expect(car.vz).toBe(0);
+  });
+});
+
+describe('rails', () => {
+  it('a car driven straight at a rail at 30 u/s bounces, loses speed and never crosses the rail', () => {
+    const railLimit = TRACK.samples[0]!.width / 2;
+    const car = createCar({ pos: { x: 0, y: railLimit - 2 }, z: 6, heading: 0 });
+    car.vel = { x: 0, y: 30 };
+    const impactSpeed = carSpeed(car);
+    expect(impactSpeed).toBe(30);
+
+    let crossed = false;
+    let maxLateral = Math.abs(projectOnTrack(TRACK, car.pos).lateral);
+    for (let i = 0; i < 300; i += 1) {
+      stepCar(car, controls(0), TRACK, SIM_DT);
+      const proj = projectOnTrack(TRACK, car.pos);
+      maxLateral = Math.max(maxLateral, Math.abs(proj.lateral));
+      if (Math.abs(proj.lateral) > railLimit) crossed = true;
+    }
+
+    expect(crossed).toBe(false);
+    expect(maxLateral).toBeLessThanOrEqual(railLimit);
+    const finalProj = projectOnTrack(TRACK, car.pos);
+    expect(Math.abs(finalProj.lateral)).toBeLessThanOrEqual(railLimit);
+    expect(carSpeed(car)).toBeLessThan(impactSpeed);
   });
 });

@@ -1,5 +1,5 @@
-import { DRIVE, WEAPON } from '../data/tuning';
-import type { TrackGeometry } from './track';
+import { COLLIDE, DRIVE, WEAPON } from '../data/tuning';
+import { projectOnTrack, type TrackGeometry } from './track';
 import type { InputState, Vec2 } from './types';
 
 export interface CarState {
@@ -88,4 +88,22 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
 
   car.grounded = true;
   car.vz = 0;
+
+  // D5.4: road edge rails — collide when the projectOnTrack lateral offset leaves the road. Reflect the velocity
+  // component into the rail with the restitution, lose the speed fraction, and keep the car from crossing.
+  const proj = projectOnTrack(track, car.pos);
+  const rail = track.samples[proj.index]!;
+  const railLimit = rail.width / 2;
+  if (!proj.gap && Math.abs(proj.lateral) > railLimit) {
+    const reflected = -lateralComp * COLLIDE.RAIL_RESTITUTION;
+    car.vel.x = forwardComp * forward.x + reflected * right.x;
+    car.vel.y = forwardComp * forward.y + reflected * right.y;
+    const loss = 1 - COLLIDE.RAIL_SPEED_LOSS;
+    car.vel.x *= loss;
+    car.vel.y *= loss;
+    const lateral = Math.max(-railLimit, Math.min(railLimit, proj.lateral));
+    const delta = proj.lateral - lateral;
+    car.pos.x -= delta * right.x;
+    car.pos.y -= delta * right.y;
+  }
 }
