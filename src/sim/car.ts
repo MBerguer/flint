@@ -110,3 +110,45 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
     car.pos.y -= delta * right.y;
   }
 }
+
+/**
+ * Car-to-car collisions of task T011: circle colliders of radius COLLIDE.CAR_RADIUS, impulse exchange with
+ * restitution COLLIDE.CAR_RESTITUTION and positional separation. Equal masses, so a car hit from behind gains speed
+ * (the original's bump boost) while the impact loses speed on both cars.
+ */
+export function resolveCarCollisions(cars: CarState[]): void {
+  const minDist = COLLIDE.CAR_RADIUS * 2;
+  for (let i = 0; i < cars.length; i += 1) {
+    for (let j = i + 1; j < cars.length; j += 1) {
+      const a = cars[i]!;
+      const b = cars[j]!;
+      const dx = b.pos.x - a.pos.x;
+      const dy = b.pos.y - a.pos.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist >= minDist || dist <= 0) continue;
+      const n = { x: dx / dist, y: dy / dist };
+      const va = a.vel.x * n.x + a.vel.y * n.y;
+      const vb = b.vel.x * n.x + b.vel.y * n.y;
+      const vn = vb - va;
+      if (vn > 0) continue;
+      const impulse = (-(1 + COLLIDE.CAR_RESTITUTION) * vn) / 2;
+      a.vel.x -= impulse * n.x;
+      a.vel.y -= impulse * n.y;
+      b.vel.x += impulse * n.x;
+      b.vel.y += impulse * n.y;
+      const push = (minDist - dist) / 2;
+      a.pos.x -= n.x * push;
+      a.pos.y -= n.y * push;
+      b.pos.x += n.x * push;
+      b.pos.y += n.y * push;
+    }
+  }
+}
+
+/** One fixed simulation step of the race: the forces of every car, then the car-to-car collisions. */
+export function stepCars(cars: CarState[], inputs: InputState[], track: TrackGeometry, dt: number): void {
+  for (let i = 0; i < cars.length; i += 1) {
+    stepCar(cars[i]!, inputs[i]!, track, dt);
+  }
+  resolveCarCollisions(cars);
+}

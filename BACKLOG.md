@@ -77,7 +77,7 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
 
 ## Phase 2: a full race against three AI cars
 
-- [ ] T011 Four cars and the start grid
+- [x] T011 Four cars and the start grid
   - Race state holds 4 cars. Grid 2 x 2 behind the start line (D6). Car-to-car collisions per D5.4.
   Verify: unit test: all 4 spawn on the road, not overlapping; two cars driven into each other separate and both
   lose speed.

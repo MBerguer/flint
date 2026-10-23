@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { buildTrackFromSpec } from '../src/sim/trackGrid';
 import { CHEM6_1 } from '../src/data/tracks/chem6-1';
 import { createCar, stepCar, type CarState } from '../src/sim/car';
-import { stepLaps } from '../src/sim/race';
+import { createStartGrid, stepLaps } from '../src/sim/race';
 import { TILE, projectOnTrack, type TrackSample } from '../src/sim/track';
 import { type InputState, type Vec2 } from '../src/sim/types';
+import { COLLIDE } from '../src/data/tuning';
 import { SIM_DT } from '../src/core/loop';
 
 const TRACK = buildTrackFromSpec(CHEM6_1);
@@ -56,5 +57,25 @@ describe('lap counting', () => {
     expect(car.pos.x).toBeLessThan(0);
     expect(car.lap.lap).toBe(0);
     expect(car.lap.wrongWay).toBe(true);
+  });
+});
+
+describe('start grid', () => {
+  it('spawns all four cars on the road, behind the start line and not overlapping', () => {
+    const cars = createStartGrid(TRACK);
+    expect(cars).toHaveLength(4);
+    for (const car of cars) {
+      const proj = projectOnTrack(TRACK, car.pos);
+      expect(proj.onRoad, `car at ${car.pos.x},${car.pos.y} must spawn on the road`).toBe(true);
+      expect(Math.abs(proj.lateral)).toBeLessThanOrEqual(TRACK.samples[0]!.width / 2);
+      expect(car.pos.x).toBeLessThan(0);
+      expect(car.grounded).toBe(true);
+    }
+    for (let i = 0; i < cars.length; i += 1) {
+      for (let j = i + 1; j < cars.length; j += 1) {
+        const dist = Math.hypot(cars[i]!.pos.x - cars[j]!.pos.x, cars[i]!.pos.y - cars[j]!.pos.y);
+        expect(dist, `the grid cars must not overlap`).toBeGreaterThanOrEqual(COLLIDE.CAR_RADIUS * 2);
+      }
+    }
   });
 });

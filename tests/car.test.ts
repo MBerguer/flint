@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildTrack, projectOnTrack } from '../src/sim/track';
 import type { TrackDef } from '../src/sim/track';
-import { createCar, stepCar, carSpeed, type CarState } from '../src/sim/car';
-import { DRIVE } from '../src/data/tuning';
+import { createCar, stepCar, stepCars, carSpeed, type CarState } from '../src/sim/car';
+import { COLLIDE, DRIVE } from '../src/data/tuning';
 import { NO_INPUT, type InputState } from '../src/sim/types';
 import { SIM_DT } from '../src/core/loop';
 
@@ -92,5 +92,25 @@ describe('rails', () => {
     const finalProj = projectOnTrack(TRACK, car.pos);
     expect(Math.abs(finalProj.lateral)).toBeLessThanOrEqual(railLimit);
     expect(carSpeed(car)).toBeLessThan(impactSpeed);
+  });
+});
+
+describe('car to car collisions', () => {
+  it('separates two cars driven into each other and both lose speed', () => {
+    const a = createCar({ pos: { x: -4, y: 0 }, z: 6, heading: 0 });
+    const b = createCar({ pos: { x: 4, y: 0 }, z: 6, heading: Math.PI });
+    a.vel = { x: 30, y: 0 };
+    b.vel = { x: -30, y: 0 };
+    const impactSpeed = carSpeed(a);
+    expect(impactSpeed).toBe(30);
+
+    for (let i = 0; i < 120; i += 1) {
+      stepCars([a, b], [controls(0), controls(0)], TRACK, SIM_DT);
+    }
+
+    const dist = Math.hypot(b.pos.x - a.pos.x, b.pos.y - a.pos.y);
+    expect(dist).toBeGreaterThanOrEqual(COLLIDE.CAR_RADIUS * 2 - 1e-6);
+    expect(carSpeed(a)).toBeLessThan(impactSpeed);
+    expect(carSpeed(b)).toBeLessThan(impactSpeed);
   });
 });
