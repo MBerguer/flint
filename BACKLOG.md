@@ -11,7 +11,7 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   - Change `TILE` in `src/sim/track.ts` to 24 (D2). Keep `tests/track.test.ts` passing.
   Verify: `tests/tuning.test.ts` checks a few values exist and are positive numbers; all tests pass.
 
-- [ ] T002 Grid to pieces converter
+- [x] T002 Grid to pieces converter
   - Add `TrackSpec` type and `specToPieces(spec): Piece[]` in `src/sim/trackGrid.ts` following D4.2 steps 1, 2, 3
     and 5 (no heights yet). Throw a clear Error on dead ends and on more than 64 steps.
   - Add `buildTrackFromSpec(spec)` that returns `buildTrack({ id, name, width, pieces })`.
