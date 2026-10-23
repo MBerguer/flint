@@ -11,6 +11,8 @@ import { carSpeed, type CarState } from './sim/car';
 import { NO_INPUT, type InputState } from './sim/types';
 import { createRace, createStartGrid, stepRace, type RaceState } from './sim/race';
 import { pixelStats, type DebugApi } from './debug';
+import { createMinimap, drawMinimap } from './ui/minimap';
+import { buildPositionNumbers, updatePositionNumbers, type PositionNumberHandle } from './render/positionNumbers';
 
 const errors: string[] = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));
@@ -29,11 +31,14 @@ const cars: CarState[] = createStartGrid(track);
 const player: CarState = cars[0]!;
 const carMesh: CarMeshHandle = buildCar();
 const race: RaceState = createRace();
+const minimap = createMinimap(document.getElementById('ui')!);
+const positionNumbers: PositionNumberHandle = buildPositionNumbers(cars);
 
 const PLATEAU: PlateauStyle = { road: 0x3a3f4a, edge: 0xd8d8d8, railHeight: 0.6, cliff: 0x22262f };
 renderer.scene.add(buildGround());
 renderer.scene.add(buildPlateau(track, PLATEAU));
 renderer.scene.add(carMesh.group);
+for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
 
 let tick = 0;
 let lastFrame = performance.now();
@@ -50,8 +55,10 @@ const loop = new FixedLoop({
     const dt = Math.min((now - lastFrame) / 1000, 0.25);
     lastFrame = now;
     updateCar(carMesh, player, dt);
+    updatePositionNumbers(positionNumbers, cars);
     renderer.iso.follow(toThree(player.pos.x, player.pos.y, player.z), toThree(player.vel.x, player.vel.y, player.vz));
     renderer.render();
+    drawMinimap(minimap, track, cars);
     api.ready = true;
   },
 });
@@ -71,6 +78,10 @@ const api: DebugApi = {
   },
   pixelStats() {
     return pixelStats(renderer.gl.domElement);
+  },
+  minimap,
+  minimapStats() {
+    return pixelStats(minimap);
   },
   snapshot() {
     return {

@@ -17,6 +17,10 @@ export interface DebugApi {
   setInput(player: number, input: InputState | null): void;
   /** brightness and variety of the current frame, sampled on a 64x36 grid */
   pixelStats(): { mean: number; std: number; buckets: number };
+  /** the HUD minimap canvas of task T014, for pixel assertions on the drawn track grid */
+  readonly minimap: HTMLCanvasElement;
+  /** pixel stats of the HUD minimap canvas, sampled on a 64x36 grid */
+  minimapStats(): { mean: number; std: number; buckets: number };
   /** plain-data snapshot of game state for assertions; extend it as features land */
   snapshot(): Record<string, unknown>;
 }

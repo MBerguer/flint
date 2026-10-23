@@ -27,6 +27,21 @@ export interface TrackDef {
   /** default road width in tiles */
   width: number;
   pieces: Piece[];
+  /**
+   * Authoring start of the centerline: the start tile and the race direction on it; the centerline begins at the
+   * entry edge midpoint of that tile (DESIGN.md D4.2 step 1).
+   */
+  start?: { row: number; col: number; heading: number };
+}
+
+/**
+ * Entry edge midpoint of a grid tile, the point where the centerline of the walk begins (DESIGN.md D4.2 step 1).
+ */
+function entryEdge(row: number, col: number, heading: number): Vec2 {
+  const centre = { x: (col + 0.5) * TILE, y: -(row + 0.5) * TILE };
+  const forward = { x: Math.cos(heading), y: Math.sin(heading) };
+  const back = { x: -forward.x, y: -forward.y };
+  return { x: centre.x + back.x * (TILE / 2), y: centre.y + back.y * (TILE / 2) };
 }
 
 export interface TrackSample {
@@ -53,11 +68,13 @@ export interface TrackGeometry {
 
 export function buildTrack(def: TrackDef): TrackGeometry {
   const samples: TrackSample[] = [];
-  let x = 0;
-  let y = 0;
+  const startPos = def.start ? entryEdge(def.start.row, def.start.col, def.start.heading) : { x: 0, y: 0 };
+  let x = startPos.x;
+  let y = startPos.y;
   let z = 0;
   let heading = 0;
   let s = 0;
+  const origin = { x, y, z };
   const push = (width: number, gap: boolean) =>
     samples.push({ pos: { x, y }, z, heading, s, width: width * TILE, gap });
 
@@ -94,7 +111,7 @@ export function buildTrack(def: TrackDef): TrackGeometry {
     }
   }
 
-  const closureError = Math.hypot(x, y) + Math.abs(z);
+  const closureError = Math.hypot(x - origin.x, y - origin.y) + Math.abs(z - origin.z);
   const twoPi = Math.PI * 2;
   const headingError = Math.abs(((heading % twoPi) + twoPi) % twoPi);
   return { def, samples, length: s, closureError, headingError: Math.min(headingError, twoPi - headingError) };

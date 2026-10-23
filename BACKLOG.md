@@ -94,7 +94,7 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   Verify: unit test: a full race where the player uses the autopilot finishes with 4 placed cars and points
   400/200/100/0 in place order.
 
-- [ ] T014 Position numbers and minimap
+- [x] T014 Position numbers and minimap
   - Floating position number above each car; minimap top-left drawing the track grid and coloured car dots (D8).
   Verify: e2e: start a race, step 300, assert the minimap canvas exists and has non-background pixels; screenshot.
 

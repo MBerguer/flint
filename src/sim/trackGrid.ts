@@ -31,7 +31,7 @@ export const MAX_TRACK_STEPS = 64;
 const TURN_ANGLE = 90;
 const TURN_RADIUS = 0.5;
 
-const HEADING: Record<GridDirection, number> = { E: 0, N: 90, W: 180, S: 270 };
+export const HEADING: Record<GridDirection, number> = { E: 0, N: 90, W: 180, S: 270 };
 const DELTA: Record<GridDirection, { dr: number; dc: number }> = {
   E: { dr: 0, dc: 1 },
   N: { dr: -1, dc: 0 },
@@ -163,5 +163,11 @@ export function specToPieces(spec: TrackSpec): Piece[] {
 
 /** Builds the full track geometry of a grid spec through the shared piece list. */
 export function buildTrackFromSpec(spec: TrackSpec): TrackGeometry {
-  return buildTrack({ id: spec.id, name: spec.name, width: spec.width ?? 2, pieces: specToPieces(spec) });
+  return buildTrack({
+    id: spec.id,
+    name: spec.name,
+    width: spec.width ?? 2,
+    pieces: specToPieces(spec),
+    start: { row: spec.start.row, col: spec.start.col, heading: HEADING[spec.start.dir] },
+  });
 }
