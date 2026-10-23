@@ -19,10 +19,14 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   `.` gap on a straight produces exactly one `gap` piece and closes; a grid with a dead end throws.
 
 - [ ] T003 Chem VI track data
-  - Encode Chem VI tracks 1 to 4 from RESEARCH.md 2.3 as TrackSpecs in `src/data/tracks/chem6-1.ts` ..
-    `chem6-4.ts`, plus `src/data/tracks/index.ts` exporting `TRACKS` (a record by id). Pick the start tile from the
-    RESEARCH notes; race direction clockwise on the minimap unless noted.
-  - Track 3 is a figure-8: the crossing tile must be passed straight through twice.
+  - `src/data/tracks/chem6-1.ts` already exists (made in T004); keep it. Add `chem6-2.ts`, `chem6-3.ts`,
+    `chem6-4.ts`, plus `src/data/tracks/index.ts` exporting `TRACKS` (a record by id).
+  - The four grids and start notes are RESEARCH.md lines 166-183. Read only those lines:
+    `sed -n '166,183p' docs/RESEARCH.md`. Race direction clockwise on the minimap.
+  - Track 3 is a figure-8: the crossing tile must be passed straight through twice. If `specToPieces` cannot do
+    that yet, fix `specToPieces` (D4.2 step 2, `sed -n '69,85p' docs/DESIGN.md`) and add a unit test for it.
+  - Do this in order and commit after each step that passes: (a) index.ts with chem6-1 only, (b) chem6-2,
+    (c) chem6-4, (d) chem6-3 and the crossing.
   Verify: `tests/tracks.test.ts` loops over every track in `TRACKS`: it builds, closes (`closureError < 0.05`),
   and visits every `#`/`S` tile.
 
@@ -72,6 +76,10 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   - Airborne state, gravity, slope crest launch, landing loss (D5.3). Gaps: a car that is not airborne over a gap
     tile falls; falling and respawn per D4.4.
   - Add a `chem6-gaptest` dev track with one gap to test it (not used in the championship).
+  - The rules you need are DESIGN.md lines 92-99 and 122-130: `sed -n '92,99p;122,130p' docs/DESIGN.md`. Do not
+    read the rest of DESIGN.md or RESEARCH.md for this task. Constants go in `src/data/tuning.ts` (`JUMP`).
+  - Work in two commits: (a) airborne state, gravity and landing with a unit test; (b) gap falling and respawn
+    with a unit test. Armor hp does not exist yet: add `hp` to `CarState` (300 on a new car) as part of (b).
   Verify: unit tests: crossing the gap at full speed lands on the far side grounded; crossing at 8 u/s falls,
   loses 100 hp and respawns grounded on the centerline within 2 s.
 
@@ -85,8 +93,11 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
 - [ ] T012 AI driving
   - `src/sim/ai.ts`: follow the centerline with look-ahead, a per-driver lane offset, braking before corners based
     on the curvature ahead. Uses the same `InputState` as the player (no cheating physics).
-  Verify: unit test: 3 AI cars alone complete 4 laps of every Chem VI track in under 240 s of sim time each and
-  never fall off.
+  Verify: unit test: 3 AI cars alone complete 4 laps of every track in `TRACKS` in under 240 s of sim time each
+  and never fall off the plateau: z never drops below the plateau top minus 1 and |lateral| stays within the road
+  half width plus 0.5 (a car leaning on the rail is fine).
+  Notes (review): previous attempts already had working AI; they failed only because the test demanded
+  |lateral| <= half width exactly, and cars touching the rail go 0.02-0.2 past it. Use the criterion above.
 
 - [x] T013 Race flow
   - Countdown 3 s (inputs ignored), race, finish order, results data (place, points, prize per RESEARCH 1.4).
@@ -102,6 +113,49 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   - DOM overlay after the race: top three with trophy names, points and prize (RESEARCH 1.4), "Continue" button.
   Verify: e2e: run a race to the end in manual mode with the autopilot, assert the results overlay shows 3 rows
   with the right point values.
+
+## Review fixes 1 (from screenshots of T015)
+
+Use `window.__game.probe(points)` to check colours on screen at sim-world points (see `e2e/probe.spec.ts`).
+
+- [ ] T101 The plateau is missing
+  - `plateauTop()` in `src/render/plateauMesh.ts` returns `level * LEVEL_IN_TILES * TILE`, so level 0 is height 0
+    and every box is skipped. D4.4 says top = 6 + level * 6. The sim already puts cars at z = 6. Put the
+    `PLATEAU_BASE = 6` and `PLATEAU_STEP = 6` constants in `src/data/tuning.ts` and use them in both sim and render.
+  - Each plateau box must cover its whole tile (TILE x TILE, D2) and line up with the grid cell, so straight and
+    corner tiles join without holes. Build boxes from the grid cells of the TrackSpec, one per road tile.
+  - The road ribbon sits on the box top, raised 0.05 so it never z-fights.
+  Verify: e2e `e2e/plateau.spec.ts`: probe the road centerline at the player's start (z = 6) and a ground point
+  one tile outside the plateau (z = 0); also probe a point on the cliff face (x, y at the tile edge, z = 3). The
+  cliff colour must be darker than the road top, and the ground colour must differ from both. Screenshot
+  `latest-plateau.png`.
+
+- [ ] T102 Dark triangles on the road
+  - The road shows alternating dark triangles and fan-shaped streaks in corners (see screenshot). Likely causes:
+    road and rails share flipped or averaged normals from `computeVertexNormals()` on a non-indexed ribbon, or
+    shadow acne. Give road vertices explicit up normals (tilted with the slope), set `shadow.bias = -0.0005` and
+    `shadow.normalBias = 0.05` on the sun.
+  Verify: e2e: probe 60 points along the centerline of chem6-1 that are on screen with the camera at the start;
+  the standard deviation of their luminance must be under 10.
+
+- [ ] T103 Render all four cars
+  - Only the player car is drawn; the AI cars show just their position number. Draw every car in `cars` with the
+    same mesh builder and the colours of RESEARCH.md 3.2: player red, Rip grey, Shred brown, local driver deep
+    purple (`sed -n '386,405p' docs/RESEARCH.md`).
+  Verify: e2e: at the start grid probe each car's position at z + 0.4; each colour must match its car within a
+  tolerance (grey: r, g, b within 20 of each other; purple: b > g + 30 and r > g + 20; brown: r > b + 30).
+
+- [ ] T104 Minimap shows the track
+  - The minimap draws a plain square. Draw the 8 x 8 grid of the current TrackSpec: road tiles light, empty tiles
+    dark, start tile checkered, with car dots at their grid position in car colours.
+  Verify: e2e: read the minimap canvas pixel at the centre of a road tile and of an empty tile; they differ by
+    more than 60 in luminance.
+
+- [ ] T105 Results screen layout
+  - Style the results overlay as a centred panel: one row per place with trophy name, driver name, points and
+    prize in columns, dark translucent background, large heading "RACE RESULTS", and the Continue button below.
+  Verify: e2e: the overlay panel's bounding box is centred within 40 px horizontally and has 3 rows with 4 cells
+  each.
 
 ## Phase 3: weapons, damage, pickups
 

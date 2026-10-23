@@ -25,6 +25,56 @@ export interface DebugApi {
   minimapStats(): { mean: number; std: number; buckets: number };
   /** plain-data snapshot of game state for assertions; extend it as features land */
   snapshot(): Record<string, unknown>;
+  /**
+   * Reads the rendered colour at sim-world points (x, y, z). This is how you "look" at the screen: probe a car's
+   * position to see its paint, the road centerline to check the road shading, a point beside the plateau to check
+   * the cliff. Points off screen come back with `onScreen: false`.
+   */
+  probe(points: ProbePoint[]): ProbeResult[];
+}
+
+export interface ProbePoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface ProbeResult {
+  onScreen: boolean;
+  /** pixel position in CSS pixels */
+  px: number;
+  py: number;
+  r: number;
+  g: number;
+  b: number;
+  /** 0..255 */
+  luminance: number;
+}
+
+/** Reads one pixel per projected point. `project` maps a sim point to normalised device coords (-1..1). */
+export function probePixels(
+  canvas: HTMLCanvasElement,
+  points: ProbePoint[],
+  project: (p: ProbePoint) => { x: number; y: number; z: number },
+): ProbeResult[] {
+  const c = document.createElement('canvas');
+  c.width = canvas.width;
+  c.height = canvas.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(canvas, 0, 0);
+  const scale = canvas.width / canvas.clientWidth;
+  return points.map((p) => {
+    const ndc = project(p);
+    const px = ((ndc.x + 1) / 2) * canvas.clientWidth;
+    const py = ((1 - ndc.y) / 2) * canvas.clientHeight;
+    const onScreen = ndc.x >= -1 && ndc.x <= 1 && ndc.y >= -1 && ndc.y <= 1 && ndc.z >= -1 && ndc.z <= 1;
+    if (!onScreen) return { onScreen, px, py, r: 0, g: 0, b: 0, luminance: 0 };
+    const d = ctx.getImageData(Math.floor(px * scale), Math.floor(py * scale), 1, 1).data;
+    const r = d[0]!;
+    const g = d[1]!;
+    const b = d[2]!;
+    return { onScreen, px, py, r, g, b, luminance: 0.2126 * r + 0.7152 * g + 0.0722 * b };
+  });
 }
 
 declare global {

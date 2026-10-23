@@ -10,6 +10,16 @@ original procedural 3D assets and original music. You work one task at a time fr
 - `BACKLOG.md`: the ordered task list. Each task has acceptance criteria and a `Verify:` line.
 - `REVIEW.md`: corrections from the human reviewer. They override everything else. Read it first.
 
+## Reading budget
+
+Your session has a time limit, and past sessions ran out of time while reading. So:
+
+- Never read `docs/RESEARCH.md` or `docs/DESIGN.md` whole. Read only the line ranges the task gives, with
+  `sed -n 'A,Bp' file`. If the task gives none, find the section with `grep -n '^#' file` and read just it.
+- Never read anything under `.run/` or `node_modules/`.
+- Read a source file once, then edit it. Do not re-read files to check your edits.
+- Commit each sub-step that passes `npm run verify`, so a timeout does not lose your work.
+
 ## How to do a task
 
 1. Read `REVIEW.md`, then the task, then the DESIGN.md sections it names.

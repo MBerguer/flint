@@ -10,7 +10,7 @@ import { toThree } from './render/coords';
 import { carSpeed, type CarState } from './sim/car';
 import { NO_INPUT, type InputState } from './sim/types';
 import { createRace, createStartGrid, stepRace, type RacePhase, type RaceState } from './sim/race';
-import { pixelStats, type DebugApi } from './debug';
+import { pixelStats, probePixels, type DebugApi } from './debug';
 import { createMinimap, drawMinimap } from './ui/minimap';
 import { createResultsOverlay } from './ui/results';
 import { buildPositionNumbers, updatePositionNumbers, type PositionNumberHandle } from './render/positionNumbers';
@@ -112,6 +112,10 @@ const api: DebugApi = {
       cars: cars.map((c) => ({ x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, speed: carSpeed(c) })),
       race: { phase: race.phase, lap: race.lap, position: race.position, laps: race.laps, results: race.results },
     };
+  },
+  probe(points) {
+    renderer.render();
+    return probePixels(renderer.gl.domElement, points, (p) => toThree(p.x, p.y, p.z).project(renderer.iso.camera));
   },
 };
 window.__game = api;
