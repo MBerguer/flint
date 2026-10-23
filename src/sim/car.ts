@@ -1,6 +1,6 @@
 import { COLLIDE, DRIVE, WEAPON } from '../data/tuning';
 import { projectOnTrack, type TrackGeometry } from './track';
-import type { InputState, Vec2 } from './types';
+import { createLapData, type LapData, type InputState, type Vec2 } from './types';
 
 export interface CarState {
   pos: Vec2;
@@ -11,6 +11,8 @@ export interface CarState {
   grounded: boolean;
   armor: number;
   charges: number;
+  /** Lap bookkeeping: completed laps, progress along the centerline, wrong-way flag (DESIGN.md D6). */
+  lap: LapData;
 }
 
 export interface CarSpawn {
@@ -29,6 +31,7 @@ export function createCar(spawn: CarSpawn): CarState {
     grounded: true,
     armor: WEAPON.ARMOR,
     charges: WEAPON.CHARGE,
+    lap: createLapData(),
   };
 }
 

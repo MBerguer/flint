@@ -8,6 +8,7 @@ import { buildTrackMesh } from './render/trackMesh';
 import { buildCar, updateCar, type CarMeshHandle } from './render/carMesh';
 import { toThree } from './render/coords';
 import { createCar, carSpeed, stepCar, type CarState } from './sim/car';
+import { stepLaps } from './sim/race';
 import { pixelStats, type DebugApi } from './debug';
 
 const errors: string[] = [];
@@ -37,6 +38,7 @@ const loop = new FixedLoop({
   step(dt: number) {
     tick++;
     stepCar(player, input.read(0), track, dt);
+    stepLaps([player], track, dt);
   },
   render() {
     const now = performance.now();

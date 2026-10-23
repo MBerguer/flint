@@ -62,7 +62,7 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   Verify: e2e `e2e/drive.spec.ts`: manual mode, hold throttle for 180 steps, assert speed > 20 and that the
   position moved more than 40 units; screenshot `latest-drive.png`.
 
-- [ ] T009 Lap counting
+- [x] T009 Lap counting
   - `src/sim/race.ts`: per-car progress along the centerline, half-lap checkpoint, lap count (D6). Wrong-way
     detection flag when moving backwards along the centerline for more than 1 s.
   Verify: unit test drives a scripted "autopilot" (steer toward a point 2 tiles ahead on the centerline) around

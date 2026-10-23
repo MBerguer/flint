@@ -109,6 +109,8 @@ export const RACE = {
   COUNTDOWN: 3,
   /** Falling respawn delay, s. */
   FALL_RESPAWN_DELAY: 1.5,
+  /** Wrong-way detection threshold: seconds of backwards centerline motion before the flag latches. */
+  WRONG_WAY_TIME: 1,
   /** Kill bonus, $. */
   KILL_BONUS: 1000,
   /** Money pickup bonus, $. */

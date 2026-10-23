@@ -18,4 +18,21 @@ export interface InputState {
   hardTurn: boolean;
 }
 
+/**
+ * Per-car lap bookkeeping: completed laps, distance along the centerline since the last lap checkpoint and the
+ * wrong-way flag (DESIGN.md D6).
+ */
+export interface LapData {
+  /** Completed laps. */
+  lap: number;
+  /** Distance along the centerline since the last lap checkpoint, in world units. */
+  progress: number;
+  /** Seconds spent moving backwards along the centerline. */
+  wrongWayTime: number;
+  /** True once the car moved backwards along the centerline for more than the wrong-way threshold. */
+  wrongWay: boolean;
+}
+
+export const createLapData = (): LapData => ({ lap: 0, progress: 0, wrongWayTime: 0, wrongWay: false });
+
 export const NO_INPUT: Readonly<InputState> = { throttle: 0, steer: 0, fire: false, drop: false, boost: false, hardTurn: false };
