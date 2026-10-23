@@ -40,7 +40,7 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   Verify: e2e `e2e/track.spec.ts` loads the game, checks `pixelStats()` (mean > 20, std > 10, buckets > 10), and
   saves `.run/shots/latest-track.png`.
 
-- [ ] T006 Car physics, flat ground
+- [x] T006 Car physics, flat ground
   - `src/sim/car.ts`: `CarState`, `createCar(spawn)`, `stepCar(car, input, track, dt)` with throttle, brake, drag,
     top speed, steering and grip/slide per D5.2 (base values only, no skills yet). Cars stay at plateau height.
   Verify: `tests/car.test.ts`: from rest, full throttle for 5 s reaches between 90% and 100% of vmax; with no

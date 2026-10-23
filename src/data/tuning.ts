@@ -11,6 +11,8 @@ export const DRIVE = {
   VMAX: 38,
   /** Brake deceleration, u/s^2. */
   BRAKE: 40,
+  /** Drag and rolling resistance coefficient, u/s. */
+  DRAG: 0.5,
   /** Steering turn rate, rad/s. */
   TURN_RATE: 2.6,
   /** Turn rate above 70% of vmax, rad/s. */
@@ -119,6 +121,8 @@ export const RACE = {
 export const WEAPON = {
   /** Armor spheres on a new car. */
   ARMOR: 3,
+  /** Forward weapon charges on a new car. */
+  CHARGE: 1,
   /** Hit points per armor sphere. */
   ARMOR_HP: 100,
   /** Plasma rifle projectile speed, u/s. */

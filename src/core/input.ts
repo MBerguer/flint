@@ -2,8 +2,8 @@ import { NO_INPUT, type InputState } from '../sim/types';
 
 /** Keyboard bindings per local player. Player 0 uses arrows, player 1 uses WASD (2P split screen). */
 const BINDINGS = [
-  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'Slash', drop: 'Period', boost: 'ShiftRight' },
-  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'KeyF', drop: 'KeyG', boost: 'ShiftLeft' },
+  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'Slash', drop: 'Period', boost: 'ShiftRight', hard: 'KeyQ' },
+  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'KeyF', drop: 'KeyG', boost: 'ShiftLeft', hard: 'KeyE' },
 ] as const;
 
 export class KeyboardInput {
@@ -34,6 +34,7 @@ export class KeyboardInput {
       fire: k(b.fire),
       drop: k(b.drop),
       boost: k(b.boost),
+      hardTurn: k(b.hard),
     };
   }
 }

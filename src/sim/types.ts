@@ -14,6 +14,8 @@ export interface InputState {
   fire: boolean;
   drop: boolean;
   boost: boolean;
+  /** SNES L/R hard turn: doubles the turn rate and costs speed against a normal turn. */
+  hardTurn: boolean;
 }
 
-export const NO_INPUT: Readonly<InputState> = { throttle: 0, steer: 0, fire: false, drop: false, boost: false };
+export const NO_INPUT: Readonly<InputState> = { throttle: 0, steer: 0, fire: false, drop: false, boost: false, hardTurn: false };
