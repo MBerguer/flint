@@ -7,9 +7,9 @@ import { buildPlateau, buildGround, type PlateauStyle } from './render/plateauMe
 import { buildTrackMesh } from './render/trackMesh';
 import { buildCar, updateCar, type CarMeshHandle } from './render/carMesh';
 import { toThree } from './render/coords';
-import { carSpeed, stepCars, type CarState } from './sim/car';
+import { carSpeed, type CarState } from './sim/car';
 import { NO_INPUT, type InputState } from './sim/types';
-import { createStartGrid, stepLaps } from './sim/race';
+import { createRace, createStartGrid, stepRace, type RaceState } from './sim/race';
 import { pixelStats, type DebugApi } from './debug';
 
 const errors: string[] = [];
@@ -28,6 +28,7 @@ const track = buildTrackFromSpec(CHEM6_1);
 const cars: CarState[] = createStartGrid(track);
 const player: CarState = cars[0]!;
 const carMesh: CarMeshHandle = buildCar();
+const race: RaceState = createRace();
 
 const PLATEAU: PlateauStyle = { road: 0x3a3f4a, edge: 0xd8d8d8, railHeight: 0.6, cliff: 0x22262f };
 renderer.scene.add(buildGround());
@@ -39,10 +40,10 @@ let lastFrame = performance.now();
 const loop = new FixedLoop({
   step(dt: number) {
     tick++;
-    const inputs: InputState[] = [input.read(0), input.read(1)];
+    const phase = race.phase;
+    const inputs: InputState[] = phase === 'countdown' ? [NO_INPUT, NO_INPUT] : [input.read(0), input.read(1)];
     while (inputs.length < cars.length) inputs.push(NO_INPUT);
-    stepCars(cars, inputs, track, dt);
-    stepLaps(cars, track, dt);
+    stepRace(cars, inputs, track, race, dt);
   },
   render() {
     const now = performance.now();
@@ -77,6 +78,7 @@ const api: DebugApi = {
       track: { id: track.def.id, length: track.length },
       player: { x: player.pos.x, y: player.pos.y, z: player.z, heading: player.heading, speed: carSpeed(player) },
       cars: cars.map((c) => ({ x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, speed: carSpeed(c) })),
+      race: { phase: race.phase, lap: race.lap, position: race.position, laps: race.laps, results: race.results },
     };
   },
 };

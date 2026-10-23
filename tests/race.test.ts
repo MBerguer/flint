@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildTrackFromSpec } from '../src/sim/trackGrid';
 import { CHEM6_1 } from '../src/data/tracks/chem6-1';
 import { createCar, stepCar, type CarState } from '../src/sim/car';
-import { createStartGrid, stepLaps } from '../src/sim/race';
+import { createRace, createStartGrid, stepLaps, stepRace } from '../src/sim/race';
 import { TILE, projectOnTrack, type TrackSample } from '../src/sim/track';
 import { type InputState, type Vec2 } from '../src/sim/types';
 import { COLLIDE } from '../src/data/tuning';
@@ -77,5 +77,55 @@ describe('start grid', () => {
         expect(dist, `the grid cars must not overlap`).toBeGreaterThanOrEqual(COLLIDE.CAR_RADIUS * 2);
       }
     }
+  });
+});
+
+describe('race flow', () => {
+  it('ignores the inputs during the three second countdown and starts the race afterwards', () => {
+    const cars = createStartGrid(TRACK);
+    const race = createRace();
+    const before = cars.map((c) => ({ x: c.pos.x, y: c.pos.y }));
+    const fullThrottle = controls(1, 0);
+    let steps = 0;
+    while (race.phase === 'countdown') {
+      const inputs = cars.map(() => fullThrottle);
+      stepRace(cars, inputs, TRACK, race, SIM_DT);
+      steps += 1;
+      expect(steps).toBeLessThan(600);
+    }
+    expect(race.phase).toBe('race');
+    expect(race.lap).toBe(1);
+    expect(race.laps).toBe(0);
+    for (let i = 0; i < cars.length; i += 1) {
+      expect(cars[i]!.pos.x, 'the cars must not move during the countdown').toBe(before[i]!.x);
+      expect(cars[i]!.pos.y, 'the cars must not move during the countdown').toBe(before[i]!.y);
+    }
+  });
+
+  it('finishes a full race with the autopilot with four placed cars and points 400/200/100/0 in place order', () => {
+    const cars = createStartGrid(TRACK);
+    const race = createRace();
+    const player = cars[0]!;
+
+    let countdownSteps = 0;
+    while (race.phase === 'countdown') {
+      stepRace(cars, cars.map(() => controls(0, 0)), TRACK, race, SIM_DT);
+      countdownSteps += 1;
+      expect(countdownSteps).toBeLessThan(600);
+    }
+
+    let raceSteps = 0;
+    while (race.phase === 'race' && raceSteps < 100_000) {
+      const inputs = cars.map((car) => autopilot(car));
+      stepRace(cars, inputs, TRACK, race, SIM_DT);
+      raceSteps += 1;
+    }
+
+    expect(race.phase).toBe('finished');
+    expect(race.results).toHaveLength(4);
+    expect(race.results.map((r) => r.place)).toEqual([1, 2, 3, 4]);
+    expect(race.results.map((r) => r.points)).toEqual([400, 200, 100, 0]);
+    expect(race.results[0]).toEqual({ carIndex: 0, place: 1, points: 400, prize: 10000 });
+    expect(race.position).toBe(1);
   });
 });

@@ -88,7 +88,7 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   Verify: unit test: 3 AI cars alone complete 4 laps of every Chem VI track in under 240 s of sim time each and
   never fall off.
 
-- [ ] T013 Race flow
+- [x] T013 Race flow
   - Countdown 3 s (inputs ignored), race, finish order, results data (place, points, prize per RESEARCH 1.4).
   - `snapshot()` gains `race: { phase, lap, position, laps, results }`.
   Verify: unit test: a full race where the player uses the autopilot finishes with 4 placed cars and points

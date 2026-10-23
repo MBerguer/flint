@@ -1,7 +1,7 @@
 import { RACE } from '../data/tuning';
 import { projectOnTrack, type TrackGeometry } from './track';
-import { createCar, type CarState } from './car';
-import { type LapData } from './types';
+import { createCar, stepCars, type CarState } from './car';
+import { type InputState, type LapData } from './types';
 
 /** Velocities below this magnitude are treated as stopped when latching the wrong-way flag. */
 const STOP_EPSILON = 1e-6;
@@ -86,5 +86,109 @@ export function stepLaps(cars: CarState[], track: TrackGeometry, dt: number): vo
       data.lap += 1;
       data.progress = 0;
     }
+  }
+}
+
+/** Task T013: the phases of the race flow (DESIGN.md D6). */
+export type RacePhase = 'countdown' | 'race' | 'finished';
+
+/** Task T013: one placing of a car in the finishing order, with the points and the prize of RESEARCH.md 1.4. */
+export interface RaceResult {
+  place: number;
+  points: number;
+  prize: number;
+}
+
+/** Task T013: a placing result bound to the car that obtained it. */
+export interface RaceResultEntry extends RaceResult {
+  carIndex: number;
+}
+
+/** Task T013: the state of the race flow (DESIGN.md D6). */
+export interface RaceState {
+  phase: RacePhase;
+  /** Seconds left on the countdown while the phase is 'countdown'. */
+  countdown: number;
+  /** Lap in progress, 1-based, while the phase is 'race'; the finishing lap while 'finished'. */
+  lap: number;
+  /** Laps completed by the player while the phase is 'race'; the finishing lap while 'finished'. */
+  laps: number;
+  /** The player's finishing position, 1-based, while the phase is 'race'; unplaced while 'countdown'. */
+  position: number;
+  /** Placing results in finishing order once the race is over. */
+  results: RaceResultEntry[];
+}
+
+export function createRace(): RaceState {
+  return { phase: 'countdown', countdown: RACE.COUNTDOWN, lap: 0, laps: 0, position: 0, results: [] };
+}
+
+/** Task T013: points and prize money per finishing place, RESEARCH.md 1.4. */
+const POINTS_BY_PLACE = [400, 200, 100, 0];
+const PRIZE_BY_PLACE = [10000, 7000, 4000, 0];
+
+interface FinishingCar {
+  carIndex: number;
+  laps: number;
+  progress: number;
+}
+
+/** Task T013: finishing order by laps completed, then progress along the centerline (DESIGN.md D6). */
+export function finishingOrder(cars: CarState[]): FinishingCar[] {
+  return cars
+    .map((car, carIndex) => ({ carIndex, laps: car.lap.lap, progress: car.lap.progress }))
+    .sort((a, b) => b.laps - a.laps || b.progress - a.progress);
+}
+
+/** Task T013: placing results in finishing order, with the place, points and prize of RESEARCH.md 1.4. */
+export function computeResults(cars: CarState[]): RaceResultEntry[] {
+  const order = finishingOrder(cars);
+  return order.map((entry, i) => ({
+    carIndex: entry.carIndex,
+    place: i + 1,
+    points: POINTS_BY_PLACE[i]!,
+    prize: PRIZE_BY_PLACE[i]!,
+  }));
+}
+
+/** Task T013: the finishing place of one car, by laps completed then progress along the centerline (DESIGN.md D6). */
+export function placeOf(cars: CarState[], carIndex: number): number {
+  const order = finishingOrder(cars);
+  for (let i = 0; i < order.length; i += 1) {
+    const entry = order[i]!;
+    if (entry.carIndex === carIndex) return i + 1;
+  }
+  return order.length + 1;
+}
+
+export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeometry, race: RaceState, dt: number): void {
+  if (race.phase === 'finished') return;
+
+  if (race.phase === 'countdown') {
+    race.countdown -= dt;
+    if (race.countdown < dt / 2) {
+      race.phase = 'race';
+      race.lap = 1;
+      race.laps = 0;
+      race.position = 0;
+      race.results = [];
+    }
+    return;
+  }
+
+  stepCars(cars, inputs, track, dt);
+  stepLaps(cars, track, dt);
+  const player = cars[0]!;
+  const place = placeOf(cars, 0);
+  race.laps = player.lap.lap;
+  race.lap = player.lap.lap + 1;
+  race.position = place;
+
+  if (player.lap.lap >= RACE.LAPS) {
+    race.phase = 'finished';
+    race.lap = RACE.LAPS;
+    race.laps = RACE.LAPS;
+    race.position = place;
+    race.results = computeResults(cars);
   }
 }

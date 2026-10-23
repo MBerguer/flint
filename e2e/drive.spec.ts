@@ -28,6 +28,11 @@ test('drives the player car, accelerates and saves the drive shot', async ({ pag
   await page.evaluate(() => {
     window.__game!.setManual(true);
     window.__game!.setInput(0, { throttle: 1, steer: 0, fire: false, drop: false, boost: false, hardTurn: false });
+    // T013: the race opens with a three second countdown where the inputs are ignored, step past it before driving.
+    for (let i = 0; i < 600; i += 1) {
+      window.__game!.step(1);
+      if ((window.__game!.snapshot().race as { phase: string }).phase !== 'countdown') break;
+    }
     window.__game!.step(180);
   });
   const after = await page.evaluate(() => window.__game!.snapshot().player as PlayerSnapshot);
