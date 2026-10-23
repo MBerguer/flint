@@ -6,11 +6,16 @@ import * as THREE from 'three';
  */
 export const ISO_ELEVATION = Math.atan(0.5);
 export const ISO_AZIMUTH = Math.PI / 4;
+/** Seconds of car velocity the camera looks ahead (DESIGN.md D8). */
+export const ISO_LOOKAHEAD_SECONDS = 0.25;
+/** Light smoothing per frame while following the player. */
+const ISO_SMOOTH = 0.2;
 
 export class IsoCamera {
   readonly camera: THREE.OrthographicCamera;
-  private readonly target = new THREE.Vector3();
   private readonly offset: THREE.Vector3;
+  private smoothed = new THREE.Vector3();
+  private hasFollowed = false;
 
   constructor(
     private aspect: number,
@@ -36,10 +41,16 @@ export class IsoCamera {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Snap the view onto a three.js world position. Smoothing, look-ahead and shake belong here too. */
-  follow(pos: THREE.Vector3): void {
-    this.target.copy(pos);
-    this.camera.position.copy(this.target).add(this.offset);
-    this.camera.lookAt(this.target);
+  /** Follow the player: light smoothing plus a look-ahead of `ISO_LOOKAHEAD_SECONDS` of velocity. */
+  follow(pos: THREE.Vector3, vel: THREE.Vector3 = new THREE.Vector3()): void {
+    const ahead = pos.clone().addScaledVector(vel, ISO_LOOKAHEAD_SECONDS);
+    if (!this.hasFollowed) {
+      this.smoothed.copy(ahead);
+      this.hasFollowed = true;
+    } else {
+      this.smoothed.lerp(ahead, ISO_SMOOTH);
+    }
+    this.camera.position.copy(this.smoothed).add(this.offset);
+    this.camera.lookAt(this.smoothed);
   }
 }

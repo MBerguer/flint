@@ -52,7 +52,7 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
   Verify: unit test: a car driven straight at a rail at 30 u/s ends with |lateral| <= road half width and lower
   speed, and never crosses the rail over 300 steps.
 
-- [ ] T008 Player car on screen
+- [x] T008 Player car on screen
   - `src/render/carMesh.ts`: a placeholder car mesh (body + cabin + 4 wheels, 3.2 x 1.8) that follows the sim car
     position and heading every frame. Wheels spin with speed.
   - Keyboard drives player 0 (arrows; `/` fire, `.` drop, right Shift boost, `KeyQ`/`KeyE` hard turn). Add
