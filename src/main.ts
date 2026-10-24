@@ -107,7 +107,7 @@ const api: DebugApi = {
   snapshot() {
     return {
       tick,
-      track: { id: track.def.id, length: track.length },
+      track: { id: track.def.id, length: track.length, samples: track.samples },
       player: { x: player.pos.x, y: player.pos.y, z: player.z, heading: player.heading, speed: carSpeed(player) },
       cars: cars.map((c) => ({ x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, speed: carSpeed(c) })),
       race: { phase: race.phase, lap: race.lap, position: race.position, laps: race.laps, results: race.results },

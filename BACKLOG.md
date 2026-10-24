@@ -130,7 +130,7 @@ Use `window.__game.probe(points)` to check colours on screen at sim-world points
   cliff colour must be darker than the road top, and the ground colour must differ from both. Screenshot
   `latest-plateau.png`.
 
-- [ ] T102 Dark triangles on the road
+- [x] T102 Dark triangles on the road
   - The road shows alternating dark triangles and fan-shaped streaks in corners (see screenshot). Likely causes:
     road and rails share flipped or averaged normals from `computeVertexNormals()` on a non-indexed ribbon, or
     shadow acne. Give road vertices explicit up normals (tilted with the slope), set `shadow.bias = -0.0005` and

@@ -27,6 +27,8 @@ export class Renderer {
     this.sun.position.set(-60, 120, 40);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.bias = -0.0005;
+    this.sun.shadow.normalBias = 0.05;
     const sc = this.sun.shadow.camera;
     sc.left = -120; sc.right = 120; sc.top = 120; sc.bottom = -120; sc.far = 400;
     this.scene.add(this.sun, this.sun.target);

@@ -18,14 +18,22 @@ export interface TrackStyle {
   railHeight: number;
 }
 
-/** Builds the road ribbon and its side rails from the centerline samples. Gap samples get no road. */
+/**
+ * Builds the road ribbon and its side rails from the centerline samples. Gap samples get no road. The ribbon is not
+ * indexed, so every triangle carries its own normal: the cross product of its edge vectors, which is the up normal
+ * tilted with the slope of that triangle, instead of an averaged or flipped one.
+ */
 export function buildTrackMesh(track: TrackGeometry, style: TrackStyle): THREE.Group {
   const group = new THREE.Group();
   group.name = 'track';
   const road: number[] = [];
+  const roadNormals: number[] = [];
   const rails: number[] = [];
   const n = track.samples.length;
   const v = new THREE.Vector3();
+  const va = new THREE.Vector3();
+  const vb = new THREE.Vector3();
+  const vc = new THREE.Vector3();
 
   const edges = (i: number) => {
     const s = track.samples[i % n]!;
@@ -44,6 +52,17 @@ export function buildTrackMesh(track: TrackGeometry, style: TrackStyle): THREE.G
     arr.push(v.x, v.y, v.z);
   };
 
+  /** Pushes one ribbon triangle with the normal derived from that triangle's own edges, tilted with the slope. */
+  const pushRoad = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number) => {
+    toThree(ax, ay, az, va);
+    toThree(bx, by, bz, vb);
+    toThree(cx, cy, cz, vc);
+    road.push(va.x, va.y, va.z, vb.x, vb.y, vb.z, vc.x, vc.y, vc.z);
+    const normal = new THREE.Vector3().crossVectors(vb.sub(va), vc.sub(va));
+    normal.normalize();
+    roadNormals.push(normal.x, normal.y, normal.z, normal.x, normal.y, normal.z, normal.x, normal.y, normal.z);
+  };
+
   for (let i = 0; i < n; i++) {
     const a = edges(i);
     const b = edges(i + 1);
@@ -51,8 +70,8 @@ export function buildTrackMesh(track: TrackGeometry, style: TrackStyle): THREE.G
     const az = roadZ(track.samples[i % n]!);
     const bz = roadZ(track.samples[(i + 1) % n]!);
     // road quad (two triangles, counter-clockwise seen from above)
-    push(road, a.l.x, a.l.y, az); push(road, a.r.x, a.r.y, az); push(road, b.r.x, b.r.y, bz);
-    push(road, a.l.x, a.l.y, az); push(road, b.r.x, b.r.y, bz); push(road, b.l.x, a.l.y, bz);
+    pushRoad(a.l.x, a.l.y, az, a.r.x, a.r.y, az, b.r.x, b.r.y, bz);
+    pushRoad(a.l.x, a.l.y, az, b.r.x, b.r.y, bz, b.l.x, a.l.y, bz);
     // rails on both sides
     for (const side of ['l', 'r'] as const) {
       const p = a[side];
@@ -63,16 +82,17 @@ export function buildTrackMesh(track: TrackGeometry, style: TrackStyle): THREE.G
     }
   }
 
-  const mk = (arr: number[], color: THREE.ColorRepresentation, roughness: number) => {
+  const mk = (arr: number[], normals: number[] | null, color: THREE.ColorRepresentation, roughness: number) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
-    g.computeVertexNormals();
+    if (normals) g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    else g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide }));
     m.castShadow = true;
     m.receiveShadow = true;
     return m;
   };
-  group.add(mk(road, style.road, 0.8));
-  group.add(mk(rails, style.edge, 0.5));
+  group.add(mk(road, roadNormals, style.road, 0.8));
+  group.add(mk(rails, null, style.edge, 0.5));
   return group;
 }
