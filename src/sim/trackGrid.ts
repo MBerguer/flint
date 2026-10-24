@@ -169,5 +169,7 @@ export function buildTrackFromSpec(spec: TrackSpec): TrackGeometry {
     width: spec.width ?? 2,
     pieces: specToPieces(spec),
     start: { row: spec.start.row, col: spec.start.col, heading: HEADING[spec.start.dir] },
+    grid: spec.grid,
+    heights: spec.heights,
   });
 }

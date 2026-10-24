@@ -3,6 +3,15 @@
  * Every gameplay tunable starts here; later tasks layer skills, upgrades and per-race drift on top.
  */
 
+/**
+ * Plateau heights above the ground plane (DESIGN.md D4.4): every road tile sits on a block of this height, one
+ * plateau level being 0.25 TILE.
+ */
+/** Ground height of the level-0 plateau top, world units above the ground plane; cars spawn here. */
+export const PLATEAU_BASE = 6;
+/** Height of one plateau level, a level being 0.25 TILE, in world units. */
+export const PLATEAU_STEP = 6;
+
 /** DRIVE: driving model starting values (DESIGN.md D5.2). */
 export const DRIVE = {
   /** Base throttle acceleration along the heading, u/s^2. */

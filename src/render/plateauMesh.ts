@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { LEVEL_IN_TILES, TILE, type TrackGeometry, type TrackSample } from '../sim/track';
+import { PLATEAU_BASE, PLATEAU_STEP } from '../data/tuning';
+import { TILE, type TrackGeometry } from '../sim/track';
 import { buildTrackMesh, type TrackStyle } from './trackMesh';
 
-/** D4.4: plateau top = 6 + level * 6 world units above the ground plane (z = 0). */
+/** D4.4: plateau top = PLATEAU_BASE + level * PLATEAU_STEP world units above the ground plane (z = 0). */
 export function plateauTop(level: number): number {
-  return level * LEVEL_IN_TILES * TILE;
+  return PLATEAU_BASE + level * PLATEAU_STEP;
 }
 
 export interface PlateauStyle extends TrackStyle {
@@ -32,40 +33,31 @@ export function buildGround(): THREE.Mesh {
 interface TileBox {
   cx: number;
   cz: number;
-  width: number;
   top: number;
 }
 
-/** One box per road tile: a chunk of consecutive road samples ends at a gap or after one tile of road. */
-function roadTiles(track: TrackGeometry): TileBox[] {
+/**
+ * One plateau box per road tile of the authoring grid, from the ground (z = 0) up to the plateau top; a cell that
+ * is not a road tile (`#` or `S`) is a gap and gets no block.
+ */
+function plateauTiles(track: TrackGeometry): TileBox[] {
+  const grid = track.def.grid;
+  const heights = track.def.heights;
   const boxes: TileBox[] = [];
-  let chunk: TrackSample[] = [];
-  let dist = 0;
-  const flush = () => {
-    if (chunk.length === 0) return;
-    const first = chunk[0]!;
-    const last = chunk[chunk.length - 1]!;
-    boxes.push({
-      cx: (first.pos.x + last.pos.x) / 2,
-      cz: -(first.pos.y + last.pos.y) / 2,
-      width: last.width,
-      top: plateauTop(Math.round(last.z / (LEVEL_IN_TILES * TILE))),
-    });
-    chunk = [];
-    dist = 0;
-  };
-  for (const s of track.samples) {
-    if (s.gap) {
-      flush();
-      continue;
+  if (grid === undefined) return boxes;
+  for (let row = 0; row < grid.length; row++) {
+    const cells = grid[row];
+    const line = cells === undefined ? '' : cells;
+    for (let col = 0; col < line.length; col++) {
+      const ch = line[col];
+      if (ch !== '#' && ch !== 'S') continue;
+      boxes.push({
+        cx: (col + 0.5) * TILE,
+        cz: (row + 0.5) * TILE,
+        top: plateauTop(heights?.[`${row},${col}`] ?? 0),
+      });
     }
-    const last = chunk[chunk.length - 1];
-    const d = last === undefined ? 0 : Math.hypot(s.pos.x - last.pos.x, s.pos.y - last.pos.y);
-    if (chunk.length > 0 && dist + d > TILE) flush();
-    chunk.push(s);
-    dist += d;
   }
-  flush();
   return boxes;
 }
 
@@ -73,12 +65,11 @@ function roadTiles(track: TrackGeometry): TileBox[] {
 export function buildPlateau(track: TrackGeometry, style: PlateauStyle): THREE.Group {
   const group = new THREE.Group();
   group.name = 'plateau';
-  for (const tile of roadTiles(track)) {
-    if (tile.top <= 0) continue;
+  for (const tile of plateauTiles(track)) {
     const cliffMat = new THREE.MeshStandardMaterial({ color: style.cliff, roughness: 0.9 });
     const topMat = new THREE.MeshStandardMaterial({ color: style.road, roughness: 0.9 });
     const box = new THREE.Mesh(
-      new THREE.BoxGeometry(TILE, tile.top, tile.width),
+      new THREE.BoxGeometry(TILE, tile.top, TILE),
       [cliffMat, cliffMat, topMat, topMat, cliffMat, cliffMat],
     );
     box.position.set(tile.cx, tile.top / 2, tile.cz);

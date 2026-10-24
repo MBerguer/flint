@@ -1,6 +1,15 @@
 import * as THREE from 'three';
-import type { TrackGeometry } from '../sim/track';
+import { PLATEAU_BASE, PLATEAU_STEP } from '../data/tuning';
+import { type TrackGeometry, type TrackSample } from '../sim/track';
 import { toThree } from './coords';
+
+/** The road ribbon floats this far above the plateau top so it never z-fights with the top of the box. */
+const ROAD_LIFT = 0.05;
+
+/** D4.4: the road of a sample sits on the plateau top of its tile, lifted above the box to avoid z-fighting. */
+function roadZ(s: TrackSample): number {
+  return PLATEAU_BASE + Math.round(s.z / PLATEAU_STEP) * PLATEAU_STEP + ROAD_LIFT;
+}
 
 export interface TrackStyle {
   road: THREE.ColorRepresentation;
@@ -39,16 +48,18 @@ export function buildTrackMesh(track: TrackGeometry, style: TrackStyle): THREE.G
     const a = edges(i);
     const b = edges(i + 1);
     if (a.gap || b.gap) continue;
+    const az = roadZ(track.samples[i % n]!);
+    const bz = roadZ(track.samples[(i + 1) % n]!);
     // road quad (two triangles, counter-clockwise seen from above)
-    push(road, a.l.x, a.l.y, a.z); push(road, a.r.x, a.r.y, a.z); push(road, b.r.x, b.r.y, b.z);
-    push(road, a.l.x, a.l.y, a.z); push(road, b.r.x, b.r.y, b.z); push(road, b.l.x, b.l.y, b.z);
+    push(road, a.l.x, a.l.y, az); push(road, a.r.x, a.r.y, az); push(road, b.r.x, b.r.y, bz);
+    push(road, a.l.x, a.l.y, az); push(road, b.r.x, b.r.y, bz); push(road, b.l.x, a.l.y, bz);
     // rails on both sides
     for (const side of ['l', 'r'] as const) {
       const p = a[side];
       const q = b[side];
       const h = style.railHeight;
-      push(rails, p.x, p.y, a.z); push(rails, q.x, q.y, b.z); push(rails, q.x, q.y, b.z + h);
-      push(rails, p.x, p.y, a.z); push(rails, q.x, q.y, b.z + h); push(rails, p.x, p.y, a.z + h);
+      push(rails, p.x, p.y, az); push(rails, q.x, q.y, bz); push(rails, q.x, q.y, bz + h);
+      push(rails, p.x, p.y, az); push(rails, q.x, q.y, bz + h); push(rails, p.x, p.y, az + h);
     }
   }
 

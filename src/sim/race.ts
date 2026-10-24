@@ -1,4 +1,4 @@
-import { RACE } from '../data/tuning';
+import { PLATEAU_BASE, RACE } from '../data/tuning';
 import { projectOnTrack, type TrackGeometry } from './track';
 import { createCar, stepCars, type CarState } from './car';
 import { type InputState, type LapData } from './types';
@@ -7,7 +7,7 @@ import { type InputState, type LapData } from './types';
 const STOP_EPSILON = 1e-6;
 
 /** DESIGN.md D4.4: plateau top under the start tile, in world units, the height cars spawn on. */
-const START_Z = 6;
+const START_Z = PLATEAU_BASE;
 
 /**
  * Start grid of task T011: the 2 x 2 cars behind the start line of DESIGN.md D6. The front row sits one car length

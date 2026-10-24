@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLLIDE, DRIVE, JUMP, RACE, WEAPON } from '../src/data/tuning';
+import { COLLIDE, DRIVE, JUMP, PLATEAU_BASE, PLATEAU_STEP, RACE, WEAPON } from '../src/data/tuning';
 
 describe('tuning', () => {
   it('exports the five tunable sections', () => {
@@ -16,6 +16,11 @@ describe('tuning', () => {
     expect(Object.values(COLLIDE).every((v) => v > 0)).toBe(true);
     expect(Object.values(RACE).every((v) => v > 0)).toBe(true);
     expect(Object.values(WEAPON).every((v) => v > 0)).toBe(true);
+  });
+
+  it('keeps the plateau heights a positive number', () => {
+    expect(PLATEAU_BASE).toBe(6);
+    expect(PLATEAU_STEP).toBe(6);
   });
 
   it('keeps the documented starting numbers', () => {

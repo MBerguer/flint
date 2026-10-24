@@ -118,7 +118,7 @@ Rules for working a task are in AGENTS.md. Design decisions are in docs/DESIGN.m
 
 Use `window.__game.probe(points)` to check colours on screen at sim-world points (see `e2e/probe.spec.ts`).
 
-- [ ] T101 The plateau is missing
+- [x] T101 The plateau is missing
   - `plateauTop()` in `src/render/plateauMesh.ts` returns `level * LEVEL_IN_TILES * TILE`, so level 0 is height 0
     and every box is skipped. D4.4 says top = 6 + level * 6. The sim already puts cars at z = 6. Put the
     `PLATEAU_BASE = 6` and `PLATEAU_STEP = 6` constants in `src/data/tuning.ts` and use them in both sim and render.

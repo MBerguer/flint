@@ -32,6 +32,10 @@ export interface TrackDef {
    * entry edge midpoint of that tile (DESIGN.md D4.2 step 1).
    */
   start?: { row: number; col: number; heading: number };
+  /** Authoring grid of road tiles (`#`, `S`) and empty cells (`.`), one string per row; dev tracks may omit it. */
+  grid?: string[];
+  /** Plateau level per tile in levels of 0.25 TILE, keys "row,col"; empty or unlisted tiles rest on the ground. */
+  heights?: Record<string, number>;
 }
 
 /**
