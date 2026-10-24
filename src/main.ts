@@ -5,7 +5,7 @@ import { CHEM6_1 } from './data/tracks/chem6-1';
 import { Renderer } from './render/renderer';
 import { buildPlateau, buildGround, type PlateauStyle } from './render/plateauMesh';
 import { buildTrackMesh } from './render/trackMesh';
-import { buildCar, updateCar, type CarMeshHandle } from './render/carMesh';
+import { CAR_COLORS, buildCar, updateCar, type CarMeshHandle } from './render/carMesh';
 import { toThree } from './render/coords';
 import { carSpeed, type CarState } from './sim/car';
 import { NO_INPUT, type InputState } from './sim/types';
@@ -31,7 +31,7 @@ const input = new KeyboardInput();
 const track = buildTrackFromSpec(CHEM6_1);
 const cars: CarState[] = createStartGrid(track);
 const player: CarState = cars[0]!;
-const carMesh: CarMeshHandle = buildCar();
+const carMeshes: CarMeshHandle[] = cars.map((_, i) => buildCar(CAR_COLORS[i] ?? CAR_COLORS[0]!));
 const race: RaceState = createRace();
 const minimap = createMinimap(document.getElementById('ui')!);
 const results = createResultsOverlay(document.getElementById('ui')!);
@@ -43,7 +43,7 @@ let autopilotEnabled = false;
 const PLATEAU: PlateauStyle = { road: 0x3a3f4a, edge: 0xd8d8d8, railHeight: 0.6, cliff: 0x22262f };
 renderer.scene.add(buildGround());
 renderer.scene.add(buildPlateau(track, PLATEAU));
-renderer.scene.add(carMesh.group);
+for (const mesh of carMeshes) renderer.scene.add(mesh.group);
 for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
 
 let tick = 0;
@@ -67,7 +67,9 @@ const loop = new FixedLoop({
     const now = performance.now();
     const dt = Math.min((now - lastFrame) / 1000, 0.25);
     lastFrame = now;
-    updateCar(carMesh, player, dt);
+    for (let i = 0; i < cars.length; i++) {
+      updateCar(carMeshes[i]!, cars[i]!, dt);
+    }
     updatePositionNumbers(positionNumbers, cars);
     renderer.iso.follow(toThree(player.pos.x, player.pos.y, player.z), toThree(player.vel.x, player.vel.y, player.vz));
     renderer.render();

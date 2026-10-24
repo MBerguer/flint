@@ -21,12 +21,19 @@ const AXLE_X = 0.85;
 const CAR_COLOR = 0xff3b30;
 const CABIN_COLOR = 0xd8d8d8;
 
-export function buildCar(): CarMeshHandle {
+export const CAR_COLORS: number[] = [
+  0xff3b30, // 0: Player red
+  0x8f9297, // 1: Rip grey
+  0x7a4a21, // 2: Shred brown
+  0x6a2d8f, // 3: Local driver deep purple
+];
+
+export function buildCar(color: number = CAR_COLOR): CarMeshHandle {
   const group = new THREE.Group();
   group.name = 'car';
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(BODY_LENGTH, BODY_HEIGHT, BODY_WIDTH),
-    new THREE.MeshStandardMaterial({ color: CAR_COLOR, roughness: 0.8 }),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.8 }),
   );
   body.position.y = BODY_HEIGHT / 2;
   body.castShadow = true;

@@ -7,7 +7,7 @@ replace what does not. You may rewrite anything outside the protected files.
 
 ## Slice: one track that looks and feels great
 
-- [ ] M01 Audit and green baseline
+- [x] M01 Audit and green baseline
   - Run the game, take screenshots (`npx playwright test`, then Read `.run/shots/*.png`), read `src/`, and write
     `docs/STATE.md`: what works, what is broken on screen, what is missing for the slice. Fix anything that
     blocks play (crashes, missing plateau, invisible cars, broken road mesh).
