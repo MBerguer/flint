@@ -1,6 +1,6 @@
 # State of Flint Racer
 
-Last updated: Milestone M09 complete (Antigravity run).
+Last updated: Milestone M10 complete (Antigravity run).
 
 ## What Works
 
@@ -61,18 +61,22 @@ Last updated: Milestone M09 complete (Antigravity run).
   - **Bogmire Theme (`src/render/planets/bogmire.ts`):** Deep swamp water (`#0d2b45`), muddy road with tire treads (`#42291a`), grey metal spike rails (`#71717a`), dark bark cliffs (`#24150c`), tree stumps and floating wooden logs in the swamp.
   - **Water Hazards:** Translucent reflective blue water puddles that induce vehicle spin-outs and sudden traction/velocity drop.
   - **Local Rival:** Ragewortt commanding the Battle Trak tank with caterpillar treads.
+- **New Mojave Desert Prison Planet & Oil Hazards (M10):**
+  - **New Mojave Theme (`src/render/planets/newMojave.ts`):** Scorching desert twilight (`#4a1805`), orange desert sand (`#b45309`), dark olive-green road (`#1c2b1e`) with weather cracks and warning studs, yellow stud rails (`#ca8a04`), dark green rock lattice cliffs (`#142318`), sandstone monolith spires, animal skeletons/rib cages, and crater nests with alien red eggs.
+  - **Oil Hazards (`src/sim/hazards.ts` & `src/render/hazardsFx.ts`):** Viscous black shiny oil puddles causing spin-outs and 50% velocity drop on wheeled vehicles; Battle Trak and Havac are immune.
+  - **Local Rival:** Roadkill Kelly commanding the Battle Trak tank.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
-  - Vitest unit tests (9 test suites, 42 tests pass including `hazards.test.ts`)
+  - Vitest unit tests (9 test suites, 43 tests pass including `hazards.test.ts`)
   - Production build (`vite build`)
-  - Playwright E2E tests (15 tests pass including `bogmire.spec.ts`)
+  - Playwright E2E tests (16 tests pass including `newMojave.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
-- **Planets 4-6:** New Mojave, Nho, Inferno not yet implemented (M10-M12).
-- **Planet Hazards:** Oil, ice, and lava hazards for remaining planets (M10-M12).
+- **Planets 5-6:** Nho (ice planet) and Inferno (volcanic planet) not yet implemented (M11-M12).
+- **Planet Hazards:** Ice and snow banks, lava hazards and reverse arrows (M11-M12).
 
 ## Next Milestone
 
-- **M10: New Mojave** (tracks, look, oil hazards, desert atmosphere).
+- **M11: Nho** (tracks, look, ice, snow banks).

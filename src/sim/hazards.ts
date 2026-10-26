@@ -4,7 +4,7 @@ import type { SimEvent } from './events';
 
 export interface SurfaceHazard {
   id: number;
-  kind: 'slime' | 'turbo' | 'water';
+  kind: 'slime' | 'turbo' | 'water' | 'oil';
   pos: Vec2;
   z: number;
   heading?: number;
@@ -23,6 +23,10 @@ export function createSlimePuddle(id: number, pos: Vec2, z: number): SurfaceHaza
 
 export function createWaterPuddle(id: number, pos: Vec2, z: number): SurfaceHazard {
   return { id, kind: 'water', pos, z, radius: 2.3 };
+}
+
+export function createOilPuddle(id: number, pos: Vec2, z: number): SurfaceHazard {
+  return { id, kind: 'oil', pos, z, radius: 2.3 };
 }
 
 export function createTurboArrow(id: number, pos: Vec2, z: number, heading: number): SurfaceHazard {
@@ -61,6 +65,18 @@ export function stepHazards(
           car.vel.x *= 0.6;
           car.vel.y *= 0.6;
           car.heading += 0.8;
+        }
+      } else if (h.kind === 'oil') {
+        // Battle Trak and Havac are immune to oil slicks
+        const isImmune = car.model === 'battleTrak' || car.model === 'havac';
+        if (!isImmune) {
+          const cdKey = `${cIdx}-${h.id}`;
+          if (!cooldowns.has(cdKey)) {
+            cooldowns.set(cdKey, 1.2);
+            car.vel.x *= 0.5;
+            car.vel.y *= 0.5;
+            car.heading += 1.4;
+          }
         }
       } else if (h.kind === 'turbo') {
         const cdKey = `${cIdx}-${h.id}`;

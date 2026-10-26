@@ -25,8 +25,15 @@ import {
   createBogmireRoadTexture,
   type BogmirePropsHandle,
 } from './render/planets/bogmire';
+import {
+  NEW_MOJAVE_PALETTE,
+  buildNewMojaveProps,
+  createNewMojaveRoadTexture,
+  type NewMojavePropsHandle,
+} from './render/planets/newMojave';
 import { buildDrakonisTrack1, createDrakonis1Hazards } from './data/tracks/drakonis-1';
 import { buildBogmireTrack1, createBogmire1Hazards } from './data/tracks/bogmire-1';
+import { buildNewMojaveTrack1, createNewMojave1Hazards } from './data/tracks/newMojave-1';
 import { stepHazards, type SurfaceHazard } from './sim/hazards';
 import { buildHazardsFx, type HazardsFxHandle } from './render/hazardsFx';
 import type { SimEvent } from './sim/events';
@@ -62,22 +69,32 @@ const renderer = new Renderer(container);
 const input = new KeyboardInput();
 const isDrakonis = window.location.search.includes('planet=drakonis');
 const isBogmire = window.location.search.includes('planet=bogmire');
-const activePlanet = isBogmire ? 'bogmire' : (isDrakonis ? 'drakonis' : 'chem6');
-const track = isBogmire
-  ? buildBogmireTrack1()
-  : (isDrakonis ? buildDrakonisTrack1() : buildTrackFromSpec(CHEM6_1));
-const hazards: SurfaceHazard[] = isBogmire
-  ? createBogmire1Hazards(track)
-  : (isDrakonis ? createDrakonis1Hazards(track) : []);
+const isMojave = window.location.search.includes('planet=mojave') || window.location.search.includes('planet=new-mojave');
+const activePlanet = isMojave ? 'newMojave' : (isBogmire ? 'bogmire' : (isDrakonis ? 'drakonis' : 'chem6'));
+const track = isMojave
+  ? buildNewMojaveTrack1()
+  : (isBogmire
+    ? buildBogmireTrack1()
+    : (isDrakonis ? buildDrakonisTrack1() : buildTrackFromSpec(CHEM6_1)));
+const hazards: SurfaceHazard[] = isMojave
+  ? createNewMojave1Hazards(track)
+  : (isBogmire
+    ? createBogmire1Hazards(track)
+    : (isDrakonis ? createDrakonis1Hazards(track) : []));
 const hazardsFx: HazardsFxHandle = buildHazardsFx(hazards);
 const hazardCooldowns = new Map<string, number>();
 const hazardEvents: SimEvent[] = [];
 
 const cars: CarState[] = createStartGrid(track);
 const player: CarState = cars[0]!;
-const CAR_MODELS: CarModelType[] = isBogmire
-  ? ['battleTrak', 'battleTrak', 'dirtDevil', 'marauder']
-  : (isDrakonis ? ['airBlade', 'airBlade', 'dirtDevil', 'marauder'] : ['dirtDevil', 'dirtDevil', 'dirtDevil', 'marauder']);
+const CAR_MODELS: CarModelType[] = isMojave
+  ? ['battleTrak', 'battleTrak', 'airBlade', 'marauder']
+  : (isBogmire
+    ? ['battleTrak', 'battleTrak', 'dirtDevil', 'marauder']
+    : (isDrakonis ? ['airBlade', 'airBlade', 'dirtDevil', 'marauder'] : ['dirtDevil', 'dirtDevil', 'dirtDevil', 'marauder']));
+cars.forEach((c, i) => {
+  c.model = CAR_MODELS[i];
+});
 const carMeshes: CarMeshHandle[] = cars.map((_, i) =>
   buildCar(CAR_COLORS[i] ?? CAR_COLORS[0]!, CAR_MODELS[i] ?? 'dirtDevil'),
 );
@@ -102,6 +119,7 @@ let showroom: ShowroomHandle | undefined;
 let chemProps: Chem6PropsHandle | undefined;
 let drakonisProps: DrakonisPropsHandle | undefined;
 let bogmireProps: BogmirePropsHandle | undefined;
+let mojaveProps: NewMojavePropsHandle | undefined;
 
 const combat: CombatState = createCombatState(track);
 const combatFx: CombatFxHandle = buildCombatFx();
@@ -136,12 +154,16 @@ if (isShowroom) {
   const uiEl = document.getElementById('ui');
   if (uiEl) uiEl.style.display = 'none';
 } else {
-  const roadTex = isBogmire
-    ? createBogmireRoadTexture()
-    : (isDrakonis ? createDrakonisRoadTexture() : createChem6RoadTexture());
-  const palette = isBogmire
-    ? BOGMIRE_PALETTE
-    : (isDrakonis ? DRAKONIS_PALETTE : CHEM6_PALETTE);
+  const roadTex = isMojave
+    ? createNewMojaveRoadTexture()
+    : (isBogmire
+      ? createBogmireRoadTexture()
+      : (isDrakonis ? createDrakonisRoadTexture() : createChem6RoadTexture()));
+  const palette = isMojave
+    ? NEW_MOJAVE_PALETTE
+    : (isBogmire
+      ? BOGMIRE_PALETTE
+      : (isDrakonis ? DRAKONIS_PALETTE : CHEM6_PALETTE));
   const PLATEAU: PlateauStyle = {
     road: palette.road,
     edge: palette.edge,
@@ -153,7 +175,10 @@ if (isShowroom) {
   renderer.scene.background = new THREE.Color(palette.sky);
   renderer.scene.add(buildGround(palette.ground));
   renderer.scene.add(buildPlateau(track, PLATEAU));
-  if (isBogmire) {
+  if (isMojave) {
+    mojaveProps = buildNewMojaveProps(track);
+    renderer.scene.add(mojaveProps.group);
+  } else if (isBogmire) {
     bogmireProps = buildBogmireProps(track);
     renderer.scene.add(bogmireProps.group);
   } else if (isDrakonis) {
@@ -189,6 +214,9 @@ function renderFrame(dt: number): void {
   }
   if (bogmireProps) {
     bogmireProps.update(performance.now() / 1000, dt);
+  }
+  if (mojaveProps) {
+    mojaveProps.update(performance.now() / 1000, dt);
   }
   hazardsFx.update(performance.now() / 1000);
   const isRacing = screenManager.getScreen() === 'race';

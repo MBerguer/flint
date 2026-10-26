@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createSlimePuddle,
   createWaterPuddle,
+  createOilPuddle,
   createTurboArrow,
   stepHazards,
   type SurfaceHazard,
@@ -63,5 +64,28 @@ describe('surface hazards: slime puddles and turbo arrows', () => {
     // Speed should have dropped and heading rotated
     expect(car.vel.x).toBeLessThan(20);
     expect(car.heading).toBeGreaterThan(0);
+  });
+
+  it('causes spin-out on standard cars hitting an oil puddle, but Battle Trak is immune', () => {
+    const standardCar = createCar({ pos: { x: 40, y: 40 }, z: 6, heading: 0 }, 'dirtDevil');
+    standardCar.vel = { x: 30, y: 0 };
+
+    const battleTrak = createCar({ pos: { x: 40, y: 40 }, z: 6, heading: 0 }, 'battleTrak');
+    battleTrak.vel = { x: 30, y: 0 };
+
+    const oil = createOilPuddle(4, { x: 40, y: 40 }, 6);
+    const hazards: SurfaceHazard[] = [oil];
+    const cooldowns = new Map<string, number>();
+    const events: SimEvent[] = [];
+
+    stepHazards(hazards, [standardCar, battleTrak], cooldowns, 1 / 60, events);
+
+    // Standard car spins and drops speed
+    expect(standardCar.vel.x).toBeLessThan(20);
+    expect(standardCar.heading).toBeGreaterThan(1.0);
+
+    // Battle Trak is immune
+    expect(battleTrak.vel.x).toBe(30);
+    expect(battleTrak.heading).toBe(0);
   });
 });

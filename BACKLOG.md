@@ -58,7 +58,7 @@ replace what does not. You may rewrite anything outside the protected files.
 
 - [x] M08 Drakonis (tracks, look, slime, turbo arrows)
 - [x] M09 Bogmire (tracks, look, mud, water)
-- [ ] M10 New Mojave (tracks, look, oil)
+- [x] M10 New Mojave (tracks, look, oil)
 - [ ] M11 Nho (tracks, look, ice, snow banks)
 - [ ] M12 Inferno (tracks, look, lava, reverse arrows)
 - [ ] M13 Season, divisions, difficulty limits, planet travel, passwords

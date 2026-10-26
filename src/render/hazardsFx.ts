@@ -48,6 +48,22 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
       mesh.position.set(tPos.x, tPos.y, tPos.z);
       mesh.rotation.x = -Math.PI / 2;
       group.add(mesh);
+    } else if (h.kind === 'oil') {
+      // Viscous black oil slick puddle with high shine
+      const geom = new THREE.CircleGeometry(h.radius, 16);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x111111,
+        roughness: 0.1,
+        metalness: 0.8,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+      const mesh = new THREE.Mesh(geom, mat);
+      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.04);
+      mesh.position.set(tPos.x, tPos.y, tPos.z);
+      mesh.rotation.x = -Math.PI / 2;
+      group.add(mesh);
     } else if (h.kind === 'turbo') {
       // Create chevron arrow
       const shape = new THREE.Shape();

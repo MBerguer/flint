@@ -20,6 +20,7 @@ export interface CarState {
   respawnTimer: number;
   kills: number;
   money: number;
+  model?: string;
   /** Lap bookkeeping: completed laps, progress along the centerline, wrong-way flag (DESIGN.md D6). */
   lap: LapData;
 }
@@ -30,7 +31,7 @@ export interface CarSpawn {
   heading: number;
 }
 
-export function createCar(spawn: CarSpawn): CarState {
+export function createCar(spawn: CarSpawn, model?: string): CarState {
   return {
     pos: { x: spawn.pos.x, y: spawn.pos.y },
     vel: { x: 0, y: 0 },
@@ -49,6 +50,7 @@ export function createCar(spawn: CarSpawn): CarState {
     respawnTimer: 0,
     kills: 0,
     money: 0,
+    model,
     lap: createLapData(),
   };
 }
