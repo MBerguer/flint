@@ -1,0 +1,66 @@
+import type { Vec2 } from './types';
+import type { CarState } from './car';
+import type { SimEvent } from './events';
+
+export interface SurfaceHazard {
+  id: number;
+  kind: 'slime' | 'turbo';
+  pos: Vec2;
+  z: number;
+  heading?: number;
+  radius: number;
+}
+
+export interface HazardCooldown {
+  carIndex: number;
+  hazardId: number;
+  timer: number;
+}
+
+export function createSlimePuddle(id: number, pos: Vec2, z: number): SurfaceHazard {
+  return { id, kind: 'slime', pos, z, radius: 2.2 };
+}
+
+export function createTurboArrow(id: number, pos: Vec2, z: number, heading: number): SurfaceHazard {
+  return { id, kind: 'turbo', pos, z, heading, radius: 2.4 };
+}
+
+export function stepHazards(
+  hazards: SurfaceHazard[],
+  cars: CarState[],
+  cooldowns: Map<string, number>,
+  dt: number,
+  events: SimEvent[],
+): void {
+  // Decrement cooldowns
+  for (const [key, time] of cooldowns.entries()) {
+    if (time <= dt) cooldowns.delete(key);
+    else cooldowns.set(key, time - dt);
+  }
+
+  for (let cIdx = 0; cIdx < cars.length; cIdx++) {
+    const car = cars[cIdx]!;
+    if (!car.grounded) continue;
+
+    for (const h of hazards) {
+      const d = Math.hypot(car.pos.x - h.pos.x, car.pos.y - h.pos.y);
+      if (d > h.radius) continue;
+
+      if (h.kind === 'slime') {
+        // Slime slows car to a crawl and reduces traction
+        car.vel.x *= Math.pow(0.85, dt * 60);
+        car.vel.y *= Math.pow(0.85, dt * 60);
+      } else if (h.kind === 'turbo') {
+        const cdKey = `${cIdx}-${h.id}`;
+        if (!cooldowns.has(cdKey)) {
+          cooldowns.set(cdKey, 1.5); // 1.5s cooldown
+          const boostHeading = h.heading ?? car.heading;
+          const boostMag = 35;
+          car.vel.x += Math.cos(boostHeading) * boostMag;
+          car.vel.y += Math.sin(boostHeading) * boostMag;
+          events.push({ type: 'nitro_boost', carIndex: cIdx });
+        }
+      }
+    }
+  }
+}

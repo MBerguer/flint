@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createSlimePuddle,
+  createTurboArrow,
+  stepHazards,
+  type SurfaceHazard,
+} from '../src/sim/hazards';
+import { createCar } from '../src/sim/car';
+import type { SimEvent } from '../src/sim/events';
+
+describe('surface hazards: slime puddles and turbo arrows', () => {
+  it('slows down a car driving through a green slime puddle', () => {
+    const car = createCar({ pos: { x: 10, y: 10 }, z: 6, heading: 0 });
+    car.vel = { x: 30, y: 0 };
+
+    const slime = createSlimePuddle(1, { x: 10, y: 10 }, 6);
+    const hazards: SurfaceHazard[] = [slime];
+    const cooldowns = new Map<string, number>();
+    const events: SimEvent[] = [];
+
+    stepHazards(hazards, [car], cooldowns, 1 / 60, events);
+
+    // Speed should have decreased due to slime friction
+    expect(car.vel.x).toBeLessThan(30);
+    expect(car.vel.x).toBeCloseTo(30 * 0.85, 1);
+  });
+
+  it('boosts car velocity and emits nitro_boost when driving over turbo arrow', () => {
+    const car = createCar({ pos: { x: 20, y: 20 }, z: 6, heading: 0 });
+    car.vel = { x: 10, y: 0 };
+
+    const turbo = createTurboArrow(2, { x: 20, y: 20 }, 6, 0);
+    const hazards: SurfaceHazard[] = [turbo];
+    const cooldowns = new Map<string, number>();
+    const events: SimEvent[] = [];
+
+    stepHazards(hazards, [car], cooldowns, 1 / 60, events);
+
+    // Speed should increase by ~35
+    expect(car.vel.x).toBeGreaterThanOrEqual(45);
+    expect(events.some((e) => e.type === 'nitro_boost')).toBe(true);
+
+    // Immediate next frame should not double boost (cooldown is active)
+    const boostedSpeed = car.vel.x;
+    events.length = 0;
+    stepHazards(hazards, [car], cooldowns, 1 / 60, events);
+    expect(car.vel.x).toBe(boostedSpeed);
+    expect(events.length).toBe(0);
+  });
+});

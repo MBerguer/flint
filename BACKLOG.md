@@ -56,7 +56,7 @@ replace what does not. You may rewrite anything outside the protected files.
   Done when: an e2e test plays from the title screen through one race and back to the hub with money and points
   updated.
 
-- [ ] M08 Drakonis (tracks, look, slime, turbo arrows)
+- [x] M08 Drakonis (tracks, look, slime, turbo arrows)
 - [ ] M09 Bogmire (tracks, look, mud, water)
 - [ ] M10 New Mojave (tracks, look, oil)
 - [ ] M11 Nho (tracks, look, ice, snow banks)

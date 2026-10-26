@@ -1,6 +1,6 @@
 # State of Flint Racer
 
-Last updated: Milestone M07 complete (Antigravity run).
+Last updated: Milestone M08 complete (Antigravity run).
 
 ## What Works
 
@@ -51,26 +51,27 @@ Last updated: Milestone M07 complete (Antigravity run).
   - **Larry "Supermouth" Huffman Commentary (`src/audio/announcer.ts`):** Authentic lines from RESEARCH 7.1 synthesised using Web Speech API with enthusiastic monster-truck commentator cadence and pitch.
   - **Options / F/X Modal (`src/ui/options.ts`):** Full SNES-styled audio options overlay accessible via `⚙ F/X` button or `O` key, allowing independent muting and unmuting of Music, SFX, and Larry Announcer.
 - **All Chem VI Tracks & Championship Loop (M07):**
-  - **Tracks 1-4:** Complete set of Chem VI track layouts built and validated in `src/data/tracks/` with zero closure error:
-    - Track 1 (`CHEM6_1`): 8x8 square ring with double elevation slope bands.
-    - Track 2 (`CHEM6_2`): Stepped track with 3x3 notch and slope section.
-    - Track 3 (`CHEM6_3`): Figure-8 dual loop crossing.
-    - Track 4 (`CHEM6_4`): L-shaped track with narrow side arm and wide base.
-  - **Championship System (`src/sim/championship.ts`):** Roster of 7 drivers with perks (Snake Sanders, Tarquinn, Jake, Katarina, Ivanzypher, Cyberhawk, Olaf), vehicle catalog with pricing, Division B progression (1600 pt promotion threshold), and prize money accumulation.
+  - **Tracks 1-4:** Complete set of Chem VI track layouts built and validated in `src/data/tracks/` with zero closure error.
+  - **Championship System (`src/sim/championship.ts`):** Roster of 7 drivers with perks, vehicle catalog with pricing, Division B progression, and prize money accumulation.
   - **Screen Flow (`src/ui/screens.ts`):** Full state-machine UI covering Title Screen, Players (1P/2P), Skill Level (Rookie/Veteran/Warrior), Hero Select, Fast Eddie's Dealer, Championship Hub, Gordo the Saurion's Equipment Shop, and Captain Braddock's Bay 2.
-  - **Loop Integration:** Seamless transition from Hub to 3D race, then to Results overlay, and back to Hub with points and prize money updated.
+- **Drakonis Planet & Surface Hazards (M08):**
+  - **Drakonis Theme (`src/render/planets/drakonis.ts`):** Authentic alien planet look per RESEARCH 2.4: deep violet-black ground (`#160c28`), dark violet tech road (`#241838`), purple organic bumped rail edges (`#a855f7`), blue-grey ribbed cliffs, and bioluminescent alien crystal clusters with animated flickering point lights and spore pods.
+  - **Drakonis Track 1 (`src/data/tracks/drakonis-1.ts`):** Notched square layout with 0 closure error, rival Grinder X19 driving the Air Blade.
+  - **Surface Hazards (`src/sim/hazards.ts` & `src/render/hazardsFx.ts`):**
+    - Viscous green slime puddles causing heavy deceleration and friction drag.
+    - Pulsating red neon turbo chevron arrows imparting +35 forward boost impulse and triggering Larry announcer commentary.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
-  - Vitest unit tests (8 test suites, 39 tests pass including `championship.test.ts`)
+  - Vitest unit tests (9 test suites, 41 tests pass including `hazards.test.ts`)
   - Production build (`vite build`)
-  - Playwright E2E tests (13 tests pass including `championship.spec.ts`)
+  - Playwright E2E tests (14 tests pass including `drakonis.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
-- **Planets 2-6:** Drakonis, Bogmire, New Mojave, Nho, Inferno not yet implemented (M08-M12).
-- **Surface Hazards:** Slime, mud, oil, ice, and lava hazards for later planets (M08-M12).
+- **Planets 3-6:** Bogmire, New Mojave, Nho, Inferno not yet implemented (M09-M12).
+- **Planet Hazards:** Mud, water, oil, ice, and lava hazards for later planets (M09-M12).
 
 ## Next Milestone
 
-- **M08: Drakonis** (tracks, look, slime, turbo arrows).
+- **M09: Bogmire** (tracks, look, mud, water, two-path tracks).

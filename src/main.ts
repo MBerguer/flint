@@ -13,6 +13,16 @@ import {
   createChem6RoadTexture,
   type Chem6PropsHandle,
 } from './render/planets/chem6';
+import {
+  DRAKONIS_PALETTE,
+  buildDrakonisProps,
+  createDrakonisRoadTexture,
+  type DrakonisPropsHandle,
+} from './render/planets/drakonis';
+import { buildDrakonisTrack1, createDrakonis1Hazards } from './data/tracks/drakonis-1';
+import { stepHazards, type SurfaceHazard } from './sim/hazards';
+import { buildHazardsFx, type HazardsFxHandle } from './render/hazardsFx';
+import type { SimEvent } from './sim/events';
 import * as THREE from 'three';
 import { toThree } from './render/coords';
 import { carSpeed, type CarState } from './sim/car';
@@ -43,10 +53,18 @@ console.error = (...args: unknown[]) => {
 const container = document.getElementById('app')!;
 const renderer = new Renderer(container);
 const input = new KeyboardInput();
-const track = buildTrackFromSpec(CHEM6_1);
+const isDrakonis = window.location.search.includes('planet=drakonis');
+const track = isDrakonis ? buildDrakonisTrack1() : buildTrackFromSpec(CHEM6_1);
+const hazards: SurfaceHazard[] = isDrakonis ? createDrakonis1Hazards(track) : [];
+const hazardsFx: HazardsFxHandle = buildHazardsFx(hazards);
+const hazardCooldowns = new Map<string, number>();
+const hazardEvents: SimEvent[] = [];
+
 const cars: CarState[] = createStartGrid(track);
 const player: CarState = cars[0]!;
-const CAR_MODELS: CarModelType[] = ['dirtDevil', 'dirtDevil', 'dirtDevil', 'marauder'];
+const CAR_MODELS: CarModelType[] = isDrakonis
+  ? ['airBlade', 'airBlade', 'dirtDevil', 'marauder']
+  : ['dirtDevil', 'dirtDevil', 'dirtDevil', 'marauder'];
 const carMeshes: CarMeshHandle[] = cars.map((_, i) =>
   buildCar(CAR_COLORS[i] ?? CAR_COLORS[0]!, CAR_MODELS[i] ?? 'dirtDevil'),
 );
@@ -69,6 +87,7 @@ let autopilotEnabled = false;
 const isShowroom = window.location.search.includes('showroom=1');
 let showroom: ShowroomHandle | undefined;
 let chemProps: Chem6PropsHandle | undefined;
+let drakonisProps: DrakonisPropsHandle | undefined;
 
 const combat: CombatState = createCombatState(track);
 const combatFx: CombatFxHandle = buildCombatFx();
@@ -103,20 +122,27 @@ if (isShowroom) {
   const uiEl = document.getElementById('ui');
   if (uiEl) uiEl.style.display = 'none';
 } else {
-  const roadTex = createChem6RoadTexture();
+  const roadTex = isDrakonis ? createDrakonisRoadTexture() : createChem6RoadTexture();
+  const palette = isDrakonis ? DRAKONIS_PALETTE : CHEM6_PALETTE;
   const PLATEAU: PlateauStyle = {
-    road: CHEM6_PALETTE.road,
-    edge: CHEM6_PALETTE.edge,
+    road: palette.road,
+    edge: palette.edge,
     railHeight: 0.6,
-    cliff: CHEM6_PALETTE.cliff,
-    railAccent: CHEM6_PALETTE.railAccent,
+    cliff: palette.cliff,
+    railAccent: palette.railAccent,
     roadMap: roadTex,
   };
-  renderer.scene.background = new THREE.Color(CHEM6_PALETTE.sky);
-  renderer.scene.add(buildGround(CHEM6_PALETTE.ground));
+  renderer.scene.background = new THREE.Color(palette.sky);
+  renderer.scene.add(buildGround(palette.ground));
   renderer.scene.add(buildPlateau(track, PLATEAU));
-  chemProps = buildChem6Props(track);
-  renderer.scene.add(chemProps.group);
+  if (isDrakonis) {
+    drakonisProps = buildDrakonisProps(track);
+    renderer.scene.add(drakonisProps.group);
+  } else {
+    chemProps = buildChem6Props(track);
+    renderer.scene.add(chemProps.group);
+  }
+  renderer.scene.add(hazardsFx.group);
   renderer.scene.add(combatFx.group);
   for (const mesh of carMeshes) renderer.scene.add(mesh.group);
   for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
@@ -137,6 +163,10 @@ function renderFrame(dt: number): void {
   if (chemProps) {
     chemProps.update(performance.now() / 1000, dt);
   }
+  if (drakonisProps) {
+    drakonisProps.update(performance.now() / 1000, dt);
+  }
+  hazardsFx.update(performance.now() / 1000);
   const isRacing = screenManager.getScreen() === 'race';
   hud.container.style.display = isRacing ? 'flex' : 'none';
   minimap.style.display = isRacing ? 'block' : 'none';
@@ -174,6 +204,11 @@ const loop = new FixedLoop({
     }
     stepRace(cars, inputs, track, race, dt);
     stepCombat(combat, cars, inputs, track, dt);
+    if (hazards.length > 0) {
+      hazardEvents.length = 0;
+      stepHazards(hazards, cars, hazardCooldowns, dt, hazardEvents);
+      if (hazardEvents.length > 0) audio.handleEvents(hazardEvents);
+    }
     audio.updateEngine(carSpeed(player), 38, player.grounded);
     if (combat.events.length > 0) audio.handleEvents(combat.events);
     if (race.events.length > 0) audio.handleEvents(race.events);
@@ -223,7 +258,9 @@ const api: DebugApi = {
         charges: cars.map((c) => c.charges),
         projectiles: combat.projectiles.length,
         mines: combat.mines.length,
+        hazards: hazards.length,
       },
+      planet: isDrakonis ? 'drakonis' : 'chem6',
       audio: {
         music: audio.options.music,
         sfx: audio.options.sfx,
