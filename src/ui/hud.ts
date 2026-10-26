@@ -11,12 +11,14 @@ export interface HudHandle {
  * - Top-center: Weapon charges (Forward, Drop, Boost)
  * - Top-right: Laps counter and glowing armor spheres
  */
-export function createHud(parent: HTMLElement): HudHandle {
+export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
   const container = document.createElement('div');
-  container.id = 'snes-hud';
+  container.id = playerId === 0 ? 'snes-hud' : `snes-hud-p${playerId}`;
+  container.classList.add('snes-hud', `snes-hud-p${playerId}`);
+  const topPos = playerId === 1 ? 'calc(50% + 10px)' : '10px';
   container.style.cssText = `
     position: absolute;
-    top: 10px;
+    top: ${topPos};
     left: 0;
     right: 0;
     display: flex;
@@ -29,9 +31,9 @@ export function createHud(parent: HTMLElement): HudHandle {
     pointer-events: none;
   `;
 
-  // Left space reserved for the 128x128 minimap
+  // Left space reserved for the 128x128 minimap (only on top HUD for P0)
   const leftSpacer = document.createElement('div');
-  leftSpacer.style.width = '130px';
+  leftSpacer.style.width = playerId === 0 ? '130px' : '20px';
   container.appendChild(leftSpacer);
 
   // Center charges display

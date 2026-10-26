@@ -6,6 +6,7 @@ export class Renderer {
   readonly gl: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly iso: IsoCamera;
+  readonly iso2: IsoCamera;
   readonly sun: THREE.DirectionalLight;
 
   constructor(container: HTMLElement) {
@@ -19,7 +20,9 @@ export class Renderer {
     this.gl.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.gl.domElement);
 
-    this.iso = new IsoCamera(container.clientWidth / container.clientHeight);
+    const aspect = container.clientWidth / container.clientHeight;
+    this.iso = new IsoCamera(aspect);
+    this.iso2 = new IsoCamera(aspect * 2);
     this.scene.background = new THREE.Color(0x0b0d18);
 
     this.scene.add(new THREE.HemisphereLight(0x9fb6ff, 0x2a1d14, 0.8));
@@ -36,10 +39,37 @@ export class Renderer {
     window.addEventListener('resize', () => {
       this.gl.setSize(container.clientWidth, container.clientHeight);
       this.iso.resize(container.clientWidth / container.clientHeight);
+      this.iso2.resize((container.clientWidth / container.clientHeight) * 2);
     });
   }
 
   render(): void {
+    const w = this.gl.domElement.clientWidth;
+    const h = this.gl.domElement.clientHeight;
+    this.gl.setViewport(0, 0, w, h);
+    this.gl.setScissorTest(false);
     this.gl.render(this.scene, this.iso.camera);
+  }
+
+  renderSplit(): void {
+    const w = this.gl.domElement.clientWidth;
+    const h = this.gl.domElement.clientHeight;
+    const hHalf = Math.floor(h / 2);
+
+    this.gl.setScissorTest(true);
+
+    // Top half: Player 1
+    this.gl.setViewport(0, h - hHalf, w, hHalf);
+    this.gl.setScissor(0, h - hHalf, w, hHalf);
+    this.iso.resize(w / hHalf);
+    this.gl.render(this.scene, this.iso.camera);
+
+    // Bottom half: Player 2
+    this.gl.setViewport(0, 0, w, hHalf);
+    this.gl.setScissor(0, 0, w, hHalf);
+    this.iso2.resize(w / hHalf);
+    this.gl.render(this.scene, this.iso2.camera);
+
+    this.gl.setScissorTest(false);
   }
 }

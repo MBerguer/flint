@@ -62,6 +62,6 @@ replace what does not. You may rewrite anything outside the protected files.
 - [x] M11 Nho (tracks, look, ice, snow banks)
 - [x] M12 Inferno (tracks, look, lava, reverse arrows)
 - [x] M13 Season, divisions, difficulty limits, planet travel, passwords
-- [ ] M14 Two-player split screen and Vs. Mode
+- [x] M14 Two-player split screen and Vs. Mode
 - [ ] M15 Polish pass: particles, camera shake, menus styled like the original, balance lap times and AI
 - [ ] M16 Photo mode with real path tracing (three-gpu-pathtracer), key P

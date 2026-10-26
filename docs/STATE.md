@@ -1,6 +1,6 @@
 # State of Flint Racer
 
-Last updated: Milestone M13 complete (Antigravity run).
+Last updated: Milestone M14 complete (Antigravity run).
 
 ## What Works
 
@@ -81,17 +81,23 @@ Last updated: Milestone M13 complete (Antigravity run).
   - Difficulty planet caps: Rookie ends at Bogmire, Veteran ends at Nho, Warrior completes at Inferno (Grand Champion victory).
   - 12-character authentic password system (`XXXX-XXXX-XXXX`) encoding driver, difficulty, planet, division, car model, upgrades, and money with 20-bit checksum verification.
   - Title screen password restoration modal.
+- **Two-Player Split Screen and Vs. Mode (M14):**
+  - Dual isometric orthographic cameras with independent follow targets (Player 1 top, Player 2 bottom).
+  - Scissor-tested dual viewports with horizontal split divider bar.
+  - Independent dual HUDs tracking charges, laps, and armor for each player.
+  - Concurrent keyboard controls: Player 1 (Arrow keys) and Player 2 (WASD).
+  - Vs. Mode option directly accessible from the title screen.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
   - Vitest unit tests (9 test suites, 49 tests pass including `championship.test.ts` and `hazards.test.ts`)
   - Production build (`vite build`)
-  - Playwright E2E tests (19 tests pass including `progression.spec.ts`)
+  - Playwright E2E tests (20 tests pass including `splitscreen.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
-- None of the core campaign flow is broken.
+- None of the core gameplay systems are broken.
 
 ## Next Milestone
 
-- **M14: Two-player split screen and Vs. Mode**.
+- **M15: Polish pass: particles, camera shake, menus styled like the original, balance lap times and AI**.

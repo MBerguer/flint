@@ -77,7 +77,17 @@ let showroom: ShowroomHandle | undefined;
 
 const combat: CombatState = createCombatState(track);
 const combatFx: CombatFxHandle = buildCombatFx();
-const hud: HudHandle = createHud(document.getElementById('ui')!);
+const isSplit = window.location.search.includes('split=1') || window.location.search.includes('players=2');
+let hudP2: HudHandle | undefined;
+let splitDivider: HTMLElement | undefined;
+if (isSplit) {
+  splitDivider = document.createElement('div');
+  splitDivider.id = 'split-divider';
+  splitDivider.style.cssText = 'position: absolute; left: 0; right: 0; top: 50%; height: 3px; background: #000; box-shadow: 0 0 8px #4a68aa; z-index: 10; pointer-events: none;';
+  document.getElementById('ui')!.appendChild(splitDivider);
+  hudP2 = createHud(document.getElementById('ui')!, 1);
+}
+const hud: HudHandle = createHud(document.getElementById('ui')!, 0);
 const audio = new AudioSystem();
 const optionsOverlay: OptionsHandle = createOptionsOverlay(document.getElementById('ui')!, audio);
 
@@ -142,12 +152,23 @@ function renderFrame(dt: number): void {
 
   combatFx.update(combat, dt);
   hud.update(player, race);
+  if (isSplit && hudP2) {
+    hudP2.container.style.display = isRacing ? 'flex' : 'none';
+    hudP2.update(cars[1]!, race);
+    if (splitDivider) splitDivider.style.display = isRacing ? 'block' : 'none';
+  }
   for (let i = 0; i < cars.length; i++) {
     updateCar(carMeshes[i]!, cars[i]!, dt);
   }
   updatePositionNumbers(positionNumbers, cars);
-  renderer.iso.follow(toThree(player.pos.x, player.pos.y, player.z), toThree(player.vel.x, player.vel.y, player.vz));
-  renderer.render();
+  if (isSplit) {
+    renderer.iso.follow(toThree(cars[0]!.pos.x, cars[0]!.pos.y, cars[0]!.z), toThree(cars[0]!.vel.x, cars[0]!.vel.y, cars[0]!.vz));
+    renderer.iso2.follow(toThree(cars[1]!.pos.x, cars[1]!.pos.y, cars[1]!.z), toThree(cars[1]!.vel.x, cars[1]!.vel.y, cars[1]!.vz));
+    renderer.renderSplit();
+  } else {
+    renderer.iso.follow(toThree(player.pos.x, player.pos.y, player.z), toThree(player.vel.x, player.vel.y, player.vz));
+    renderer.render();
+  }
   drawMinimap(minimap, track, cars);
   if (race.phase !== lastPhase) {
     lastPhase = race.phase;
@@ -167,6 +188,8 @@ const loop = new FixedLoop({
         inputs.push(NO_INPUT);
       } else if (i === 0 && !autopilotEnabled) {
         inputs.push(input.read(0) ?? NO_INPUT);
+      } else if (i === 1 && isSplit && !autopilotEnabled) {
+        inputs.push(input.read(1) ?? NO_INPUT);
       } else {
         inputs.push(autopilotInput(cars[i]!, track, cars));
       }
@@ -217,6 +240,7 @@ const api: DebugApi = {
     return {
       tick,
       showroom: isShowroom,
+      isSplit,
       track: { id: track.def.id, length: track.length, samples: track.samples },
       player: { x: player.pos.x, y: player.pos.y, z: player.z, heading: player.heading, speed: carSpeed(player), lap: player.lap.lap },
       cars: cars.map((c) => ({ x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, speed: carSpeed(c), lap: c.lap.lap })),

@@ -148,6 +148,10 @@ export class ScreenManager {
   private renderTitle(): void {
     const { body } = this.createCard('ROCK N\' ROLL RACING');
     body.appendChild(this.createBtn('NEW GAME', () => this.setScreen('players'), '#d92626'));
+    body.appendChild(this.createBtn('VS. MODE (2P SPLIT)', () => {
+      this.champ.players = 2;
+      this.callbacks.onStartRace();
+    }, '#e76f51'));
     body.appendChild(this.createBtn('ENTER PASSWORD', () => this.setScreen('password'), '#2a9d8f'));
     body.appendChild(this.createBtn('OPTIONS / F/X', () => this.callbacks.onOptions()));
   }
