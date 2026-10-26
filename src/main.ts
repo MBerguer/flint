@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { toThree } from './render/coords';
 import { carSpeed, type CarState } from './sim/car';
 import { NO_INPUT, type InputState } from './sim/types';
-import { createRace, createStartGrid, stepRace, type RacePhase, type RaceState } from './sim/race';
+import { createRace, createStartGrid, stepRace, placeOf, type RacePhase, type RaceState } from './sim/race';
 import { pixelStats, probePixels, type DebugApi } from './debug';
 import { createMinimap, drawMinimap } from './ui/minimap';
 import { createResultsOverlay } from './ui/results';
@@ -28,6 +28,8 @@ import { buildPositionNumbers, updatePositionNumbers, type PositionNumberHandle 
 import { autopilotInput } from './sim/ai';
 import { AudioSystem } from './audio/audioSystem';
 import { createOptionsOverlay, type OptionsHandle } from './ui/options';
+import { createChampionship, applyRaceFinishing, type ChampionshipState } from './sim/championship';
+import { ScreenManager, type ScreenName } from './ui/screens';
 
 const errors: string[] = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));
@@ -50,7 +52,15 @@ const carMeshes: CarMeshHandle[] = cars.map((_, i) =>
 );
 const race: RaceState = createRace();
 const minimap = createMinimap(document.getElementById('ui')!);
-const results = createResultsOverlay(document.getElementById('ui')!);
+const champ: ChampionshipState = createChampionship();
+const isFlow = window.location.search.includes('flow=1');
+
+const results = createResultsOverlay(document.getElementById('ui')!, () => {
+  const place = placeOf(cars, 0);
+  const prize = [10000, 7000, 4000, 0][place - 1] ?? 0;
+  applyRaceFinishing(champ, place, prize);
+  screenManager.setScreen('hub');
+});
 const positionNumbers: PositionNumberHandle = buildPositionNumbers(cars);
 
 /** Task T015: the debug API toggles the scripted player autopilot that runs a full race to the results overlay. */
@@ -65,6 +75,21 @@ const combatFx: CombatFxHandle = buildCombatFx();
 const hud: HudHandle = createHud(document.getElementById('ui')!);
 const audio = new AudioSystem();
 const optionsOverlay: OptionsHandle = createOptionsOverlay(document.getElementById('ui')!, audio);
+
+const screenManager = new ScreenManager(document.getElementById('ui')!, champ, {
+  onStartRace() {
+    screenManager.setScreen('race');
+  },
+  onOptions() {
+    optionsOverlay.open();
+  },
+});
+
+if (isFlow) {
+  screenManager.setScreen('title');
+} else {
+  screenManager.setScreen('race');
+}
 
 window.addEventListener('click', () => audio.startMusic(), { once: true });
 window.addEventListener('keydown', () => audio.startMusic(), { once: true });
@@ -112,6 +137,10 @@ function renderFrame(dt: number): void {
   if (chemProps) {
     chemProps.update(performance.now() / 1000, dt);
   }
+  const isRacing = screenManager.getScreen() === 'race';
+  hud.container.style.display = isRacing ? 'flex' : 'none';
+  minimap.style.display = isRacing ? 'block' : 'none';
+
   combatFx.update(combat, dt);
   hud.update(player, race);
   for (let i = 0; i < cars.length; i++) {
@@ -201,7 +230,19 @@ const api: DebugApi = {
         announcer: audio.options.announcer,
       },
       optionsOpen: optionsOverlay.isOpen(),
+      championship: {
+        driver: champ.driver.name,
+        money: champ.money,
+        score: champ.score,
+        raceNumber: champ.raceNumber,
+        planet: champ.planet,
+        division: champ.division,
+        screen: screenManager.getScreen(),
+      },
     };
+  },
+  setScreen(name: string) {
+    screenManager.setScreen(name as ScreenName);
   },
   setAudioOptions(opts) {
     if (opts.music !== undefined) audio.setMusic(opts.music);

@@ -50,7 +50,7 @@ replace what does not. You may rewrite anything outside the protected files.
 
 ## Breadth: the whole game
 
-- [ ] M07 All Chem VI tracks and the championship loop on Chem VI
+- [x] M07 All Chem VI tracks and the championship loop on Chem VI
   - Tracks 2-4, the screen flow (title, players, difficulty, driver select, dealer, hub, shop, Bay 2, results),
     economy and points per RESEARCH 1 and 4.
   Done when: an e2e test plays from the title screen through one race and back to the hub with money and points

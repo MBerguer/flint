@@ -1,6 +1,6 @@
 # State of Flint Racer
 
-Last updated: Milestone M06 complete (Antigravity run).
+Last updated: Milestone M07 complete (Antigravity run).
 
 ## What Works
 
@@ -50,18 +50,27 @@ Last updated: Milestone M06 complete (Antigravity run).
   - **Procedural SFX Engine (`src/audio/sfx.ts`):** Dynamic engine sound modulated with vehicle speed and RPM (55 Hz idle to 260 Hz redline), laser zaps, mine drop clinks, projectile impacts, explosive lowpass bursts, money/armor pickup chimes, nitro sweeps, and victory fanfares.
   - **Larry "Supermouth" Huffman Commentary (`src/audio/announcer.ts`):** Authentic lines from RESEARCH 7.1 synthesised using Web Speech API with enthusiastic monster-truck commentator cadence and pitch.
   - **Options / F/X Modal (`src/ui/options.ts`):** Full SNES-styled audio options overlay accessible via `⚙ F/X` button or `O` key, allowing independent muting and unmuting of Music, SFX, and Larry Announcer.
+- **All Chem VI Tracks & Championship Loop (M07):**
+  - **Tracks 1-4:** Complete set of Chem VI track layouts built and validated in `src/data/tracks/` with zero closure error:
+    - Track 1 (`CHEM6_1`): 8x8 square ring with double elevation slope bands.
+    - Track 2 (`CHEM6_2`): Stepped track with 3x3 notch and slope section.
+    - Track 3 (`CHEM6_3`): Figure-8 dual loop crossing.
+    - Track 4 (`CHEM6_4`): L-shaped track with narrow side arm and wide base.
+  - **Championship System (`src/sim/championship.ts`):** Roster of 7 drivers with perks (Snake Sanders, Tarquinn, Jake, Katarina, Ivanzypher, Cyberhawk, Olaf), vehicle catalog with pricing, Division B progression (1600 pt promotion threshold), and prize money accumulation.
+  - **Screen Flow (`src/ui/screens.ts`):** Full state-machine UI covering Title Screen, Players (1P/2P), Skill Level (Rookie/Veteran/Warrior), Hero Select, Fast Eddie's Dealer, Championship Hub, Gordo the Saurion's Equipment Shop, and Captain Braddock's Bay 2.
+  - **Loop Integration:** Seamless transition from Hub to 3D race, then to Results overlay, and back to Hub with points and prize money updated.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
-  - Vitest unit tests (7 test suites, 34 tests pass including `audio.test.ts`)
+  - Vitest unit tests (8 test suites, 39 tests pass including `championship.test.ts`)
   - Production build (`vite build`)
-  - Playwright E2E tests (12 tests pass including `options.spec.ts`)
+  - Playwright E2E tests (13 tests pass including `championship.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
-- **Campaign / Breadth:** Only Track 1 on Chem VI is playable in race mode; missing Chem VI tracks 2-4 and planets 2-6 (M07-M12).
-- **Driver Select & Championship Loop:** Currently loads directly into race; missing character select, car dealer ("Fast Eddie's"), and garage upgrade hub (M07).
+- **Planets 2-6:** Drakonis, Bogmire, New Mojave, Nho, Inferno not yet implemented (M08-M12).
+- **Surface Hazards:** Slime, mud, oil, ice, and lava hazards for later planets (M08-M12).
 
 ## Next Milestone
 
-- **M07: All Chem VI tracks and the championship loop** (Track 1-4, driver select, car dealer, hub, shop, division score, advance to next planet).
+- **M08: Drakonis** (tracks, look, slime, turbo arrows).

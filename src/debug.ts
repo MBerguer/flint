@@ -29,6 +29,8 @@ export interface DebugApi {
   setAudioOptions?(opts: { music?: boolean; sfx?: boolean; announcer?: boolean }): void;
   /** toggle options overlay */
   toggleOptions?(): void;
+  /** set screen name for championship flow */
+  setScreen?(name: string): void;
   /**
    * Reads the rendered colour at sim-world points (x, y, z). This is how you "look" at the screen: probe a car's
    * position to see its paint, the road centerline to check the road shading, a point beside the plateau to check

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildTrackFromSpec, specToPieces, MAX_TRACK_STEPS, type TrackSpec } from '../src/sim/trackGrid';
 import { CHEM6_1 } from '../src/data/tracks/chem6-1';
+import { buildChem6Track2 } from '../src/data/tracks/chem6-2';
+import { buildChem6Track3 } from '../src/data/tracks/chem6-3';
+import { buildChem6Track4 } from '../src/data/tracks/chem6-4';
 import { LEVEL_IN_TILES, TILE } from '../src/sim/track';
 
 const ROAD_WIDTH = 2;
@@ -114,5 +117,13 @@ describe('heights and slopes', () => {
     const maxZ = Math.max(...track.samples.map((s) => s.z));
     expect(maxZ).toBeCloseTo(LEVEL_IN_TILES * TILE, 5);
     expect(track.closureError).toBeLessThan(0.05);
+  });
+
+  it('builds Chem VI tracks 2, 3 and 4 with low closure error', () => {
+    for (const builder of [buildChem6Track2, buildChem6Track3, buildChem6Track4]) {
+      const track = builder();
+      expect(track.samples.length).toBeGreaterThan(10);
+      expect(track.closureError).toBeLessThan(0.05);
+    }
   });
 });

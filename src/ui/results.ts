@@ -20,7 +20,7 @@ const TROPHIES = ['Gemini Gold Trophy', 'Silver Atlas Trophy', 'Blue Ribbon'];
 const TOP_PLACES = 3;
 
 /** Creates the results overlay of task T015 and appends it to the DOM overlay layer. */
-export function createResultsOverlay(parent: HTMLElement): ResultsOverlay {
+export function createResultsOverlay(parent: HTMLElement, onContinue?: () => void): ResultsOverlay {
   const container = document.createElement('div');
   container.id = 'results-overlay';
   container.style.display = 'none';
@@ -72,7 +72,10 @@ export function createResultsOverlay(parent: HTMLElement): ResultsOverlay {
   container.appendChild(button);
   parent.appendChild(container);
 
-  button.addEventListener('click', () => overlay.hide());
+  button.addEventListener('click', () => {
+    overlay.hide();
+    onContinue?.();
+  });
 
   return overlay;
 }

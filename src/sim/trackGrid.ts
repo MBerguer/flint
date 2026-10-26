@@ -132,6 +132,14 @@ export function specToPieces(spec: TrackSpec): Piece[] {
         col = ahead.c;
         continue;
       }
+      const left = stepByHeading(row, col, turnHeading(heading, 'L'));
+      const right = stepByHeading(row, col, turnHeading(heading, 'R'));
+      if (isRoad(grid, left.r, left.c) || isRoad(grid, right.r, right.c)) {
+        const turnDir: 'L' | 'R' = isRoad(grid, left.r, left.c) ? 'L' : 'R';
+        push({ kind: 'turn', dir: turnDir, angle: TURN_ANGLE, radius: TURN_RADIUS, width });
+        heading = turnHeading(heading, turnDir);
+        continue;
+      }
       throw new Error(`track ${spec.id} dead end at tile (${ahead.r},${ahead.c})`);
     }
     if (aheadCh === '#' || aheadCh === 'S') {
