@@ -14,7 +14,7 @@ export class Renderer {
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.gl.setSize(container.clientWidth, container.clientHeight);
     this.gl.shadowMap.enabled = true;
-    this.gl.shadowMap.type = THREE.PCFShadowMap;
+    this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
     this.gl.toneMapping = THREE.ACESFilmicToneMapping;
     this.gl.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.gl.domElement);

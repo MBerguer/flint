@@ -28,7 +28,7 @@ replace what does not. You may rewrite anything outside the protected files.
   Done when: a showroom screenshot (`?showroom=1`) shows all five cars and they read clearly at race camera
   distance in a race screenshot.
 
-- [ ] M04 Chem VI looks like Chem VI
+- [x] M04 Chem VI looks like Chem VI
   - Planet look per RESEARCH 2.3 (`sed -n '154,183p' docs/RESEARCH.md`): mustard ground, dark maroon road with a
     faint grid, red-dotted rails, grey canister cliffs, silos, flaming torches with flickering light, smoke.
     Modern rendering per DESIGN 9: soft shadows, environment map, bloom on emissive things, subtle SSAO.

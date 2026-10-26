@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PLATEAU_BASE, PLATEAU_STEP } from '../data/tuning';
+import { PLATEAU_BASE } from '../data/tuning';
 import { type TrackGeometry, type TrackSample } from '../sim/track';
 import { toThree } from './coords';
 
@@ -16,6 +16,10 @@ export interface TrackStyle {
   edge: THREE.ColorRepresentation;
   /** height of the side rails in world units */
   railHeight: number;
+  /** optional road surface texture map */
+  roadMap?: THREE.Texture;
+  /** optional rail accent color for studs/dots */
+  railAccent?: THREE.ColorRepresentation;
 }
 
 /**
@@ -82,17 +86,54 @@ export function buildTrackMesh(track: TrackGeometry, style: TrackStyle): THREE.G
     }
   }
 
-  const mk = (arr: number[], normals: number[] | null, color: THREE.ColorRepresentation, roughness: number) => {
+  const mk = (
+    arr: number[],
+    normals: number[] | null,
+    color: THREE.ColorRepresentation,
+    roughness: number,
+    map?: THREE.Texture,
+  ) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
     if (normals) g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
     else g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(
+      g,
+      new THREE.MeshStandardMaterial({
+        color,
+        roughness,
+        side: THREE.DoubleSide,
+        ...(map ? { map } : {}),
+      }),
+    );
     m.castShadow = true;
     m.receiveShadow = true;
     return m;
   };
-  group.add(mk(road, roadNormals, style.road, 0.8));
+  group.add(mk(road, roadNormals, style.road, 0.8, style.roadMap));
   group.add(mk(rails, null, style.edge, 0.5));
+
+  // Red-dotted rail studs per RESEARCH 2.3
+  if (style.railAccent) {
+    const dotMat = new THREE.MeshStandardMaterial({
+      color: style.railAccent,
+      roughness: 0.4,
+      emissive: style.railAccent,
+      emissiveIntensity: 0.4,
+    });
+    const dotGeo = new THREE.BoxGeometry(0.3, 0.3, 0.3);
+    for (let i = 0; i < n; i += 4) {
+      const a = edges(i);
+      if (a.gap) continue;
+      const az = roadZ(track.samples[i % n]!);
+      for (const side of ['l', 'r'] as const) {
+        const p = a[side];
+        const dot = new THREE.Mesh(dotGeo, dotMat);
+        dot.position.copy(toThree(p.x, p.y, az + style.railHeight + 0.15));
+        group.add(dot);
+      }
+    }
+  }
+
   return group;
 }

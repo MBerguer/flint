@@ -18,15 +18,16 @@ const GRID_TILES = 8;
 const MARGIN_TILES = 2;
 
 /** Ground plane at z = 0 covering the 8x8 grid plus a margin of 2 tiles. */
-export function buildGround(): THREE.Mesh {
+export function buildGround(color: THREE.ColorRepresentation = GROUND_COLOR): THREE.Mesh {
   const size = (GRID_TILES + MARGIN_TILES * 2) * TILE;
   const cx = (GRID_TILES / 2) * TILE;
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(size, size),
-    new THREE.MeshStandardMaterial({ color: GROUND_COLOR, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color, roughness: 1 }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cx, 0, cx);
+  ground.receiveShadow = true;
   return ground;
 }
 

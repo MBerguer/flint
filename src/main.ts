@@ -7,6 +7,12 @@ import { buildPlateau, buildGround, type PlateauStyle } from './render/plateauMe
 import { buildTrackMesh } from './render/trackMesh';
 import { CAR_COLORS, buildCar, updateCar, type CarMeshHandle, type CarModelType } from './render/carMesh';
 import { buildShowroom, type ShowroomHandle } from './render/showroom';
+import {
+  CHEM6_PALETTE,
+  buildChem6Props,
+  createChem6RoadTexture,
+  type Chem6PropsHandle,
+} from './render/planets/chem6';
 import * as THREE from 'three';
 import { toThree } from './render/coords';
 import { carSpeed, type CarState } from './sim/car';
@@ -47,6 +53,7 @@ let autopilotEnabled = false;
 
 const isShowroom = window.location.search.includes('showroom=1');
 let showroom: ShowroomHandle | undefined;
+let chemProps: Chem6PropsHandle | undefined;
 
 if (isShowroom) {
   showroom = buildShowroom();
@@ -57,9 +64,20 @@ if (isShowroom) {
   const uiEl = document.getElementById('ui');
   if (uiEl) uiEl.style.display = 'none';
 } else {
-  const PLATEAU: PlateauStyle = { road: 0x3a3f4a, edge: 0xd8d8d8, railHeight: 0.6, cliff: 0x22262f };
-  renderer.scene.add(buildGround());
+  const roadTex = createChem6RoadTexture();
+  const PLATEAU: PlateauStyle = {
+    road: CHEM6_PALETTE.road,
+    edge: CHEM6_PALETTE.edge,
+    railHeight: 0.6,
+    cliff: CHEM6_PALETTE.cliff,
+    railAccent: CHEM6_PALETTE.railAccent,
+    roadMap: roadTex,
+  };
+  renderer.scene.background = new THREE.Color(CHEM6_PALETTE.sky);
+  renderer.scene.add(buildGround(CHEM6_PALETTE.ground));
   renderer.scene.add(buildPlateau(track, PLATEAU));
+  chemProps = buildChem6Props(track);
+  renderer.scene.add(chemProps.group);
   for (const mesh of carMeshes) renderer.scene.add(mesh.group);
   for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
 }
@@ -75,6 +93,9 @@ function renderFrame(dt: number): void {
     renderer.render();
     api.ready = true;
     return;
+  }
+  if (chemProps) {
+    chemProps.update(performance.now() / 1000, dt);
   }
   for (let i = 0; i < cars.length; i++) {
     updateCar(carMeshes[i]!, cars[i]!, dt);
