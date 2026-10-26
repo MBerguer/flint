@@ -1,6 +1,6 @@
 # State of Flint Racer
 
-Last updated: Milestone M12 complete (Antigravity run).
+Last updated: Milestone M13 complete (Antigravity run).
 
 ## What Works
 
@@ -75,17 +75,23 @@ Last updated: Milestone M12 complete (Antigravity run).
   - **Reverse Turbo Arrows:** Inverted amber chevron arrows that launch cars backwards into oncoming traffic.
   - **Local Rival:** J.B. Slash commanding the Havac hovercraft; all rival cars drive Havacs.
 - **All 6 Original Planets Complete:** Chem VI, Drakonis, Bogmire, New Mojave, Nho, and Inferno all built with distinct planetary themes, road textures, environmental props, authentic color palettes, and surface hazards.
+- **Season, Divisions, Difficulty Limits, Passwords (M13):**
+  - Two divisions per planet: Division B to Division A, score resets at start of division.
+  - Promotion logic: Captain Braddock Bay 2 advancement button and season completion advancement.
+  - Difficulty planet caps: Rookie ends at Bogmire, Veteran ends at Nho, Warrior completes at Inferno (Grand Champion victory).
+  - 12-character authentic password system (`XXXX-XXXX-XXXX`) encoding driver, difficulty, planet, division, car model, upgrades, and money with 20-bit checksum verification.
+  - Title screen password restoration modal.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
-  - Vitest unit tests (9 test suites, 46 tests pass including `hazards.test.ts`)
+  - Vitest unit tests (9 test suites, 49 tests pass including `championship.test.ts` and `hazards.test.ts`)
   - Production build (`vite build`)
-  - Playwright E2E tests (18 tests pass including `inferno.spec.ts`)
+  - Playwright E2E tests (19 tests pass including `progression.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
-- None of the core 6 planets are missing.
+- None of the core campaign flow is broken.
 
 ## Next Milestone
 
-- **M13: Season, divisions, difficulty limits, planet travel, passwords**.
+- **M14: Two-player split screen and Vs. Mode**.

@@ -100,3 +100,117 @@ export function applyRaceFinishing(
 export function canAdvance(champ: ChampionshipState): boolean {
   return champ.score >= champ.pointsNeeded;
 }
+
+export type PlanetType = 'chem6' | 'drakonis' | 'bogmire' | 'newMojave' | 'nho' | 'inferno';
+export type DifficultyType = 'rookie' | 'veteran' | 'warrior';
+
+export const PLANET_ORDER: readonly PlanetType[] = [
+  'chem6',
+  'drakonis',
+  'bogmire',
+  'newMojave',
+  'nho',
+  'inferno',
+];
+
+export const PLANET_POINTS_NEEDED: Record<PlanetType, number> = {
+  chem6: 1600,
+  drakonis: 2000,
+  bogmire: 2900,
+  newMojave: 3200,
+  nho: 3200,
+  inferno: 3200,
+};
+
+export const PLANET_RACES_COUNT: Record<PlanetType, number> = {
+  chem6: 8,
+  drakonis: 10,
+  bogmire: 12,
+  newMojave: 14,
+  nho: 14,
+  inferno: 14,
+};
+
+export const DIFFICULTY_MAX_PLANET: Record<DifficultyType, PlanetType> = {
+  rookie: 'bogmire',
+  veteran: 'nho',
+  warrior: 'inferno',
+};
+
+export interface AdvanceResult {
+  status: 'promoted_division' | 'promoted_planet' | 'won_game' | 'replayed_division' | 'not_ready';
+  prevPlanet: PlanetType;
+  newPlanet: PlanetType;
+  prevDivision: 'B' | 'A';
+  newDivision: 'B' | 'A';
+}
+
+export function advanceChampionship(champ: ChampionshipState): AdvanceResult {
+  const prevPlanet = champ.planet;
+  const prevDivision = champ.division;
+
+  if (!canAdvance(champ)) {
+    const maxRaces = PLANET_RACES_COUNT[champ.planet];
+    if (champ.raceNumber > maxRaces) {
+      champ.score = 0;
+      champ.raceNumber = 1;
+      return {
+        status: 'replayed_division',
+        prevPlanet,
+        newPlanet: champ.planet,
+        prevDivision,
+        newDivision: champ.division,
+      };
+    }
+    return {
+      status: 'not_ready',
+      prevPlanet,
+      newPlanet: champ.planet,
+      prevDivision,
+      newDivision: champ.division,
+    };
+  }
+
+  // Target met
+  if (champ.division === 'B') {
+    champ.division = 'A';
+    champ.score = 0;
+    champ.raceNumber = 1;
+    return {
+      status: 'promoted_division',
+      prevPlanet,
+      newPlanet: champ.planet,
+      prevDivision,
+      newDivision: 'A',
+    };
+  }
+
+  // In Division A: check difficulty limits
+  const maxAllowed = DIFFICULTY_MAX_PLANET[champ.difficulty];
+  if (champ.planet === maxAllowed) {
+    return {
+      status: 'won_game',
+      prevPlanet,
+      newPlanet: champ.planet,
+      prevDivision,
+      newDivision: champ.division,
+    };
+  }
+
+  // Advance to next planet
+  const currIdx = PLANET_ORDER.indexOf(champ.planet);
+  const nextPlanet = PLANET_ORDER[currIdx + 1] ?? champ.planet;
+  champ.planet = nextPlanet;
+  champ.division = 'B';
+  champ.score = 0;
+  champ.raceNumber = 1;
+  champ.pointsNeeded = PLANET_POINTS_NEEDED[nextPlanet];
+
+  return {
+    status: 'promoted_planet',
+    prevPlanet,
+    newPlanet: nextPlanet,
+    prevDivision,
+    newDivision: 'B',
+  };
+}

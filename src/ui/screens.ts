@@ -1,4 +1,5 @@
-import { DRIVERS, CAR_CATALOG, type ChampionshipState, canAdvance } from '../sim/championship';
+import { DRIVERS, CAR_CATALOG, type ChampionshipState, canAdvance, advanceChampionship } from '../sim/championship';
+import { encodePassword, decodePassword } from '../sim/password';
 
 export type ScreenName =
   | 'title'
@@ -9,6 +10,7 @@ export type ScreenName =
   | 'hub'
   | 'shop'
   | 'bay2'
+  | 'password'
   | 'race';
 
 export interface ScreenManagerCallbacks {
@@ -86,6 +88,9 @@ export class ScreenManager {
       case 'bay2':
         this.renderBay2();
         break;
+      case 'password':
+        this.renderPassword();
+        break;
       default:
         break;
     }
@@ -143,6 +148,7 @@ export class ScreenManager {
   private renderTitle(): void {
     const { body } = this.createCard('ROCK N\' ROLL RACING');
     body.appendChild(this.createBtn('NEW GAME', () => this.setScreen('players'), '#d92626'));
+    body.appendChild(this.createBtn('ENTER PASSWORD', () => this.setScreen('password'), '#2a9d8f'));
     body.appendChild(this.createBtn('OPTIONS / F/X', () => this.callbacks.onOptions()));
   }
 
@@ -315,17 +321,62 @@ export class ScreenManager {
   }
 
   private renderBay2(): void {
-    const { body } = this.createCard('BAY 2 / CAPTAIN BRADDOCK', '420px');
+    const { body } = this.createCard('BAY 2 / CAPTAIN BRADDOCK', '440px');
     const c = this.champ;
     const canAdv = canAdvance(c);
+    const pwd = encodePassword(c);
 
     const msg = document.createElement('div');
-    msg.style.cssText = 'background: #141c30; border: 2px solid #2a3d66; border-radius: 6px; padding: 16px; color: #ddd; font-style: italic;';
+    msg.style.cssText = 'background: #141c30; border: 2px solid #2a3d66; border-radius: 6px; padding: 14px; color: #ddd; font-style: italic;';
     msg.innerText = canAdv
-      ? `"Outstanding driving, hero! You've got the points to advance to Division A!"`
-      : `"You ain't earned the right yet, rookie! You need ${c.pointsNeeded - c.score} more points to advance."`;
+      ? (c.division === 'B'
+        ? `"Outstanding driving, hero! You've got the points to advance to Division A!"`
+        : `"Sensational work! Ready to launch for space travel to the next planet!"`)
+      : `"You ain't earned the right yet! You need ${c.pointsNeeded - c.score} more points to advance."`;
     body.appendChild(msg);
 
+    const pwdBox = document.createElement('div');
+    pwdBox.style.cssText = 'background: #090e1a; border: 1px solid #334e77; padding: 8px; border-radius: 4px; font-family: monospace; letter-spacing: 2px; color: #ffcc00;';
+    pwdBox.innerText = `PASSWORD: ${pwd}`;
+    body.appendChild(pwdBox);
+
+    if (canAdv) {
+      body.appendChild(this.createBtn(
+        c.division === 'B' ? 'ADVANCE TO DIVISION A' : 'LAUNCH SPACE TRAVEL',
+        () => {
+          advanceChampionship(c);
+          this.render();
+        },
+        '#28a745',
+      ));
+    }
+
     body.appendChild(this.createBtn('RETURN TO HUB', () => this.setScreen('hub')));
+  }
+
+  private renderPassword(): void {
+    const { body } = this.createCard('ENTER PASSWORD', '380px');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'XXXX-XXXX-XXXX';
+    input.maxLength = 14;
+    input.style.cssText = 'background: #090e1a; border: 2px solid #3b5f9e; border-radius: 4px; color: #ffcc00; font-family: monospace; font-size: 16px; padding: 10px; text-align: center; text-transform: uppercase; letter-spacing: 2px;';
+    body.appendChild(input);
+
+    const feedback = document.createElement('div');
+    feedback.style.cssText = 'color: #ef4444; font-size: 13px; min-height: 16px;';
+    body.appendChild(feedback);
+
+    body.appendChild(this.createBtn('RESTORE GAME', () => {
+      const restored = decodePassword(input.value);
+      if (restored) {
+        Object.assign(this.champ, restored);
+        this.setScreen('hub');
+      } else {
+        feedback.innerText = 'INVALID PASSWORD CHECKSUM';
+      }
+    }, '#28a745'));
+
+    body.appendChild(this.createBtn('BACK TO TITLE', () => this.setScreen('title')));
   }
 }
