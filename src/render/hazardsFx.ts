@@ -30,6 +30,24 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
       mesh.position.set(tPos.x, tPos.y, tPos.z);
       mesh.rotation.x = -Math.PI / 2;
       group.add(mesh);
+    } else if (h.kind === 'water') {
+      // Translucent reflective water puddle
+      const geom = new THREE.CircleGeometry(h.radius, 16);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        roughness: 0.05,
+        metalness: 0.8,
+        transparent: true,
+        opacity: 0.85,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+      const mesh = new THREE.Mesh(geom, mat);
+      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.04);
+      mesh.position.set(tPos.x, tPos.y, tPos.z);
+      mesh.rotation.x = -Math.PI / 2;
+      group.add(mesh);
     } else if (h.kind === 'turbo') {
       // Create chevron arrow
       const shape = new THREE.Shape();

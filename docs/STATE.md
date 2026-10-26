@@ -1,6 +1,6 @@
 # State of Flint Racer
 
-Last updated: Milestone M08 complete (Antigravity run).
+Last updated: Milestone M09 complete (Antigravity run).
 
 ## What Works
 
@@ -55,23 +55,24 @@ Last updated: Milestone M08 complete (Antigravity run).
   - **Championship System (`src/sim/championship.ts`):** Roster of 7 drivers with perks, vehicle catalog with pricing, Division B progression, and prize money accumulation.
   - **Screen Flow (`src/ui/screens.ts`):** Full state-machine UI covering Title Screen, Players (1P/2P), Skill Level (Rookie/Veteran/Warrior), Hero Select, Fast Eddie's Dealer, Championship Hub, Gordo the Saurion's Equipment Shop, and Captain Braddock's Bay 2.
 - **Drakonis Planet & Surface Hazards (M08):**
-  - **Drakonis Theme (`src/render/planets/drakonis.ts`):** Authentic alien planet look per RESEARCH 2.4: deep violet-black ground (`#160c28`), dark violet tech road (`#241838`), purple organic bumped rail edges (`#a855f7`), blue-grey ribbed cliffs, and bioluminescent alien crystal clusters with animated flickering point lights and spore pods.
-  - **Drakonis Track 1 (`src/data/tracks/drakonis-1.ts`):** Notched square layout with 0 closure error, rival Grinder X19 driving the Air Blade.
-  - **Surface Hazards (`src/sim/hazards.ts` & `src/render/hazardsFx.ts`):**
-    - Viscous green slime puddles causing heavy deceleration and friction drag.
-    - Pulsating red neon turbo chevron arrows imparting +35 forward boost impulse and triggering Larry announcer commentary.
+  - **Drakonis Theme (`src/render/planets/drakonis.ts`):** Deep violet-black ground (`#160c28`), dark violet tech road (`#241838`), purple organic bumped rails (`#a855f7`), blue-grey ribbed cliffs, glowing crystal spires with animated lights, and spore pods.
+  - **Hazards (`src/sim/hazards.ts` & `src/render/hazardsFx.ts`):** Viscous green slime puddles and pulsating red neon turbo arrows.
+- **Bogmire Swamp Planet & Water Hazards (M09):**
+  - **Bogmire Theme (`src/render/planets/bogmire.ts`):** Deep swamp water (`#0d2b45`), muddy road with tire treads (`#42291a`), grey metal spike rails (`#71717a`), dark bark cliffs (`#24150c`), tree stumps and floating wooden logs in the swamp.
+  - **Water Hazards:** Translucent reflective blue water puddles that induce vehicle spin-outs and sudden traction/velocity drop.
+  - **Local Rival:** Ragewortt commanding the Battle Trak tank with caterpillar treads.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
-  - Vitest unit tests (9 test suites, 41 tests pass including `hazards.test.ts`)
+  - Vitest unit tests (9 test suites, 42 tests pass including `hazards.test.ts`)
   - Production build (`vite build`)
-  - Playwright E2E tests (14 tests pass including `drakonis.spec.ts`)
+  - Playwright E2E tests (15 tests pass including `bogmire.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
-- **Planets 3-6:** Bogmire, New Mojave, Nho, Inferno not yet implemented (M09-M12).
-- **Planet Hazards:** Mud, water, oil, ice, and lava hazards for later planets (M09-M12).
+- **Planets 4-6:** New Mojave, Nho, Inferno not yet implemented (M10-M12).
+- **Planet Hazards:** Oil, ice, and lava hazards for remaining planets (M10-M12).
 
 ## Next Milestone
 
-- **M09: Bogmire** (tracks, look, mud, water, two-path tracks).
+- **M10: New Mojave** (tracks, look, oil hazards, desert atmosphere).

@@ -19,7 +19,14 @@ import {
   createDrakonisRoadTexture,
   type DrakonisPropsHandle,
 } from './render/planets/drakonis';
+import {
+  BOGMIRE_PALETTE,
+  buildBogmireProps,
+  createBogmireRoadTexture,
+  type BogmirePropsHandle,
+} from './render/planets/bogmire';
 import { buildDrakonisTrack1, createDrakonis1Hazards } from './data/tracks/drakonis-1';
+import { buildBogmireTrack1, createBogmire1Hazards } from './data/tracks/bogmire-1';
 import { stepHazards, type SurfaceHazard } from './sim/hazards';
 import { buildHazardsFx, type HazardsFxHandle } from './render/hazardsFx';
 import type { SimEvent } from './sim/events';
@@ -54,17 +61,23 @@ const container = document.getElementById('app')!;
 const renderer = new Renderer(container);
 const input = new KeyboardInput();
 const isDrakonis = window.location.search.includes('planet=drakonis');
-const track = isDrakonis ? buildDrakonisTrack1() : buildTrackFromSpec(CHEM6_1);
-const hazards: SurfaceHazard[] = isDrakonis ? createDrakonis1Hazards(track) : [];
+const isBogmire = window.location.search.includes('planet=bogmire');
+const activePlanet = isBogmire ? 'bogmire' : (isDrakonis ? 'drakonis' : 'chem6');
+const track = isBogmire
+  ? buildBogmireTrack1()
+  : (isDrakonis ? buildDrakonisTrack1() : buildTrackFromSpec(CHEM6_1));
+const hazards: SurfaceHazard[] = isBogmire
+  ? createBogmire1Hazards(track)
+  : (isDrakonis ? createDrakonis1Hazards(track) : []);
 const hazardsFx: HazardsFxHandle = buildHazardsFx(hazards);
 const hazardCooldowns = new Map<string, number>();
 const hazardEvents: SimEvent[] = [];
 
 const cars: CarState[] = createStartGrid(track);
 const player: CarState = cars[0]!;
-const CAR_MODELS: CarModelType[] = isDrakonis
-  ? ['airBlade', 'airBlade', 'dirtDevil', 'marauder']
-  : ['dirtDevil', 'dirtDevil', 'dirtDevil', 'marauder'];
+const CAR_MODELS: CarModelType[] = isBogmire
+  ? ['battleTrak', 'battleTrak', 'dirtDevil', 'marauder']
+  : (isDrakonis ? ['airBlade', 'airBlade', 'dirtDevil', 'marauder'] : ['dirtDevil', 'dirtDevil', 'dirtDevil', 'marauder']);
 const carMeshes: CarMeshHandle[] = cars.map((_, i) =>
   buildCar(CAR_COLORS[i] ?? CAR_COLORS[0]!, CAR_MODELS[i] ?? 'dirtDevil'),
 );
@@ -88,6 +101,7 @@ const isShowroom = window.location.search.includes('showroom=1');
 let showroom: ShowroomHandle | undefined;
 let chemProps: Chem6PropsHandle | undefined;
 let drakonisProps: DrakonisPropsHandle | undefined;
+let bogmireProps: BogmirePropsHandle | undefined;
 
 const combat: CombatState = createCombatState(track);
 const combatFx: CombatFxHandle = buildCombatFx();
@@ -122,8 +136,12 @@ if (isShowroom) {
   const uiEl = document.getElementById('ui');
   if (uiEl) uiEl.style.display = 'none';
 } else {
-  const roadTex = isDrakonis ? createDrakonisRoadTexture() : createChem6RoadTexture();
-  const palette = isDrakonis ? DRAKONIS_PALETTE : CHEM6_PALETTE;
+  const roadTex = isBogmire
+    ? createBogmireRoadTexture()
+    : (isDrakonis ? createDrakonisRoadTexture() : createChem6RoadTexture());
+  const palette = isBogmire
+    ? BOGMIRE_PALETTE
+    : (isDrakonis ? DRAKONIS_PALETTE : CHEM6_PALETTE);
   const PLATEAU: PlateauStyle = {
     road: palette.road,
     edge: palette.edge,
@@ -135,7 +153,10 @@ if (isShowroom) {
   renderer.scene.background = new THREE.Color(palette.sky);
   renderer.scene.add(buildGround(palette.ground));
   renderer.scene.add(buildPlateau(track, PLATEAU));
-  if (isDrakonis) {
+  if (isBogmire) {
+    bogmireProps = buildBogmireProps(track);
+    renderer.scene.add(bogmireProps.group);
+  } else if (isDrakonis) {
     drakonisProps = buildDrakonisProps(track);
     renderer.scene.add(drakonisProps.group);
   } else {
@@ -165,6 +186,9 @@ function renderFrame(dt: number): void {
   }
   if (drakonisProps) {
     drakonisProps.update(performance.now() / 1000, dt);
+  }
+  if (bogmireProps) {
+    bogmireProps.update(performance.now() / 1000, dt);
   }
   hazardsFx.update(performance.now() / 1000);
   const isRacing = screenManager.getScreen() === 'race';
@@ -260,7 +284,7 @@ const api: DebugApi = {
         mines: combat.mines.length,
         hazards: hazards.length,
       },
-      planet: isDrakonis ? 'drakonis' : 'chem6',
+      planet: activePlanet,
       audio: {
         music: audio.options.music,
         sfx: audio.options.sfx,

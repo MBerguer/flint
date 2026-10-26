@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createSlimePuddle,
+  createWaterPuddle,
   createTurboArrow,
   stepHazards,
   type SurfaceHazard,
@@ -46,5 +47,21 @@ describe('surface hazards: slime puddles and turbo arrows', () => {
     stepHazards(hazards, [car], cooldowns, 1 / 60, events);
     expect(car.vel.x).toBe(boostedSpeed);
     expect(events.length).toBe(0);
+  });
+
+  it('causes spin-out and velocity loss when driving through a blue water puddle', () => {
+    const car = createCar({ pos: { x: 30, y: 30 }, z: 6, heading: 0 });
+    car.vel = { x: 30, y: 0 };
+
+    const water = createWaterPuddle(3, { x: 30, y: 30 }, 6);
+    const hazards: SurfaceHazard[] = [water];
+    const cooldowns = new Map<string, number>();
+    const events: SimEvent[] = [];
+
+    stepHazards(hazards, [car], cooldowns, 1 / 60, events);
+
+    // Speed should have dropped and heading rotated
+    expect(car.vel.x).toBeLessThan(20);
+    expect(car.heading).toBeGreaterThan(0);
   });
 });

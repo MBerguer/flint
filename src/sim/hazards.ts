@@ -4,7 +4,7 @@ import type { SimEvent } from './events';
 
 export interface SurfaceHazard {
   id: number;
-  kind: 'slime' | 'turbo';
+  kind: 'slime' | 'turbo' | 'water';
   pos: Vec2;
   z: number;
   heading?: number;
@@ -19,6 +19,10 @@ export interface HazardCooldown {
 
 export function createSlimePuddle(id: number, pos: Vec2, z: number): SurfaceHazard {
   return { id, kind: 'slime', pos, z, radius: 2.2 };
+}
+
+export function createWaterPuddle(id: number, pos: Vec2, z: number): SurfaceHazard {
+  return { id, kind: 'water', pos, z, radius: 2.3 };
 }
 
 export function createTurboArrow(id: number, pos: Vec2, z: number, heading: number): SurfaceHazard {
@@ -50,6 +54,14 @@ export function stepHazards(
         // Slime slows car to a crawl and reduces traction
         car.vel.x *= Math.pow(0.85, dt * 60);
         car.vel.y *= Math.pow(0.85, dt * 60);
+      } else if (h.kind === 'water') {
+        const cdKey = `${cIdx}-${h.id}`;
+        if (!cooldowns.has(cdKey)) {
+          cooldowns.set(cdKey, 1.2);
+          car.vel.x *= 0.6;
+          car.vel.y *= 0.6;
+          car.heading += 0.8;
+        }
       } else if (h.kind === 'turbo') {
         const cdKey = `${cIdx}-${h.id}`;
         if (!cooldowns.has(cdKey)) {
