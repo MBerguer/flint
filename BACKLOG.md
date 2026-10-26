@@ -20,7 +20,7 @@ replace what does not. You may rewrite anything outside the protected files.
   - Add an e2e test that drives a full lap with the autopilot and checks lap time is between 15 and 40 s.
   Done when: a screenshot sequence of a lap (start, corner, jump) looks right to you, and the lap test passes.
 
-- [ ] M03 Real car models
+- [x] M03 Real car models
   - Replace box cars with good-looking cars. Prefer CC0 assets (for example Kenney "Car Kit" or Quaternius,
     downloaded into `public/assets/` with the licence and source listed in `docs/ASSETS.md`). If none fit, build
     detailed low-poly models in code. Distinct silhouettes for the five cars of RESEARCH 4.1.

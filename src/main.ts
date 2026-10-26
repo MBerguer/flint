@@ -5,7 +5,9 @@ import { CHEM6_1 } from './data/tracks/chem6-1';
 import { Renderer } from './render/renderer';
 import { buildPlateau, buildGround, type PlateauStyle } from './render/plateauMesh';
 import { buildTrackMesh } from './render/trackMesh';
-import { CAR_COLORS, buildCar, updateCar, type CarMeshHandle } from './render/carMesh';
+import { CAR_COLORS, buildCar, updateCar, type CarMeshHandle, type CarModelType } from './render/carMesh';
+import { buildShowroom, type ShowroomHandle } from './render/showroom';
+import * as THREE from 'three';
 import { toThree } from './render/coords';
 import { carSpeed, type CarState } from './sim/car';
 import { NO_INPUT, type InputState } from './sim/types';
@@ -31,7 +33,10 @@ const input = new KeyboardInput();
 const track = buildTrackFromSpec(CHEM6_1);
 const cars: CarState[] = createStartGrid(track);
 const player: CarState = cars[0]!;
-const carMeshes: CarMeshHandle[] = cars.map((_, i) => buildCar(CAR_COLORS[i] ?? CAR_COLORS[0]!));
+const CAR_MODELS: CarModelType[] = ['dirtDevil', 'dirtDevil', 'dirtDevil', 'marauder'];
+const carMeshes: CarMeshHandle[] = cars.map((_, i) =>
+  buildCar(CAR_COLORS[i] ?? CAR_COLORS[0]!, CAR_MODELS[i] ?? 'dirtDevil'),
+);
 const race: RaceState = createRace();
 const minimap = createMinimap(document.getElementById('ui')!);
 const results = createResultsOverlay(document.getElementById('ui')!);
@@ -40,17 +45,37 @@ const positionNumbers: PositionNumberHandle = buildPositionNumbers(cars);
 /** Task T015: the debug API toggles the scripted player autopilot that runs a full race to the results overlay. */
 let autopilotEnabled = false;
 
-const PLATEAU: PlateauStyle = { road: 0x3a3f4a, edge: 0xd8d8d8, railHeight: 0.6, cliff: 0x22262f };
-renderer.scene.add(buildGround());
-renderer.scene.add(buildPlateau(track, PLATEAU));
-for (const mesh of carMeshes) renderer.scene.add(mesh.group);
-for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
+const isShowroom = window.location.search.includes('showroom=1');
+let showroom: ShowroomHandle | undefined;
+
+if (isShowroom) {
+  showroom = buildShowroom();
+  renderer.scene.add(showroom.group);
+  renderer.iso.viewHeight = 24;
+  renderer.iso.resize(window.innerWidth / window.innerHeight);
+  renderer.iso.follow(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), true);
+  const uiEl = document.getElementById('ui');
+  if (uiEl) uiEl.style.display = 'none';
+} else {
+  const PLATEAU: PlateauStyle = { road: 0x3a3f4a, edge: 0xd8d8d8, railHeight: 0.6, cliff: 0x22262f };
+  renderer.scene.add(buildGround());
+  renderer.scene.add(buildPlateau(track, PLATEAU));
+  for (const mesh of carMeshes) renderer.scene.add(mesh.group);
+  for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
+}
 
 let tick = 0;
 let lastFrame = performance.now();
 /** The phase the results overlay visibility was last driven from, so it only reacts to real phase changes. */
 let lastPhase: RacePhase | undefined;
 function renderFrame(dt: number): void {
+  if (isShowroom && showroom) {
+    showroom.update(dt);
+    renderer.iso.follow(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), true);
+    renderer.render();
+    api.ready = true;
+    return;
+  }
   for (let i = 0; i < cars.length; i++) {
     updateCar(carMeshes[i]!, cars[i]!, dt);
   }
@@ -113,6 +138,7 @@ const api: DebugApi = {
   snapshot() {
     return {
       tick,
+      showroom: isShowroom,
       track: { id: track.def.id, length: track.length, samples: track.samples },
       player: { x: player.pos.x, y: player.pos.y, z: player.z, heading: player.heading, speed: carSpeed(player), lap: player.lap.lap },
       cars: cars.map((c) => ({ x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, speed: carSpeed(c), lap: c.lap.lap })),
