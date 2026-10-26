@@ -2,6 +2,7 @@ import { PLATEAU_BASE, RACE } from '../data/tuning';
 import { projectOnTrack, type TrackGeometry } from './track';
 import { createCar, stepCars, type CarState } from './car';
 import { type InputState, type LapData } from './types';
+import type { SimEvent } from './events';
 
 /** Velocities below this magnitude are treated as stopped when latching the wrong-way flag. */
 const STOP_EPSILON = 1e-6;
@@ -117,10 +118,11 @@ export interface RaceState {
   position: number;
   /** Placing results in finishing order once the race is over. */
   results: RaceResultEntry[];
+  events: SimEvent[];
 }
 
 export function createRace(): RaceState {
-  return { phase: 'countdown', countdown: RACE.COUNTDOWN, lap: 0, laps: 0, position: 0, results: [] };
+  return { phase: 'countdown', countdown: RACE.COUNTDOWN, lap: 0, laps: 0, position: 0, results: [], events: [] };
 }
 
 /** Task T013: points and prize money per finishing place, RESEARCH.md 1.4. */
@@ -162,6 +164,7 @@ export function placeOf(cars: CarState[], carIndex: number): number {
 }
 
 export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeometry, race: RaceState, dt: number): void {
+  race.events = [];
   if (race.phase === 'finished') return;
 
   if (race.phase === 'countdown') {
@@ -176,6 +179,8 @@ export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeo
     return;
   }
 
+  const prevPosition = race.position;
+  const prevLap = race.lap;
   stepCars(cars, inputs, track, dt);
   stepLaps(cars, track, dt);
   const player = cars[0]!;
@@ -184,11 +189,24 @@ export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeo
   race.lap = player.lap.lap + 1;
   race.position = place;
 
+  if (place === 1 && prevPosition > 1) {
+    race.events.push({ type: 'lap_lead', carIndex: 0 });
+  }
+
+  if (race.lap === 4 && prevLap === 3) {
+    race.events.push({ type: 'last_lap', carIndex: 0 });
+  }
+
+  if (player.lap.wrongWay && !player.grounded) {
+    race.events.push({ type: 'wrong_way', carIndex: 0 });
+  }
+
   if (player.lap.lap >= RACE.LAPS) {
     race.phase = 'finished';
     race.lap = RACE.LAPS;
     race.laps = RACE.LAPS;
     race.position = place;
     race.results = computeResults(cars);
+    race.events.push({ type: 'finished', carIndex: 0, place });
   }
 }

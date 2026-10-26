@@ -26,6 +26,8 @@ import { buildCombatFx, type CombatFxHandle } from './render/combatFx';
 import { createHud, type HudHandle } from './ui/hud';
 import { buildPositionNumbers, updatePositionNumbers, type PositionNumberHandle } from './render/positionNumbers';
 import { autopilotInput } from './sim/ai';
+import { AudioSystem } from './audio/audioSystem';
+import { createOptionsOverlay, type OptionsHandle } from './ui/options';
 
 const errors: string[] = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));
@@ -61,6 +63,11 @@ let chemProps: Chem6PropsHandle | undefined;
 const combat: CombatState = createCombatState(track);
 const combatFx: CombatFxHandle = buildCombatFx();
 const hud: HudHandle = createHud(document.getElementById('ui')!);
+const audio = new AudioSystem();
+const optionsOverlay: OptionsHandle = createOptionsOverlay(document.getElementById('ui')!, audio);
+
+window.addEventListener('click', () => audio.startMusic(), { once: true });
+window.addEventListener('keydown', () => audio.startMusic(), { once: true });
 
 if (isShowroom) {
   showroom = buildShowroom();
@@ -138,6 +145,9 @@ const loop = new FixedLoop({
     }
     stepRace(cars, inputs, track, race, dt);
     stepCombat(combat, cars, inputs, track, dt);
+    audio.updateEngine(carSpeed(player), 38, player.grounded);
+    if (combat.events.length > 0) audio.handleEvents(combat.events);
+    if (race.events.length > 0) audio.handleEvents(race.events);
   },
   render() {
     const now = performance.now();
@@ -185,7 +195,21 @@ const api: DebugApi = {
         projectiles: combat.projectiles.length,
         mines: combat.mines.length,
       },
+      audio: {
+        music: audio.options.music,
+        sfx: audio.options.sfx,
+        announcer: audio.options.announcer,
+      },
+      optionsOpen: optionsOverlay.isOpen(),
     };
+  },
+  setAudioOptions(opts) {
+    if (opts.music !== undefined) audio.setMusic(opts.music);
+    if (opts.sfx !== undefined) audio.setSfx(opts.sfx);
+    if (opts.announcer !== undefined) audio.setAnnouncer(opts.announcer);
+  },
+  toggleOptions() {
+    optionsOverlay.toggle();
   },
   probe(points) {
     renderer.render();

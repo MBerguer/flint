@@ -43,7 +43,7 @@ replace what does not. You may rewrite anything outside the protected files.
   Done when: an autopilot race in e2e finishes with results, at least one kill happened, and the HUD screenshot
   matches the layout.
 
-- [ ] M06 Sound and Larry
+- [x] M06 Sound and Larry
   - Procedural heavy-rock music loop, SFX (engine, weapons, explosions, pickups, nitro), and the announcer lines
     of RESEARCH 7.1 through speechSynthesis, triggered by sim events.
   Done when: unit tests map events to sounds and phrases, and the options screen can mute each.

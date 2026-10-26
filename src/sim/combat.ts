@@ -4,6 +4,7 @@ import type { CarState } from './car';
 import { carSpeed } from './car';
 import type { TrackGeometry } from './track';
 import { projectOnTrack } from './track';
+import type { SimEvent } from './events';
 
 export interface Projectile {
   id: number;
@@ -44,6 +45,7 @@ export interface CombatState {
   mines: Mine[];
   pickups: Pickup[];
   explosions: ExplosionEvent[];
+  events: SimEvent[];
   nextId: number;
 }
 
@@ -74,6 +76,7 @@ export function createCombatState(track: TrackGeometry): CombatState {
     mines: [],
     pickups,
     explosions: [],
+    events: [],
     nextId,
   };
 }
@@ -89,6 +92,8 @@ export function stepCombat(
   track: TrackGeometry,
   dt: number,
 ): void {
+  combat.events = [];
+
   // 1. Process car inputs (fire, drop, boost)
   for (let i = 0; i < cars.length; i++) {
     const car = cars[i]!;
@@ -114,6 +119,7 @@ export function stepCombat(
         damage: WEAPON.PLASMA_DMG,
         life: 1.2,
       });
+      combat.events.push({ type: 'weapon_fire', carIndex: i });
     }
 
     // Drop weapon (Bear Claw Mine)
@@ -129,12 +135,14 @@ export function stepCombat(
         damage: WEAPON.BEAR_CLAW_DMG,
         life: 15,
       });
+      combat.events.push({ type: 'mine_drop', carIndex: i });
     }
 
     // Boost (Nitro)
     if (input.boost && (car as any).boostCharges > 0 && ((car as any).boostTimer ?? 0) <= 0) {
       (car as any).boostCharges--;
       (car as any).boostTimer = 1.2;
+      combat.events.push({ type: 'nitro_boost', carIndex: i });
     }
 
     // Apply active boost
@@ -161,10 +169,20 @@ export function stepCombat(
       if (d < PROJECTILE_HIT_RADIUS) {
         target.armor -= p.damage;
         hit = true;
+        combat.events.push({ type: 'hit', targetIndex: cIdx, sourceIndex: p.ownerIndex });
+        if (target.armor > 0 && target.armor <= 100) {
+          combat.events.push({ type: 'about_to_blow', carIndex: cIdx });
+        }
         if (target.armor <= 0) {
           combat.explosions.push({ pos: { x: target.pos.x, y: target.pos.y }, z: target.z, time: 1.0 });
           cars[p.ownerIndex]!.charges = Math.min(7, cars[p.ownerIndex]!.charges + 1);
           (cars[p.ownerIndex] as any).kills = ((cars[p.ownerIndex] as any).kills ?? 0) + 1;
+          combat.events.push({ type: 'explosion', carIndex: cIdx });
+          combat.events.push({
+            type: cIdx === 0 ? 'player_destroyed' : 'rival_destroyed',
+            carIndex: cIdx,
+            sourceIndex: p.ownerIndex,
+          });
         }
         break;
       }
@@ -188,8 +206,20 @@ export function stepCombat(
         target.armor -= m.damage;
         detonated = true;
         combat.explosions.push({ pos: { x: m.pos.x, y: m.pos.y }, z: m.z, time: 1.0 });
-        if (target.armor <= 0 && cIdx !== m.ownerIndex) {
-          (cars[m.ownerIndex] as any).kills = ((cars[m.ownerIndex] as any).kills ?? 0) + 1;
+        combat.events.push({ type: 'hit', targetIndex: cIdx, sourceIndex: m.ownerIndex });
+        if (target.armor > 0 && target.armor <= 100) {
+          combat.events.push({ type: 'about_to_blow', carIndex: cIdx });
+        }
+        if (target.armor <= 0) {
+          if (cIdx !== m.ownerIndex) {
+            (cars[m.ownerIndex] as any).kills = ((cars[m.ownerIndex] as any).kills ?? 0) + 1;
+          }
+          combat.events.push({ type: 'explosion', carIndex: cIdx });
+          combat.events.push({
+            type: cIdx === 0 ? 'player_destroyed' : 'rival_destroyed',
+            carIndex: cIdx,
+            sourceIndex: m.ownerIndex,
+          });
         }
         break;
       }
@@ -215,8 +245,10 @@ export function stepCombat(
         pickup.respawnTime = 10;
         if (pickup.kind === 'money') {
           (car as any).money = ((car as any).money ?? 0) + RACE.MONEY_BONUS;
+          combat.events.push({ type: 'pickup_money', carIndex: i });
         } else {
           car.armor = Math.min(300, car.armor + 100);
+          combat.events.push({ type: 'pickup_armor', carIndex: i });
         }
         break;
       }

@@ -1,10 +1,10 @@
 # State of Flint Racer
 
-Last updated: Milestone M05 complete (Antigravity run).
+Last updated: Milestone M06 complete (Antigravity run).
 
 ## What Works
 
-- **Simulation & Determinism:** Pure sim layer (`src/sim`) running at fixed 60 Hz with seeded RNG. Deterministic physics, height elevation, and slopes.
+- **Simulation & Determinism:** Pure sim layer (`src/sim`) running at fixed 60 Hz with seeded RNG. Deterministic physics, height elevation, slopes, and sim events.
 - **Driving Feel & Slopes (M02):**
   - Responsive acceleration, braking, and steering.
   - Cornering drift dynamics where lateral velocity persists during hard turns and decays smoothly.
@@ -45,18 +45,23 @@ Last updated: Milestone M05 complete (Antigravity run).
     - Top left: track minimap with animated car position dots.
     - Position numbers floating over each car (`src/render/positionNumbers.ts`).
   - Full 4-lap race flow culminating in authentic results overlay with places, points (400/200/100/0), and prize money.
+- **Procedural Audio & Larry Huffman Announcer (M06):**
+  - **Procedural Hard-Rock Music (`src/audio/synthMusic.ts`):** 16-step heavy metal progression (E minor pentatonic) with overdriven distorted guitar power chords (WaveShaper distortion), synth bassline, and punchy rock drum kit (kick, snare noise burst, hi-hat).
+  - **Procedural SFX Engine (`src/audio/sfx.ts`):** Dynamic engine sound modulated with vehicle speed and RPM (55 Hz idle to 260 Hz redline), laser zaps, mine drop clinks, projectile impacts, explosive lowpass bursts, money/armor pickup chimes, nitro sweeps, and victory fanfares.
+  - **Larry "Supermouth" Huffman Commentary (`src/audio/announcer.ts`):** Authentic lines from RESEARCH 7.1 synthesised using Web Speech API with enthusiastic monster-truck commentator cadence and pitch.
+  - **Options / F/X Modal (`src/ui/options.ts`):** Full SNES-styled audio options overlay accessible via `⚙ F/X` button or `O` key, allowing independent muting and unmuting of Music, SFX, and Larry Announcer.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
-  - Vitest unit tests (6 test suites, 29 tests pass)
+  - Vitest unit tests (7 test suites, 34 tests pass including `audio.test.ts`)
   - Production build (`vite build`)
-  - Playwright E2E tests (11 tests pass including `raceCombat.spec.ts`)
+  - Playwright E2E tests (12 tests pass including `options.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
-- **Audio:** Completely silent; no music, SFX, or Larry announcer speech (M06).
-- **Campaign / Breadth:** Only Track 1 on Chem VI is playable in race mode; missing planets 2-6 and garage economy loop (M07-M12).
+- **Campaign / Breadth:** Only Track 1 on Chem VI is playable in race mode; missing Chem VI tracks 2-4 and planets 2-6 (M07-M12).
+- **Driver Select & Championship Loop:** Currently loads directly into race; missing character select, car dealer ("Fast Eddie's"), and garage upgrade hub (M07).
 
 ## Next Milestone
 
-- **M06: Sound and Larry** (procedural heavy-rock music loop, SFX for engine/weapons/explosions/pickups/nitro, Larry "Supermouth" announcer lines through speechSynthesis, unit tests mapping events to sounds/phrases, options screen to toggle/mute each).
+- **M07: All Chem VI tracks and the championship loop** (Track 1-4, driver select, car dealer, hub, shop, division score, advance to next planet).

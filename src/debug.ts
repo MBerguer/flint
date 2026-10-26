@@ -25,6 +25,10 @@ export interface DebugApi {
   minimapStats(): { mean: number; std: number; buckets: number };
   /** plain-data snapshot of game state for assertions; extend it as features land */
   snapshot(): Record<string, unknown>;
+  /** toggle or set audio options */
+  setAudioOptions?(opts: { music?: boolean; sfx?: boolean; announcer?: boolean }): void;
+  /** toggle options overlay */
+  toggleOptions?(): void;
   /**
    * Reads the rendered colour at sim-world points (x, y, z). This is how you "look" at the screen: probe a car's
    * position to see its paint, the road centerline to check the road shading, a point beside the plateau to check

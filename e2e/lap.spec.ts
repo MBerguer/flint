@@ -36,12 +36,13 @@ test('drives a full lap with autopilot in 15-40s and captures lap sequence', asy
     window.__game!.setAutopilot(true);
   });
 
-  // Step past countdown
-  for (let i = 0; i < 300; i += 1) {
-    const phase = await page.evaluate(() => (window.__game!.snapshot().race as RaceState).phase);
-    if (phase === 'race') break;
-    await page.evaluate(() => window.__game!.step(1));
-  }
+  // Step past countdown in a single evaluate
+  await page.evaluate(() => {
+    for (let i = 0; i < 300; i += 1) {
+      if ((window.__game!.snapshot().race as any).phase === 'race') break;
+      window.__game!.step(1);
+    }
+  });
 
   // 1. Start of lap screenshot
   await page.evaluate(() => window.__game!.step(0));
@@ -62,13 +63,12 @@ test('drives a full lap with autopilot in 15-40s and captures lap sequence', asy
 
     // Capture jump / ramp slope when car climbs the elevation ramp
     if (!jumpSnapped && player.z >= 7.0) {
-      await page.evaluate(() => window.__game!.step(0));
       await page.screenshot({ path: '.run/shots/latest-lap-jump.png' });
       jumpSnapped = true;
     }
 
-    await page.evaluate(() => window.__game!.step(10));
-    stepsDriven += 10;
+    await page.evaluate(() => window.__game!.step(30));
+    stepsDriven += 30;
   }
 
   // In case the jump screenshot wasn't captured dynamically, ensure it exists
