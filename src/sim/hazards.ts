@@ -4,7 +4,7 @@ import type { SimEvent } from './events';
 
 export interface SurfaceHazard {
   id: number;
-  kind: 'slime' | 'turbo' | 'water' | 'oil';
+  kind: 'slime' | 'turbo' | 'water' | 'oil' | 'snow';
   pos: Vec2;
   z: number;
   heading?: number;
@@ -27,6 +27,10 @@ export function createWaterPuddle(id: number, pos: Vec2, z: number): SurfaceHaza
 
 export function createOilPuddle(id: number, pos: Vec2, z: number): SurfaceHazard {
   return { id, kind: 'oil', pos, z, radius: 2.3 };
+}
+
+export function createSnowBank(id: number, pos: Vec2, z: number): SurfaceHazard {
+  return { id, kind: 'snow', pos, z, radius: 2.4 };
 }
 
 export function createTurboArrow(id: number, pos: Vec2, z: number, heading: number): SurfaceHazard {
@@ -58,6 +62,10 @@ export function stepHazards(
         // Slime slows car to a crawl and reduces traction
         car.vel.x *= Math.pow(0.85, dt * 60);
         car.vel.y *= Math.pow(0.85, dt * 60);
+      } else if (h.kind === 'snow') {
+        // Snow banks heavily decelerate all vehicles, including Havac
+        car.vel.x *= Math.pow(0.82, dt * 60);
+        car.vel.y *= Math.pow(0.82, dt * 60);
       } else if (h.kind === 'water') {
         const cdKey = `${cIdx}-${h.id}`;
         if (!cooldowns.has(cdKey)) {

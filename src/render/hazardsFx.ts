@@ -64,6 +64,19 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
       mesh.position.set(tPos.x, tPos.y, tPos.z);
       mesh.rotation.x = -Math.PI / 2;
       group.add(mesh);
+    } else if (h.kind === 'snow') {
+      // Puffy white snow drift on road
+      const geom = new THREE.DodecahedronGeometry(h.radius * 0.9, 1);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xf8fafc,
+        roughness: 0.95,
+        metalness: 0.05,
+      });
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.scale.set(1.1, 0.28, 1.1);
+      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.12);
+      mesh.position.set(tPos.x, tPos.y, tPos.z);
+      group.add(mesh);
     } else if (h.kind === 'turbo') {
       // Create chevron arrow
       const shape = new THREE.Shape();

@@ -3,6 +3,7 @@ import {
   createSlimePuddle,
   createWaterPuddle,
   createOilPuddle,
+  createSnowBank,
   createTurboArrow,
   stepHazards,
   type SurfaceHazard,
@@ -87,5 +88,21 @@ describe('surface hazards: slime puddles and turbo arrows', () => {
     // Battle Trak is immune
     expect(battleTrak.vel.x).toBe(30);
     expect(battleTrak.heading).toBe(0);
+  });
+
+  it('decelerates any car driving through a snow bank, including Havac', () => {
+    const havac = createCar({ pos: { x: 50, y: 50 }, z: 6, heading: 0 }, 'havac');
+    havac.vel = { x: 30, y: 0 };
+
+    const snow = createSnowBank(5, { x: 50, y: 50 }, 6);
+    const hazards: SurfaceHazard[] = [snow];
+    const cooldowns = new Map<string, number>();
+    const events: SimEvent[] = [];
+
+    stepHazards(hazards, [havac], cooldowns, 1 / 60, events);
+
+    // Speed drops substantially
+    expect(havac.vel.x).toBeLessThan(30);
+    expect(havac.vel.x).toBeCloseTo(30 * 0.82, 1);
   });
 });

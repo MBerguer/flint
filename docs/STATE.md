@@ -1,6 +1,6 @@
 # State of Flint Racer
 
-Last updated: Milestone M10 complete (Antigravity run).
+Last updated: Milestone M11 complete (Antigravity run).
 
 ## What Works
 
@@ -65,18 +65,22 @@ Last updated: Milestone M10 complete (Antigravity run).
   - **New Mojave Theme (`src/render/planets/newMojave.ts`):** Scorching desert twilight (`#4a1805`), orange desert sand (`#b45309`), dark olive-green road (`#1c2b1e`) with weather cracks and warning studs, yellow stud rails (`#ca8a04`), dark green rock lattice cliffs (`#142318`), sandstone monolith spires, animal skeletons/rib cages, and crater nests with alien red eggs.
   - **Oil Hazards (`src/sim/hazards.ts` & `src/render/hazardsFx.ts`):** Viscous black shiny oil puddles causing spin-outs and 50% velocity drop on wheeled vehicles; Battle Trak and Havac are immune.
   - **Local Rival:** Roadkill Kelly commanding the Battle Trak tank.
+- **Nho Ice Planet & Snow Bank Hazards (M11):**
+  - **Nho Theme (`src/render/planets/nho.ts`):** Deep arctic night (`#07111e`), pure snow blanket (`#e2e8f0`), vibrant glacial blue ice road (`#1d4ed8`) with hexagonal crystal lattice texture, frosty cyan rails (`#93c5fd`), dark slate permafrost cliffs (`#0f172a`), snow-capped pine trees, and crystalline ice spire clusters.
+  - **Snow Bank Hazards (`src/sim/hazards.ts` & `src/render/hazardsFx.ts`):** Puffy white snow drift mounds on the road surface causing heavy deceleration on all vehicles including Havac.
+  - **Local Rival:** Butcher Icebone commanding the Havac hovercraft.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
-  - Vitest unit tests (9 test suites, 43 tests pass including `hazards.test.ts`)
+  - Vitest unit tests (9 test suites, 44 tests pass including `hazards.test.ts`)
   - Production build (`vite build`)
-  - Playwright E2E tests (16 tests pass including `newMojave.spec.ts`)
+  - Playwright E2E tests (17 tests pass including `nho.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
-- **Planets 5-6:** Nho (ice planet) and Inferno (volcanic planet) not yet implemented (M11-M12).
-- **Planet Hazards:** Ice and snow banks, lava hazards and reverse arrows (M11-M12).
+- **Planet 6:** Inferno (volcanic planet) not yet implemented (M12).
+- **Planet Hazards:** Lava hazards and reverse arrows for Inferno (M12).
 
 ## Next Milestone
 
-- **M11: Nho** (tracks, look, ice, snow banks).
+- **M12: Inferno** (tracks, look, lava hazards, reverse turbo arrows).
