@@ -23,10 +23,24 @@ export class AudioSystem {
     this.announcer = new Announcer(!this.options.announcer);
   }
 
+  /**
+   * Silences every channel without touching the player's options. Used when the game is driven by tests or the
+   * debug API, so automated runs never play the announcer or music through the speakers.
+   */
+  private silent = false;
+
+  public setSilent(silent: boolean): void {
+    this.silent = silent;
+    this.music.setMuted(silent || !this.options.music);
+    this.sfx.setMuted(silent || !this.options.sfx);
+    this.announcer.setMuted(silent || !this.options.announcer);
+    if (silent) this.music.stop();
+  }
+
   public setMusic(enabled: boolean): void {
     this.options.music = enabled;
-    this.music.setMuted(!enabled);
-    if (enabled) {
+    this.music.setMuted(this.silent || !enabled);
+    if (enabled && !this.silent) {
       this.music.start();
     } else {
       this.music.stop();
@@ -35,16 +49,16 @@ export class AudioSystem {
 
   public setSfx(enabled: boolean): void {
     this.options.sfx = enabled;
-    this.sfx.setMuted(!enabled);
+    this.sfx.setMuted(this.silent || !enabled);
   }
 
   public setAnnouncer(enabled: boolean): void {
     this.options.announcer = enabled;
-    this.announcer.setMuted(!enabled);
+    this.announcer.setMuted(this.silent || !enabled);
   }
 
   public startMusic(): void {
-    if (this.options.music) {
+    if (this.options.music && !this.silent) {
       this.music.start();
     }
   }

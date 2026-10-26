@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CarMeshHandle } from './carMesh';
+import { buildMonsterTruck } from './monsterTruck';
 
 export type CarModelType = 'dirtDevil' | 'marauder' | 'airBlade' | 'battleTrak' | 'havac';
 
@@ -15,122 +16,14 @@ const GLOW_MAT = new THREE.MeshStandardMaterial({
   roughness: 0.2,
 });
 
-/** 1. Dirt Devil: off-road buggy with exposed roll cage, high stance, and oversized rear wheels. */
+/** 1. Dirt Devil: monster-truck buggy with an open cockpit and a chrome roll cage (see monsterTruck.ts). */
 export function buildDirtDevil(color: number): CarMeshHandle {
-  const group = new THREE.Group();
-  group.name = 'car-dirt-devil';
-  const paintMat = new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.3 });
-
-  // Lower chassis
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.45, 1.5), paintMat);
-  chassis.position.y = 0.55;
-  chassis.castShadow = true;
-  group.add(chassis);
-
-  // Cockpit interior block
-  const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 1.2), CABIN_MAT);
-  cockpit.position.set(-0.1, 0.9, 0);
-  group.add(cockpit);
-
-  // Roll cage bars
-  const cageGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.9);
-  for (const z of [-0.6, 0.6]) {
-    const postFront = new THREE.Mesh(cageGeo, CHROME_MAT);
-    postFront.position.set(0.4, 0.95, z);
-    postFront.rotation.z = -0.25;
-    group.add(postFront);
-
-    const postBack = new THREE.Mesh(cageGeo, CHROME_MAT);
-    postBack.position.set(-0.6, 0.95, z);
-    postBack.rotation.z = 0.2;
-    group.add(postBack);
-  }
-  const topBarFront = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.2), CHROME_MAT);
-  topBarFront.rotation.x = Math.PI / 2;
-  topBarFront.position.set(0.3, 1.35, 0);
-  group.add(topBarFront);
-
-  const topBarBack = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.2), CHROME_MAT);
-  topBarBack.rotation.x = Math.PI / 2;
-  topBarBack.position.set(-0.5, 1.35, 0);
-  group.add(topBarBack);
-
-  // Front bullbar bumper
-  const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 1.6), CHROME_MAT);
-  bumper.position.set(1.4, 0.6, 0);
-  group.add(bumper);
-
-  // Wheels: large rear wheels, medium front
-  const wheels: THREE.Object3D[] = [];
-  const frontWheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.3, 16);
-  frontWheelGeo.rotateZ(Math.PI / 2);
-  const rearWheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.4, 16);
-  rearWheelGeo.rotateZ(Math.PI / 2);
-
-  for (const z of [-0.95, 0.95]) {
-    const fWheel = new THREE.Mesh(frontWheelGeo, TIRE_MAT);
-    fWheel.position.set(1.0, 0.35, z);
-    fWheel.castShadow = true;
-    wheels.push(fWheel);
-    group.add(fWheel);
-
-    const rWheel = new THREE.Mesh(rearWheelGeo, TIRE_MAT);
-    rWheel.position.set(-0.9, 0.45, z);
-    rWheel.castShadow = true;
-    wheels.push(rWheel);
-    group.add(rWheel);
-  }
-  return { group, wheels };
+  return buildMonsterTruck(color, 'dirtDevil');
 }
 
-/** 2. Marauder: rugged muscle-car pickup with hood scoop and open rear bed. */
+/** 2. Marauder: monster-truck muscle pickup with a closed cab and hood scoop (see monsterTruck.ts). */
 export function buildMarauder(color: number): CarMeshHandle {
-  const group = new THREE.Group();
-  group.name = 'car-marauder';
-  const paintMat = new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.4 });
-
-  // Main body
-  const body = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.65, 1.8), paintMat);
-  body.position.y = 0.55;
-  body.castShadow = true;
-  group.add(body);
-
-  // Cab / Roof
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 1.55), paintMat);
-  cab.position.set(0.05, 1.1, 0);
-  cab.castShadow = true;
-  group.add(cab);
-
-  // Windshield glass
-  const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.45, 1.45), CABIN_MAT);
-  windshield.position.set(0.15, 1.1, 0);
-  group.add(windshield);
-
-  // Engine hood scoop blower
-  const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.25, 0.5), CHROME_MAT);
-  scoop.position.set(1.0, 0.95, 0);
-  group.add(scoop);
-
-  // Rear bed roll bar
-  const rollBar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.6), CHROME_MAT);
-  rollBar.rotation.x = Math.PI / 2;
-  rollBar.position.set(-0.7, 1.25, 0);
-  group.add(rollBar);
-
-  // Wheels
-  const wheels: THREE.Object3D[] = [];
-  const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.3, 16);
-  wheelGeo.rotateZ(Math.PI / 2);
-  for (const x of [-0.95, 1.0]) {
-    for (const z of [-0.98, 0.98]) {
-      const wheel = new THREE.Mesh(wheelGeo, TIRE_MAT);
-      wheel.position.set(x, 0.38, z);
-      wheel.castShadow = true;
-      wheels.push(wheel);
-      group.add(wheel);
-    }
-  }
-  return { group, wheels };
+  return buildMonsterTruck(color, 'marauder');
 }
 
 /** 3. Air Blade: low aerodynamic wedge supercar with sharp nose and twin rear fins. */

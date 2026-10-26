@@ -19,7 +19,7 @@ describe('tuning', () => {
   });
 
   it('keeps the plateau heights a positive number', () => {
-    expect(PLATEAU_BASE).toBe(6);
+    expect(PLATEAU_BASE).toBe(14);
     expect(PLATEAU_STEP).toBe(6);
   });
 

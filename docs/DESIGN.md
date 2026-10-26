@@ -91,7 +91,7 @@ Pickups respawn 10 s after being taken (tunable; the original's rule is unknown)
 
 ### 4.4 Plateau, cliffs and falling
 
-- Every road tile sits on a plateau block. Plateau top = 6 + level * 6 world units above the ground plane (z = 0).
+- Every road tile sits on a plateau block. Plateau top = 14 + level * 6 world units above the ground plane (z = 0); see docs/ART-TARGET.md.
 - Rails line both road edges except across gaps. Cars collide with rails (section 5.4).
 - Leaving the plateau top (over a gap without enough speed, or launched sideways off a ramp) means falling: the car
   drops, takes 1 armor sphere of damage, and respawns after 1.5 s (tunable) on the centerline at the last tile it was

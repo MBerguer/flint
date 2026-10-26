@@ -4,6 +4,8 @@ export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
   retries: 0,
+  // software WebGL (SwiftShader) is CPU-bound; more workers starve each other and time out
+  workers: 2,
   reporter: [['line']],
   use: {
     baseURL: 'http://localhost:5198',

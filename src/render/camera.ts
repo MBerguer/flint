@@ -20,7 +20,7 @@ export class IsoCamera {
 
   constructor(
     private aspect: number,
-    public viewHeight = 60,
+    public viewHeight = 17,
   ) {
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 2000);
     const dist = 400;

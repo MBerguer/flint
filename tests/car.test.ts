@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildTrack, projectOnTrack } from '../src/sim/track';
 import type { TrackDef } from '../src/sim/track';
 import { createCar, stepCar, stepCars, carSpeed, type CarState } from '../src/sim/car';
-import { COLLIDE, DRIVE } from '../src/data/tuning';
+import { COLLIDE, DRIVE, PLATEAU_BASE } from '../src/data/tuning';
 import { NO_INPUT, type InputState } from '../src/sim/types';
 import { SIM_DT } from '../src/core/loop';
 
@@ -65,7 +65,7 @@ describe('car physics', () => {
     const car = createCar({ pos: { x: 0, y: 0 }, z: 6, heading: 0 });
     for (let i = 0; i < 30; i += 1) stepCar(car, controls(1), TRACK, SIM_DT);
     expect(car.grounded).toBe(true);
-    expect(car.z).toBe(6);
+    expect(car.z).toBe(PLATEAU_BASE);
     expect(car.vz).toBe(0);
   });
 });

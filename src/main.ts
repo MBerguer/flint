@@ -4,6 +4,7 @@ import { buildTrackFromSpec } from './sim/trackGrid';
 import { CHEM6_1 } from './data/tracks/chem6-1';
 import { Renderer } from './render/renderer';
 import { buildPlateau, buildGround, type PlateauStyle } from './render/plateauMesh';
+import { buildTrackKit, CHEM6_KIT } from './render/trackKit';
 import { buildTrackMesh } from './render/trackMesh';
 import { CAR_COLORS, buildCar, updateCar, type CarMeshHandle, type CarModelType } from './render/carMesh';
 import { buildShowroom, type ShowroomHandle } from './render/showroom';
@@ -92,6 +93,8 @@ if (isSplit) {
 }
 const hud: HudHandle = createHud(document.getElementById('ui')!, 0);
 const audio = new AudioSystem();
+// automated runs (Playwright sets navigator.webdriver) and `?mute=1` never make sound
+if (navigator.webdriver || window.location.search.includes('mute=1')) audio.setSilent(true);
 const optionsOverlay: OptionsHandle = createOptionsOverlay(document.getElementById('ui')!, audio);
 const photoMode: PhotoModeHandle = createPhotoMode(renderer, document.getElementById('ui')!, () => ({
   pos: player.pos,
@@ -127,7 +130,7 @@ if (isShowroom) {
 } else {
   renderer.scene.background = new THREE.Color(sky);
   renderer.scene.add(buildGround(ground));
-  renderer.scene.add(buildPlateau(track, plateau));
+  renderer.scene.add(activePlanet === 'chem6' ? buildTrackKit(track, CHEM6_KIT) : buildPlateau(track, plateau));
   if (planetProps) {
     renderer.scene.add(planetProps.group);
   }
@@ -142,7 +145,15 @@ let tick = 0;
 let lastFrame = performance.now();
 /** The phase the results overlay visibility was last driven from, so it only reacts to real phase changes. */
 let lastPhase: RacePhase | undefined;
-function renderFrame(dt: number): void {
+/** True when the sim moved since the last draw. Scripts step without drawing; probes and the loop draw on demand. */
+let needsDraw = false;
+function drawScene(): void {
+  if (isSplit) renderer.renderSplit();
+  else renderer.render();
+  needsDraw = false;
+}
+/** Updates everything that follows the sim (meshes, camera, HUD); draws the frame only when `draw` is true. */
+function renderFrame(dt: number, draw = true): void {
   if (photoMode.isActive()) {
     photoMode.update();
     api.ready = true;
@@ -178,11 +189,11 @@ function renderFrame(dt: number): void {
   if (isSplit) {
     renderer.iso.follow(toThree(cars[0]!.pos.x, cars[0]!.pos.y, cars[0]!.z), toThree(cars[0]!.vel.x, cars[0]!.vel.y, cars[0]!.vz));
     renderer.iso2.follow(toThree(cars[1]!.pos.x, cars[1]!.pos.y, cars[1]!.z), toThree(cars[1]!.vel.x, cars[1]!.vel.y, cars[1]!.vz));
-    renderer.renderSplit();
   } else {
     renderer.iso.follow(toThree(player.pos.x, player.pos.y, player.z), toThree(player.vel.x, player.vel.y, player.vz));
-    renderer.render();
   }
+  if (draw) drawScene();
+  else needsDraw = true;
   drawMinimap(minimap, track, cars);
   if (race.phase !== lastPhase) {
     lastPhase = race.phase;
@@ -240,6 +251,8 @@ const loop = new FixedLoop({
     const now = performance.now();
     const dt = Math.min((now - lastFrame) / 1000, 0.25);
     lastFrame = now;
+    // while a script steps the sim, draw only frames that changed (the photo mode keeps accumulating regardless)
+    if (loop.manual && !needsDraw && !photoMode.isActive()) return;
     renderFrame(dt);
   },
 });
@@ -249,18 +262,22 @@ const api: DebugApi = {
   errors,
   setManual(manual) {
     loop.manual = manual;
+    // manual stepping means a script is driving the game: keep it quiet
+    if (manual) audio.setSilent(true);
   },
   setAutopilot(enabled) {
     autopilotEnabled = enabled;
   },
   step(n) {
     loop.stepN(n);
-    renderFrame(n * (1 / 60));
+    // no draw here: software WebGL makes every frame expensive, so scripted stepping only updates state
+    renderFrame(n * (1 / 60), false);
   },
   setInput(player: number, value) {
     input.setOverride(player, value);
   },
   pixelStats() {
+    if (needsDraw) drawScene();
     return pixelStats(renderer.gl.domElement);
   },
   minimap,
@@ -321,9 +338,10 @@ const api: DebugApi = {
     getSamples: () => photoMode.getSamples(),
   },
   probe(points) {
-    renderer.render();
+    drawScene();
     return probePixels(renderer.gl.domElement, points, (p) => toThree(p.x, p.y, p.z).project(renderer.iso.camera));
   },
 };
 window.__game = api;
 loop.start();
+

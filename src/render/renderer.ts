@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { IsoCamera } from './camera';
 
 /** Owns the WebGL renderer, the scene, lights and the isometric camera. WebGL2 only: see docs/DESIGN.md. */
@@ -11,7 +12,8 @@ export class Renderer {
 
   constructor(container: HTMLElement) {
     // preserveDrawingBuffer lets the debug API read pixels back for the smoke test
-    this.gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    // automated runs use software WebGL, where MSAA is the most expensive part of a frame; players keep it
+    this.gl = new THREE.WebGLRenderer({ antialias: !navigator.webdriver, preserveDrawingBuffer: true });
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.gl.setSize(container.clientWidth, container.clientHeight);
     this.gl.shadowMap.enabled = true;
@@ -24,6 +26,11 @@ export class Renderer {
     this.iso = new IsoCamera(aspect);
     this.iso2 = new IsoCamera(aspect * 2);
     this.scene.background = new THREE.Color(0x0b0d18);
+    // image-based lighting so metal (canisters, curbs, chrome) has something to reflect
+    const pmrem = new THREE.PMREMGenerator(this.gl);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.45;
+    pmrem.dispose();
 
     this.scene.add(new THREE.HemisphereLight(0x9fb6ff, 0x2a1d14, 0.8));
     this.sun = new THREE.DirectionalLight(0xfff1dd, 2.2);

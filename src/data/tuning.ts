@@ -8,7 +8,7 @@
  * plateau level being 0.25 TILE.
  */
 /** Ground height of the level-0 plateau top, world units above the ground plane; cars spawn here. */
-export const PLATEAU_BASE = 6;
+export const PLATEAU_BASE = 14;
 /** Height of one plateau level, a level being 0.25 TILE, in world units. */
 export const PLATEAU_STEP = 6;
 

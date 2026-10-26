@@ -99,6 +99,24 @@ describe('audio system options & muting', () => {
     expect(audio.options.announcer).toBe(true);
   });
 
+  it('silent mode mutes every channel but keeps the player options', () => {
+    const audio = new AudioSystem();
+    const sfxMute = vi.spyOn(audio.sfx, 'setMuted');
+    const announcerMute = vi.spyOn(audio.announcer, 'setMuted');
+    audio.setSilent(true);
+    expect(sfxMute).toHaveBeenLastCalledWith(true);
+    expect(announcerMute).toHaveBeenLastCalledWith(true);
+    expect(audio.options.sfx).toBe(true);
+    expect(audio.options.announcer).toBe(true);
+
+    // turning a channel on in the options does not unmute it while silent
+    audio.setAnnouncer(true);
+    expect(announcerMute).toHaveBeenLastCalledWith(true);
+
+    audio.setSilent(false);
+    expect(announcerMute).toHaveBeenLastCalledWith(false);
+  });
+
   it('processes events and delegates to sfx and announcer', () => {
     const audio = new AudioSystem();
     const playSpy = vi.spyOn(audio.sfx, 'play');

@@ -8,9 +8,10 @@ test('probe reads the colour at sim-world points', async ({ page }) => {
     const g = window.__game!;
     g.setManual(true);
     g.step(1);
-    const p = g.snapshot().player as { x: number; y: number; z: number };
+    const p = g.snapshot().player as { x: number; y: number; z: number; heading: number };
     return g.probe([
-      { x: p.x, y: p.y, z: p.z + 0.4 },
+      // the painted hood of the monster truck: 1.3 ahead of centre, on top of the body tub
+      { x: p.x + Math.cos(p.heading) * 1.3, y: p.y + Math.sin(p.heading) * 1.3, z: p.z + 1.5 },
       { x: p.x + 40, y: p.y + 40, z: 0 },
     ]);
   });

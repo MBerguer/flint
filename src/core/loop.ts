@@ -30,6 +30,7 @@ export class FixedLoop {
           this.acc -= SIM_DT;
         }
       }
+      // in manual mode the render callback decides whether anything changed and needs a draw
       this.cb.render(this.manual ? 1 : this.acc / SIM_DT);
       requestAnimationFrame(frame);
     };
