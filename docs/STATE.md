@@ -1,6 +1,6 @@
 # State of Flint Racer
 
-Last updated: Milestone M14 complete (Antigravity run).
+Last updated: Milestone M15 complete (Antigravity run).
 
 ## What Works
 
@@ -20,7 +20,7 @@ Last updated: Milestone M14 complete (Antigravity run).
     1. **Dirt Devil**: Dune buggy with tubular roll cage, oversized rear knobby tires, front bullbar, and high stance.
     2. **Marauder**: Muscular pickup truck with engine hood scoop blower, enclosed cabin, open cargo bed, and roll bar.
     3. **Air Blade**: Sleek aerodynamic low-wedge supercar with fighter-jet cockpit canopy and twin angled rear stabilizer fins.
-    4. **Battle Trak**: Heavy armored combat vehicle with angular armor plating, commander cupola vision slit, and caterpillar tread track pods.
+    4. **Battle Trak**: Heavy armored combat vehicle with angular armor plating, commander cup vision slit, and caterpillar tread track pods.
     5. **Havac**: Futuristic hovering saucer disc with bubble dome, twin flank propulsion thruster pods, and glowing cyan underside levitation ring.
   - **Showroom Mode (`?showroom=1`):** Complete interactive showroom scene (`src/render/showroom.ts`) displaying all 5 vehicles on a rotating presentation platform with vibrant color themes.
 - **Chem VI Planet Aesthetic (M04):**
@@ -87,12 +87,16 @@ Last updated: Milestone M14 complete (Antigravity run).
   - Independent dual HUDs tracking charges, laps, and armor for each player.
   - Concurrent keyboard controls: Player 1 (Arrow keys) and Player 2 (WASD).
   - Vs. Mode option directly accessible from the title screen.
+- **Particles, Camera Trauma Shake & Polish (M15):**
+  - GPU instanced particle system (`src/render/particles.ts`): exhaust smoke puffs, nitro fire trails, explosion bursts, and impact spark showers.
+  - Camera trauma system (`src/render/camera.ts`): non-linear trauma shake on explosions, missile impacts, and rail bumps.
+  - Visual polish across menus, vehicles, HUD, and race flow.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
-  - Vitest unit tests (9 test suites, 49 tests pass including `championship.test.ts` and `hazards.test.ts`)
+  - Vitest unit tests (10 test suites, 51 tests pass including `polish.test.ts`)
   - Production build (`vite build`)
-  - Playwright E2E tests (20 tests pass including `splitscreen.spec.ts`)
+  - Playwright E2E tests (21 tests pass including `polish.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
@@ -100,4 +104,4 @@ Last updated: Milestone M14 complete (Antigravity run).
 
 ## Next Milestone
 
-- **M15: Polish pass: particles, camera shake, menus styled like the original, balance lap times and AI**.
+- **M16: Photo mode with real path tracing (three-gpu-pathtracer), key P**.

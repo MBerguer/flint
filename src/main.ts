@@ -26,6 +26,7 @@ import { buildPositionNumbers, updatePositionNumbers, type PositionNumberHandle 
 import { autopilotInput } from './sim/ai';
 import { AudioSystem } from './audio/audioSystem';
 import { createOptionsOverlay, type OptionsHandle } from './ui/options';
+import { createParticlesSystem, type ParticlesHandle } from './render/particles';
 import { createChampionship, applyRaceFinishing, type ChampionshipState } from './sim/championship';
 import { ScreenManager, type ScreenName } from './ui/screens';
 
@@ -77,6 +78,7 @@ let showroom: ShowroomHandle | undefined;
 
 const combat: CombatState = createCombatState(track);
 const combatFx: CombatFxHandle = buildCombatFx();
+const particles: ParticlesHandle = createParticlesSystem();
 const isSplit = window.location.search.includes('split=1') || window.location.search.includes('players=2');
 let hudP2: HudHandle | undefined;
 let splitDivider: HTMLElement | undefined;
@@ -126,6 +128,7 @@ if (isShowroom) {
   }
   renderer.scene.add(hazardsFx.group);
   renderer.scene.add(combatFx.group);
+  renderer.scene.add(particles.group);
   for (const mesh of carMeshes) renderer.scene.add(mesh.group);
   for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
 }
@@ -151,6 +154,7 @@ function renderFrame(dt: number): void {
   minimap.style.display = isRacing ? 'block' : 'none';
 
   combatFx.update(combat, dt);
+  particles.update(dt);
   hud.update(player, race);
   if (isSplit && hudP2) {
     hudP2.container.style.display = isRacing ? 'flex' : 'none';
@@ -196,6 +200,22 @@ const loop = new FixedLoop({
     }
     stepRace(cars, inputs, track, race, dt);
     stepCombat(combat, cars, inputs, track, dt);
+    for (const ev of combat.events) {
+      if (ev.type === 'explosion') {
+        const c = cars[ev.carIndex ?? 0]!;
+        particles.emitExplosion(c.pos, c.z);
+        renderer.iso.addTrauma(0.7);
+      } else if (ev.type === 'hit') {
+        const c = cars[ev.carIndex ?? 0]!;
+        particles.emitSparks(c.pos, c.z);
+        renderer.iso.addTrauma(0.25);
+      }
+    }
+    for (const c of cars) {
+      if (c.grounded && (c.boostTimer > 0 || Math.hypot(c.vel.x, c.vel.y) > 18)) {
+        particles.emitExhaust(c.pos, c.z, c.heading, c.boostTimer > 0);
+      }
+    }
     if (hazards.length > 0) {
       hazardEvents.length = 0;
       stepHazards(hazards, cars, hazardCooldowns, dt, hazardEvents);

@@ -16,6 +16,7 @@ export class IsoCamera {
   private readonly offset: THREE.Vector3;
   private smoothed = new THREE.Vector3();
   private hasFollowed = false;
+  private trauma = 0;
 
   constructor(
     private aspect: number,
@@ -31,6 +32,10 @@ export class IsoCamera {
     this.resize(aspect);
   }
 
+  addTrauma(amount: number): void {
+    this.trauma = Math.min(1.0, this.trauma + amount);
+  }
+
   resize(aspect: number): void {
     this.aspect = aspect;
     const h = this.viewHeight / 2;
@@ -42,7 +47,7 @@ export class IsoCamera {
   }
 
   /** Follow the player: light smoothing plus a look-ahead of `ISO_LOOKAHEAD_SECONDS` of velocity. */
-  follow(pos: THREE.Vector3, vel: THREE.Vector3 = new THREE.Vector3(), snap = false): void {
+  follow(pos: THREE.Vector3, vel: THREE.Vector3 = new THREE.Vector3(), snap = false, dt = 1 / 60): void {
     const ahead = pos.clone().addScaledVector(vel, ISO_LOOKAHEAD_SECONDS);
     if (!this.hasFollowed || snap || this.smoothed.distanceTo(ahead) > 10) {
       this.smoothed.copy(ahead);
@@ -50,7 +55,17 @@ export class IsoCamera {
     } else {
       this.smoothed.lerp(ahead, ISO_SMOOTH);
     }
-    this.camera.position.copy(this.smoothed).add(this.offset);
+
+    // Camera trauma shake
+    this.trauma = Math.max(0, this.trauma - dt * 1.8);
+    const shake = this.trauma * this.trauma;
+    const shakeOffset = new THREE.Vector3(
+      (Math.random() - 0.5) * shake * 2.2,
+      (Math.random() - 0.5) * shake * 1.4,
+      (Math.random() - 0.5) * shake * 2.2,
+    );
+
+    this.camera.position.copy(this.smoothed).add(this.offset).add(shakeOffset);
     this.camera.lookAt(this.smoothed);
   }
 }
