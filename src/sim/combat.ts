@@ -1,0 +1,254 @@
+import { WEAPON, RACE, COLLIDE } from '../data/tuning';
+import type { Vec2, InputState } from './types';
+import type { CarState } from './car';
+import { carSpeed } from './car';
+import type { TrackGeometry } from './track';
+import { projectOnTrack } from './track';
+
+export interface Projectile {
+  id: number;
+  ownerIndex: number;
+  pos: Vec2;
+  vel: Vec2;
+  z: number;
+  damage: number;
+  life: number;
+}
+
+export interface Mine {
+  id: number;
+  ownerIndex: number;
+  pos: Vec2;
+  z: number;
+  damage: number;
+  life: number;
+}
+
+export interface Pickup {
+  id: number;
+  kind: 'money' | 'armor';
+  pos: Vec2;
+  z: number;
+  active: boolean;
+  respawnTime: number;
+}
+
+export interface ExplosionEvent {
+  pos: Vec2;
+  z: number;
+  time: number;
+}
+
+export interface CombatState {
+  projectiles: Projectile[];
+  mines: Mine[];
+  pickups: Pickup[];
+  explosions: ExplosionEvent[];
+  nextId: number;
+}
+
+export function createCombatState(track: TrackGeometry): CombatState {
+  const pickups: Pickup[] = [];
+  let nextId = 1;
+
+  // Place a few money and armor pickups along the track length
+  const sampleCount = track.samples.length;
+  if (sampleCount > 20) {
+    const intervals = [0.2, 0.4, 0.6, 0.8];
+    for (let i = 0; i < intervals.length; i++) {
+      const idx = Math.floor(sampleCount * intervals[i]!);
+      const smp = track.samples[idx]!;
+      pickups.push({
+        id: nextId++,
+        kind: i % 2 === 0 ? 'money' : 'armor',
+        pos: { x: smp.pos.x, y: smp.pos.y },
+        z: smp.z + 6 + 0.5,
+        active: true,
+        respawnTime: 0,
+      });
+    }
+  }
+
+  return {
+    projectiles: [],
+    mines: [],
+    pickups,
+    explosions: [],
+    nextId,
+  };
+}
+
+const PROJECTILE_HIT_RADIUS = 1.8;
+const MINE_TRIGGER_RADIUS = 1.6;
+const PICKUP_TRIGGER_RADIUS = 2.0;
+
+export function stepCombat(
+  combat: CombatState,
+  cars: CarState[],
+  inputs: InputState[],
+  track: TrackGeometry,
+  dt: number,
+): void {
+  // 1. Process car inputs (fire, drop, boost)
+  for (let i = 0; i < cars.length; i++) {
+    const car = cars[i]!;
+    const input = inputs[i] ?? { fire: false, drop: false, boost: false };
+    if (!car.grounded) continue;
+
+    if (car.fireCooldown > 0) car.fireCooldown -= dt;
+    if (car.dropCooldown > 0) car.dropCooldown -= dt;
+
+    // Forward weapon (Plasma Rifle)
+    if (input.fire && car.fireCooldown <= 0 && (car.charges > 0 || car.forwardCharges > 0)) {
+      car.fireCooldown = 0.5;
+      if (car.forwardCharges > 0) car.forwardCharges--;
+      else if (car.charges > 0) car.charges--;
+
+      const fwd = { x: Math.cos(car.heading), y: Math.sin(car.heading) };
+      combat.projectiles.push({
+        id: combat.nextId++,
+        ownerIndex: i,
+        pos: { x: car.pos.x + fwd.x * 2.5, y: car.pos.y + fwd.y * 2.5 },
+        vel: { x: fwd.x * WEAPON.PLASMA_SPEED, y: fwd.y * WEAPON.PLASMA_SPEED },
+        z: car.z + 0.4,
+        damage: WEAPON.PLASMA_DMG,
+        life: 1.2,
+      });
+    }
+
+    // Drop weapon (Bear Claw Mine)
+    if (input.drop && car.dropCooldown <= 0 && car.dropCharges > 0) {
+      car.dropCooldown = 1.0;
+      car.dropCharges--;
+      const fwd = { x: Math.cos(car.heading), y: Math.sin(car.heading) };
+      combat.mines.push({
+        id: combat.nextId++,
+        ownerIndex: i,
+        pos: { x: car.pos.x - fwd.x * 2.5, y: car.pos.y - fwd.y * 2.5 },
+        z: car.z,
+        damage: WEAPON.BEAR_CLAW_DMG,
+        life: 15,
+      });
+    }
+
+    // Boost (Nitro)
+    if (input.boost && (car as any).boostCharges > 0 && ((car as any).boostTimer ?? 0) <= 0) {
+      (car as any).boostCharges--;
+      (car as any).boostTimer = 1.2;
+    }
+
+    // Apply active boost
+    if (((car as any).boostTimer ?? 0) > 0) {
+      (car as any).boostTimer -= dt;
+      const fwd = { x: Math.cos(car.heading), y: Math.sin(car.heading) };
+      car.vel.x += fwd.x * 40 * dt;
+      car.vel.y += fwd.y * 40 * dt;
+    }
+  }
+
+  // 2. Advance projectiles and check collisions
+  for (let pIdx = combat.projectiles.length - 1; pIdx >= 0; pIdx--) {
+    const p = combat.projectiles[pIdx]!;
+    p.pos.x += p.vel.x * dt;
+    p.pos.y += p.vel.y * dt;
+    p.life -= dt;
+
+    let hit = false;
+    for (let cIdx = 0; cIdx < cars.length; cIdx++) {
+      if (cIdx === p.ownerIndex) continue; // Owner cannot be hit by their own projectile
+      const target = cars[cIdx]!;
+      const d = Math.hypot(p.pos.x - target.pos.x, p.pos.y - target.pos.y);
+      if (d < PROJECTILE_HIT_RADIUS) {
+        target.armor -= p.damage;
+        hit = true;
+        if (target.armor <= 0) {
+          combat.explosions.push({ pos: { x: target.pos.x, y: target.pos.y }, z: target.z, time: 1.0 });
+          cars[p.ownerIndex]!.charges = Math.min(7, cars[p.ownerIndex]!.charges + 1);
+          (cars[p.ownerIndex] as any).kills = ((cars[p.ownerIndex] as any).kills ?? 0) + 1;
+        }
+        break;
+      }
+    }
+
+    if (hit || p.life <= 0) {
+      combat.projectiles.splice(pIdx, 1);
+    }
+  }
+
+  // 3. Check mines
+  for (let mIdx = combat.mines.length - 1; mIdx >= 0; mIdx--) {
+    const m = combat.mines[mIdx]!;
+    m.life -= dt;
+
+    let detonated = false;
+    for (let cIdx = 0; cIdx < cars.length; cIdx++) {
+      const target = cars[cIdx]!;
+      const d = Math.hypot(m.pos.x - target.pos.x, m.pos.y - target.pos.y);
+      if (d < MINE_TRIGGER_RADIUS) {
+        target.armor -= m.damage;
+        detonated = true;
+        combat.explosions.push({ pos: { x: m.pos.x, y: m.pos.y }, z: m.z, time: 1.0 });
+        if (target.armor <= 0 && cIdx !== m.ownerIndex) {
+          (cars[m.ownerIndex] as any).kills = ((cars[m.ownerIndex] as any).kills ?? 0) + 1;
+        }
+        break;
+      }
+    }
+
+    if (detonated || m.life <= 0) {
+      combat.mines.splice(mIdx, 1);
+    }
+  }
+
+  // 4. Check pickups
+  for (const pickup of combat.pickups) {
+    if (!pickup.active) {
+      pickup.respawnTime -= dt;
+      if (pickup.respawnTime <= 0) pickup.active = true;
+      continue;
+    }
+    for (let i = 0; i < cars.length; i++) {
+      const car = cars[i]!;
+      const d = Math.hypot(pickup.pos.x - car.pos.x, pickup.pos.y - car.pos.y);
+      if (d < PICKUP_TRIGGER_RADIUS) {
+        pickup.active = false;
+        pickup.respawnTime = 10;
+        if (pickup.kind === 'money') {
+          (car as any).money = ((car as any).money ?? 0) + RACE.MONEY_BONUS;
+        } else {
+          car.armor = Math.min(300, car.armor + 100);
+        }
+        break;
+      }
+    }
+  }
+
+  // 5. Handle car destruction & respawn
+  for (let i = 0; i < cars.length; i++) {
+    const car = cars[i]!;
+    if (car.armor <= 0) {
+      (car as any).respawnTimer = ((car as any).respawnTimer ?? WEAPON.RESPAWN_DELAY) - dt;
+      if ((car as any).respawnTimer <= 0) {
+        // Respawn on centerline
+        const proj = projectOnTrack(track, car.pos);
+        const smp = track.samples[proj.index]!;
+        car.pos.x = smp.pos.x;
+        car.pos.y = smp.pos.y;
+        car.z = smp.z + 6;
+        car.heading = smp.heading;
+        car.vel.x = 0;
+        car.vel.y = 0;
+        car.armor = 300;
+        (car as any).respawnTimer = 0;
+      }
+    }
+  }
+
+  // 6. Update explosion life
+  for (let eIdx = combat.explosions.length - 1; eIdx >= 0; eIdx--) {
+    combat.explosions[eIdx]!.time -= dt;
+    if (combat.explosions[eIdx]!.time <= 0) {
+      combat.explosions.splice(eIdx, 1);
+    }
+  }
+}

@@ -35,7 +35,7 @@ replace what does not. You may rewrite anything outside the protected files.
   Done when: race screenshots look like a polished 2025 take on the original's first planet, at 60 fps on the
   smoke test machine.
 
-- [ ] M05 A real race
+- [x] M05 A real race
   - 3 AI cars that race well and fight: forward weapon, drop weapon, boost (RESEARCH 4.1/4.2, DESIGN 7),
     armor, explosions, respawn, money and armor pickups, 4 laps, results.
   - HUD in the SNES layout (DESIGN 8): minimap with the grid and car dots, charges, LAPS and armor spheres,

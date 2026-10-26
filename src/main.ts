@@ -21,6 +21,9 @@ import { createRace, createStartGrid, stepRace, type RacePhase, type RaceState }
 import { pixelStats, probePixels, type DebugApi } from './debug';
 import { createMinimap, drawMinimap } from './ui/minimap';
 import { createResultsOverlay } from './ui/results';
+import { createCombatState, stepCombat, type CombatState } from './sim/combat';
+import { buildCombatFx, type CombatFxHandle } from './render/combatFx';
+import { createHud, type HudHandle } from './ui/hud';
 import { buildPositionNumbers, updatePositionNumbers, type PositionNumberHandle } from './render/positionNumbers';
 import { autopilotInput } from './sim/ai';
 
@@ -55,6 +58,10 @@ const isShowroom = window.location.search.includes('showroom=1');
 let showroom: ShowroomHandle | undefined;
 let chemProps: Chem6PropsHandle | undefined;
 
+const combat: CombatState = createCombatState(track);
+const combatFx: CombatFxHandle = buildCombatFx();
+const hud: HudHandle = createHud(document.getElementById('ui')!);
+
 if (isShowroom) {
   showroom = buildShowroom();
   renderer.scene.add(showroom.group);
@@ -78,6 +85,7 @@ if (isShowroom) {
   renderer.scene.add(buildPlateau(track, PLATEAU));
   chemProps = buildChem6Props(track);
   renderer.scene.add(chemProps.group);
+  renderer.scene.add(combatFx.group);
   for (const mesh of carMeshes) renderer.scene.add(mesh.group);
   for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
 }
@@ -97,6 +105,8 @@ function renderFrame(dt: number): void {
   if (chemProps) {
     chemProps.update(performance.now() / 1000, dt);
   }
+  combatFx.update(combat, dt);
+  hud.update(player, race);
   for (let i = 0; i < cars.length; i++) {
     updateCar(carMeshes[i]!, cars[i]!, dt);
   }
@@ -116,14 +126,18 @@ const loop = new FixedLoop({
   step(dt: number) {
     tick++;
     const phase = race.phase;
-    const readInput = (i: number): InputState => {
-      if (autopilotEnabled) return autopilotInput(cars[i]!, track);
-      const value = input.read(i);
-      return value ?? NO_INPUT;
-    };
-    const inputs: InputState[] = phase === 'countdown' ? [NO_INPUT, NO_INPUT] : [readInput(0), readInput(1)];
-    while (inputs.length < cars.length) inputs.push(NO_INPUT);
+    const inputs: InputState[] = [];
+    for (let i = 0; i < cars.length; i++) {
+      if (phase === 'countdown') {
+        inputs.push(NO_INPUT);
+      } else if (i === 0 && !autopilotEnabled) {
+        inputs.push(input.read(0) ?? NO_INPUT);
+      } else {
+        inputs.push(autopilotInput(cars[i]!, track, cars));
+      }
+    }
     stepRace(cars, inputs, track, race, dt);
+    stepCombat(combat, cars, inputs, track, dt);
   },
   render() {
     const now = performance.now();
@@ -164,6 +178,13 @@ const api: DebugApi = {
       player: { x: player.pos.x, y: player.pos.y, z: player.z, heading: player.heading, speed: carSpeed(player), lap: player.lap.lap },
       cars: cars.map((c) => ({ x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, speed: carSpeed(c), lap: c.lap.lap })),
       race: { phase: race.phase, lap: race.lap, position: race.position, laps: race.laps, results: race.results },
+      combat: {
+        kills: cars.map((c) => c.kills),
+        armor: cars.map((c) => c.armor),
+        charges: cars.map((c) => c.charges),
+        projectiles: combat.projectiles.length,
+        mines: combat.mines.length,
+      },
     };
   },
   probe(points) {

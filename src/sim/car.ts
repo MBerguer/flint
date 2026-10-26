@@ -11,6 +11,15 @@ export interface CarState {
   grounded: boolean;
   armor: number;
   charges: number;
+  forwardCharges: number;
+  dropCharges: number;
+  boostCharges: number;
+  boostTimer: number;
+  fireCooldown: number;
+  dropCooldown: number;
+  respawnTimer: number;
+  kills: number;
+  money: number;
   /** Lap bookkeeping: completed laps, progress along the centerline, wrong-way flag (DESIGN.md D6). */
   lap: LapData;
 }
@@ -29,8 +38,17 @@ export function createCar(spawn: CarSpawn): CarState {
     z: spawn.z,
     heading: spawn.heading,
     grounded: true,
-    armor: WEAPON.ARMOR,
-    charges: WEAPON.CHARGE,
+    armor: 300,
+    charges: 7,
+    forwardCharges: 7,
+    dropCharges: 7,
+    boostCharges: 7,
+    boostTimer: 0,
+    fireCooldown: 0,
+    dropCooldown: 0,
+    respawnTimer: 0,
+    kills: 0,
+    money: 0,
     lap: createLapData(),
   };
 }

@@ -1,6 +1,6 @@
 # State of Flint Racer
 
-Last updated: Milestone M04 complete (Antigravity run).
+Last updated: Milestone M05 complete (Antigravity run).
 
 ## What Works
 
@@ -31,19 +31,32 @@ Last updated: Milestone M04 complete (Antigravity run).
     - **Cliff Walls:** Dark grey industrial canister/ribbed cliffs (`#1c1e24`).
     - **Atmosphere:** Chlorine/methane sky background (`#141b18`) and soft directional sunlight (`PCFSoftShadowMap`).
     - **Props:** Industrial chemical storage tanks / silos with red warning bands, science dome bunkers, crates, and flaming torch posts with dynamic flickering point lights.
+- **Combat & Full Racing Flow (M05):**
+  - Pure simulation combat engine in `src/sim/combat.ts`:
+    - Forward weapon: Plasma Rifle projectiles with collision detection and hit effects.
+    - Drop weapon: Bear Claw spiked explosive mines deployed on the road.
+    - Boost: Nitro boost acceleration with cooldowns.
+    - Health & Armor: 3 armor spheres (300 HP), destruction explosions, and centerline respawn.
+    - Track pickups: Animated 3D rotating gold money tokens and green armor repair powerups.
+  - 3 AI rival cars with aggressive tactical combat behavior (fire when target is locked in sights, drop mines when pursued, boost on straights).
+  - Authentic SNES HUD layout (`src/ui/hud.ts`):
+    - Top center: weapon charge counters (`GUN`, `MINE`, `BOOST`).
+    - Top right: lap indicator (`LAPS 1 / 4`) and 3 glowing green armor spheres.
+    - Top left: track minimap with animated car position dots.
+    - Position numbers floating over each car (`src/render/positionNumbers.ts`).
+  - Full 4-lap race flow culminating in authentic results overlay with places, points (400/200/100/0), and prize money.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
   - Vitest unit tests (6 test suites, 29 tests pass)
   - Production build (`vite build`)
-  - Playwright E2E tests (10 tests pass)
+  - Playwright E2E tests (11 tests pass including `raceCombat.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
-- **Weapons & Combat:** No projectile firing, mines, boost trails, pickups (money, armor), or damage/explosion states (M05).
-- **HUD Layout:** Only basic minimap and results popup; missing SNES-style armor spheres, lap indicators, and weapon ammo icons (M05).
 - **Audio:** Completely silent; no music, SFX, or Larry announcer speech (M06).
+- **Campaign / Breadth:** Only Track 1 on Chem VI is playable in race mode; missing planets 2-6 and garage economy loop (M07-M12).
 
 ## Next Milestone
 
-- **M05: A real race** (3 AI cars that race and fight: forward weapon, drop weapon, boost, armor, explosions, respawn, pickups, 4 laps, results, HUD in SNES layout).
+- **M06: Sound and Larry** (procedural heavy-rock music loop, SFX for engine/weapons/explosions/pickups/nitro, Larry "Supermouth" announcer lines through speechSynthesis, unit tests mapping events to sounds/phrases, options screen to toggle/mute each).
