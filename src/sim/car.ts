@@ -1,4 +1,4 @@
-import { COLLIDE, DRIVE, WEAPON } from '../data/tuning';
+import { COLLIDE, DRIVE, JUMP, PLATEAU_BASE, WEAPON } from '../data/tuning';
 import { projectOnTrack, type TrackGeometry } from './track';
 import { createLapData, type LapData, type InputState, type Vec2 } from './types';
 
@@ -48,9 +48,10 @@ function wrapHeading(heading: number): number {
 
 export function stepCar(car: CarState, input: InputState, track: TrackGeometry, dt: number): void {
   const speed = carSpeed(car);
+  const airFactor = car.grounded ? 1.0 : 0.2;
   const highTurnRate = speed > DRIVE.VMAX * 0.7 ? DRIVE.TURN_RATE_HIGH_SPEED : DRIVE.TURN_RATE;
   const hard = input.hardTurn ? DRIVE.HARD_TURN_MULT : 1;
-  const rate = highTurnRate * input.steer * hard;
+  const rate = highTurnRate * input.steer * hard * airFactor;
 
   const heading = car.heading;
   const forward = { x: Math.cos(heading), y: Math.sin(heading) };
@@ -66,10 +67,12 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   car.heading = wrapHeading(heading + delta);
 
   let thrust = 0;
-  if (input.throttle > 0) thrust = DRIVE.ACCEL * input.throttle * (input.hardTurn ? 1 - DRIVE.HARD_TURN_COST : 1);
+  if (car.grounded && input.throttle > 0) {
+    thrust = DRIVE.ACCEL * input.throttle * (input.hardTurn ? 1 - DRIVE.HARD_TURN_COST : 1);
+  }
   let accel = -DRIVE.DRAG * speed;
-  if (input.throttle > 0) accel += thrust;
-  else if (input.throttle < 0) accel = -DRIVE.BRAKE;
+  if (car.grounded && input.throttle > 0) accel += thrust;
+  else if (car.grounded && input.throttle < 0) accel = -DRIVE.BRAKE;
 
   car.vel.x += forward.x * accel * dt;
   car.vel.y += forward.y * accel * dt;
@@ -85,17 +88,40 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
 
   const forwardComp = car.vel.x * forward.x + car.vel.y * forward.y;
   const lateralComp = car.vel.x * right.x + car.vel.y * right.y;
-  const lateral = lateralComp * Math.exp(-DRIVE.GRIP * DRIVE.GRIP_ASPHALT * dt);
+  // Cornering drift: when steering at speed, lateral grip allows controlled slide
+  const driftFactor = Math.abs(input.steer) > 0.15 ? (input.hardTurn ? 0.45 : 0.65) : 1.0;
+  const gripRate = car.grounded ? DRIVE.GRIP * DRIVE.GRIP_ASPHALT * driftFactor : 0.5;
+  const lateral = lateralComp * Math.exp(-gripRate * dt);
   car.vel.x = forwardComp * forward.x + lateral * right.x;
   car.vel.y = forwardComp * forward.y + lateral * right.y;
 
-  car.grounded = true;
-  car.vz = 0;
+  // Track height, slope and jump physics per DESIGN.md 5.3
+  const proj = projectOnTrack(track, car.pos);
+  const rail = track.samples[proj.index]!;
+  const roadZ = PLATEAU_BASE + proj.z;
+
+  if (car.grounded) {
+    if (proj.gap) {
+      car.grounded = false;
+      car.vz = 0;
+    } else {
+      car.z = roadZ;
+      car.vz = 0;
+    }
+  } else {
+    car.vz -= JUMP.GRAVITY * dt;
+    car.z += car.vz * dt;
+    if (!proj.gap && car.z <= roadZ) {
+      car.z = roadZ;
+      car.grounded = true;
+      car.vz = 0;
+      car.vel.x *= 0.92;
+      car.vel.y *= 0.92;
+    }
+  }
 
   // D5.4: road edge rails — collide when the projectOnTrack lateral offset leaves the road. Reflect the velocity
   // component into the rail with the restitution, lose the speed fraction, and keep the car from crossing.
-  const proj = projectOnTrack(track, car.pos);
-  const rail = track.samples[proj.index]!;
   const railLimit = rail.width / 2;
   if (!proj.gap && Math.abs(proj.lateral) > railLimit) {
     const reflected = -lateralComp * COLLIDE.RAIL_RESTITUTION;

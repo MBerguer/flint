@@ -8,7 +8,7 @@ const ROAD_LIFT = 0.05;
 
 /** D4.4: the road of a sample sits on the plateau top of its tile, lifted above the box to avoid z-fighting. */
 function roadZ(s: TrackSample): number {
-  return PLATEAU_BASE + Math.round(s.z / PLATEAU_STEP) * PLATEAU_STEP + ROAD_LIFT;
+  return PLATEAU_BASE + s.z + ROAD_LIFT;
 }
 
 export interface TrackStyle {

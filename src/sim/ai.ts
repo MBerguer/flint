@@ -20,10 +20,11 @@ function pointAhead(track: TrackGeometry, s: number, ahead: number): Vec2 {
  */
 export function autopilotInput(car: CarState, track: TrackGeometry): InputState {
   const proj = projectOnTrack(track, car.pos);
-  const ahead = pointAhead(track, proj.s, 2 * TILE);
+  const ahead = pointAhead(track, proj.s, 1.5 * TILE);
   const desired = Math.atan2(ahead.y - car.pos.y, ahead.x - car.pos.x);
   const error = ((desired - car.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-  const steer = Math.max(-1, Math.min(1, error));
-  const throttle = Math.max(0, 1 - Math.abs(error) * 2);
-  return { throttle, steer, fire: false, drop: false, boost: false, hardTurn: false };
+  const steer = Math.max(-1, Math.min(1, error * 1.6));
+  const throttle = Math.max(0.4, 1 - Math.abs(error) * 0.8);
+  const hardTurn = Math.abs(error) > 0.6;
+  return { throttle, steer, fire: false, drop: false, boost: false, hardTurn };
 }

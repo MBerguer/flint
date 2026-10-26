@@ -50,6 +50,22 @@ let tick = 0;
 let lastFrame = performance.now();
 /** The phase the results overlay visibility was last driven from, so it only reacts to real phase changes. */
 let lastPhase: RacePhase | undefined;
+function renderFrame(dt: number): void {
+  for (let i = 0; i < cars.length; i++) {
+    updateCar(carMeshes[i]!, cars[i]!, dt);
+  }
+  updatePositionNumbers(positionNumbers, cars);
+  renderer.iso.follow(toThree(player.pos.x, player.pos.y, player.z), toThree(player.vel.x, player.vel.y, player.vz));
+  renderer.render();
+  drawMinimap(minimap, track, cars);
+  if (race.phase !== lastPhase) {
+    lastPhase = race.phase;
+    results.setVisible(race.phase === 'finished');
+    if (race.phase === 'finished') results.draw(race.results);
+  }
+  api.ready = true;
+}
+
 const loop = new FixedLoop({
   step(dt: number) {
     tick++;
@@ -67,19 +83,7 @@ const loop = new FixedLoop({
     const now = performance.now();
     const dt = Math.min((now - lastFrame) / 1000, 0.25);
     lastFrame = now;
-    for (let i = 0; i < cars.length; i++) {
-      updateCar(carMeshes[i]!, cars[i]!, dt);
-    }
-    updatePositionNumbers(positionNumbers, cars);
-    renderer.iso.follow(toThree(player.pos.x, player.pos.y, player.z), toThree(player.vel.x, player.vel.y, player.vz));
-    renderer.render();
-    drawMinimap(minimap, track, cars);
-    if (race.phase !== lastPhase) {
-      lastPhase = race.phase;
-      results.setVisible(race.phase === 'finished');
-      if (race.phase === 'finished') results.draw(race.results);
-    }
-    api.ready = true;
+    renderFrame(dt);
   },
 });
 
@@ -94,7 +98,7 @@ const api: DebugApi = {
   },
   step(n) {
     loop.stepN(n);
-    renderer.render();
+    renderFrame(n * (1 / 60));
   },
   setInput(player: number, value) {
     input.setOverride(player, value);
@@ -110,8 +114,8 @@ const api: DebugApi = {
     return {
       tick,
       track: { id: track.def.id, length: track.length, samples: track.samples },
-      player: { x: player.pos.x, y: player.pos.y, z: player.z, heading: player.heading, speed: carSpeed(player) },
-      cars: cars.map((c) => ({ x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, speed: carSpeed(c) })),
+      player: { x: player.pos.x, y: player.pos.y, z: player.z, heading: player.heading, speed: carSpeed(player), lap: player.lap.lap },
+      cars: cars.map((c) => ({ x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, speed: carSpeed(c), lap: c.lap.lap })),
       race: { phase: race.phase, lap: race.lap, position: race.position, laps: race.laps, results: race.results },
     };
   },

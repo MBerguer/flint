@@ -14,7 +14,7 @@ replace what does not. You may rewrite anything outside the protected files.
   Done when: STATE.md exists, all 4 cars are visible on chem6-1, the road and plateau render cleanly in the
   screenshot, and verify passes.
 
-- [ ] M02 Driving feel and camera
+- [x] M02 Driving feel and camera
   - Make the player car feel like the original: snappy acceleration, slides through corners, bounces off rails,
     hard turn, jump over the gap. Camera at the SNES isometric angle, smooth follow, about 2.5 tiles visible.
   - Add an e2e test that drives a full lap with the autopilot and checks lap time is between 15 and 40 s.

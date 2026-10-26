@@ -19,7 +19,7 @@ export class IsoCamera {
 
   constructor(
     private aspect: number,
-    public viewHeight = 70,
+    public viewHeight = 60,
   ) {
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 2000);
     const dist = 400;
@@ -42,9 +42,9 @@ export class IsoCamera {
   }
 
   /** Follow the player: light smoothing plus a look-ahead of `ISO_LOOKAHEAD_SECONDS` of velocity. */
-  follow(pos: THREE.Vector3, vel: THREE.Vector3 = new THREE.Vector3()): void {
+  follow(pos: THREE.Vector3, vel: THREE.Vector3 = new THREE.Vector3(), snap = false): void {
     const ahead = pos.clone().addScaledVector(vel, ISO_LOOKAHEAD_SECONDS);
-    if (!this.hasFollowed) {
+    if (!this.hasFollowed || snap || this.smoothed.distanceTo(ahead) > 10) {
       this.smoothed.copy(ahead);
       this.hasFollowed = true;
     } else {
