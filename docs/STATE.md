@@ -1,6 +1,6 @@
 # State of Flint Racer
 
-Last updated: Milestone M11 complete (Antigravity run).
+Last updated: Milestone M12 complete (Antigravity run).
 
 ## What Works
 
@@ -69,18 +69,23 @@ Last updated: Milestone M11 complete (Antigravity run).
   - **Nho Theme (`src/render/planets/nho.ts`):** Deep arctic night (`#07111e`), pure snow blanket (`#e2e8f0`), vibrant glacial blue ice road (`#1d4ed8`) with hexagonal crystal lattice texture, frosty cyan rails (`#93c5fd`), dark slate permafrost cliffs (`#0f172a`), snow-capped pine trees, and crystalline ice spire clusters.
   - **Snow Bank Hazards (`src/sim/hazards.ts` & `src/render/hazardsFx.ts`):** Puffy white snow drift mounds on the road surface causing heavy deceleration on all vehicles including Havac.
   - **Local Rival:** Butcher Icebone commanding the Havac hovercraft.
+- **Inferno Volcanic Planet & Lava / Reverse Arrows (M12):**
+  - **Inferno Theme (`src/render/planets/inferno.ts`):** Smoky volcanic twilight (`#220505`), red molten lava plain (`#7f1d1d`), dark charcoal basalt stone road (`#18181b`) with red magma veins, molten red rails (`#ef4444`) with orange studs (`#f97316`), black obsidian cliffs (`#09090b`), obsidian spires with glowing magma rings, and flame torch totems with dynamic flickering fire lights.
+  - **Lava Hazards (`src/sim/hazards.ts` & `src/render/hazardsFx.ts`):** Bubbling molten lava pools causing direct armor damage (-40 HP) and speed reduction.
+  - **Reverse Turbo Arrows:** Inverted amber chevron arrows that launch cars backwards into oncoming traffic.
+  - **Local Rival:** J.B. Slash commanding the Havac hovercraft; all rival cars drive Havacs.
+- **All 6 Original Planets Complete:** Chem VI, Drakonis, Bogmire, New Mojave, Nho, and Inferno all built with distinct planetary themes, road textures, environmental props, authentic color palettes, and surface hazards.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
-  - Vitest unit tests (9 test suites, 44 tests pass including `hazards.test.ts`)
+  - Vitest unit tests (9 test suites, 46 tests pass including `hazards.test.ts`)
   - Production build (`vite build`)
-  - Playwright E2E tests (17 tests pass including `nho.spec.ts`)
+  - Playwright E2E tests (18 tests pass including `inferno.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
-- **Planet 6:** Inferno (volcanic planet) not yet implemented (M12).
-- **Planet Hazards:** Lava hazards and reverse arrows for Inferno (M12).
+- None of the core 6 planets are missing.
 
 ## Next Milestone
 
-- **M12: Inferno** (tracks, look, lava hazards, reverse turbo arrows).
+- **M13: Season, divisions, difficulty limits, planet travel, passwords**.

@@ -4,6 +4,8 @@ import {
   createWaterPuddle,
   createOilPuddle,
   createSnowBank,
+  createLavaPool,
+  createReverseTurboArrow,
   createTurboArrow,
   stepHazards,
   type SurfaceHazard,
@@ -104,5 +106,38 @@ describe('surface hazards: slime puddles and turbo arrows', () => {
     // Speed drops substantially
     expect(havac.vel.x).toBeLessThan(30);
     expect(havac.vel.x).toBeCloseTo(30 * 0.82, 1);
+  });
+
+  it('damages vehicle armor when driving through lava', () => {
+    const car = createCar({ pos: { x: 60, y: 60 }, z: 6, heading: 0 });
+    car.vel = { x: 30, y: 0 };
+    const initialArmor = car.armor;
+
+    const lava = createLavaPool(6, { x: 60, y: 60 }, 6);
+    const hazards: SurfaceHazard[] = [lava];
+    const cooldowns = new Map<string, number>();
+    const events: SimEvent[] = [];
+
+    stepHazards(hazards, [car], cooldowns, 1 / 60, events);
+
+    expect(car.armor).toBe(initialArmor - 40);
+    expect(events.some((e) => e.type === 'hit')).toBe(true);
+  });
+
+  it('launches car backwards when hitting a reverse turbo arrow', () => {
+    const car = createCar({ pos: { x: 70, y: 70 }, z: 6, heading: 0 });
+    car.vel = { x: 10, y: 0 };
+
+    // Reverse turbo facing East (0 rad) should launch West (heading PI)
+    const revTurbo = createReverseTurboArrow(7, { x: 70, y: 70 }, 6, 0);
+    const hazards: SurfaceHazard[] = [revTurbo];
+    const cooldowns = new Map<string, number>();
+    const events: SimEvent[] = [];
+
+    stepHazards(hazards, [car], cooldowns, 1 / 60, events);
+
+    // Car velocity in X should be launched backwards (-25)
+    expect(car.vel.x).toBeLessThan(0);
+    expect(events.some((e) => e.type === 'nitro_boost')).toBe(true);
   });
 });

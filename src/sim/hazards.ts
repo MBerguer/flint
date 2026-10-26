@@ -4,7 +4,7 @@ import type { SimEvent } from './events';
 
 export interface SurfaceHazard {
   id: number;
-  kind: 'slime' | 'turbo' | 'water' | 'oil' | 'snow';
+  kind: 'slime' | 'turbo' | 'water' | 'oil' | 'snow' | 'lava' | 'reverse_turbo';
   pos: Vec2;
   z: number;
   heading?: number;
@@ -31,6 +31,14 @@ export function createOilPuddle(id: number, pos: Vec2, z: number): SurfaceHazard
 
 export function createSnowBank(id: number, pos: Vec2, z: number): SurfaceHazard {
   return { id, kind: 'snow', pos, z, radius: 2.4 };
+}
+
+export function createLavaPool(id: number, pos: Vec2, z: number): SurfaceHazard {
+  return { id, kind: 'lava', pos, z, radius: 2.3 };
+}
+
+export function createReverseTurboArrow(id: number, pos: Vec2, z: number, heading: number): SurfaceHazard {
+  return { id, kind: 'reverse_turbo', pos, z, heading, radius: 2.4 };
 }
 
 export function createTurboArrow(id: number, pos: Vec2, z: number, heading: number): SurfaceHazard {
@@ -85,6 +93,26 @@ export function stepHazards(
             car.vel.y *= 0.5;
             car.heading += 1.4;
           }
+        }
+      } else if (h.kind === 'lava') {
+        // Molten lava damages armor and decelerates the vehicle
+        car.vel.x *= Math.pow(0.85, dt * 60);
+        car.vel.y *= Math.pow(0.85, dt * 60);
+        const cdKey = `${cIdx}-${h.id}`;
+        if (!cooldowns.has(cdKey)) {
+          cooldowns.set(cdKey, 0.5);
+          car.armor = Math.max(0, car.armor - 40);
+          events.push({ type: 'hit', carIndex: cIdx });
+        }
+      } else if (h.kind === 'reverse_turbo') {
+        const cdKey = `${cIdx}-${h.id}`;
+        if (!cooldowns.has(cdKey)) {
+          cooldowns.set(cdKey, 1.5);
+          const boostHeading = (h.heading ?? car.heading) + Math.PI; // Launch backwards
+          const boostMag = 35;
+          car.vel.x += Math.cos(boostHeading) * boostMag;
+          car.vel.y += Math.sin(boostHeading) * boostMag;
+          events.push({ type: 'nitro_boost', carIndex: cIdx });
         }
       } else if (h.kind === 'turbo') {
         const cdKey = `${cIdx}-${h.id}`;

@@ -60,7 +60,7 @@ replace what does not. You may rewrite anything outside the protected files.
 - [x] M09 Bogmire (tracks, look, mud, water)
 - [x] M10 New Mojave (tracks, look, oil)
 - [x] M11 Nho (tracks, look, ice, snow banks)
-- [ ] M12 Inferno (tracks, look, lava, reverse arrows)
+- [x] M12 Inferno (tracks, look, lava, reverse arrows)
 - [ ] M13 Season, divisions, difficulty limits, planet travel, passwords
 - [ ] M14 Two-player split screen and Vs. Mode
 - [ ] M15 Polish pass: particles, camera shake, menus styled like the original, balance lap times and AI
