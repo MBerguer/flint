@@ -65,3 +65,59 @@ replace what does not. You may rewrite anything outside the protected files.
 - [x] M14 Two-player split screen and Vs. Mode
 - [x] M15 Polish pass: particles, camera shake, menus styled like the original, balance lap times and AI
 - [x] M16 Photo mode with real path tracing (three-gpu-pathtracer), key P
+
+## Production pass (Review 2): match the reference, then finish the game
+
+Use the V0x prefix in commits. How to compare (every V milestone):
+1. Run the e2e tests and open the matching `.run/shots/latest-*.png`.
+2. Open the reference frame in `docs/reference/` that shows the same situation (start grid, mid-race close
+   action, 2P split).
+3. Write the differences you see in `docs/COMPARE.md` under the milestone, as a numbered list, biggest first.
+4. Fix them in that order. Re-shoot, re-compare, update the list. Done when the list has no item that a player
+   would notice in the first second.
+
+- [ ] V01 Chem VI side by side, three situations
+  - Add e2e shots that frame the same situations as the three references: `latest-ref-start.png` (start grid,
+    cars lined up at the checkered line), `latest-ref-action.png` (two cars side by side mid-race, one damaged and
+    smoking, label visible), `latest-ref-2p.png` (2P split: P1 top, P2 bottom, each with its own HUD and minimap).
+  - Things already known to be missing: ground far below has no industrial props (pipes, tanks); no tall pylons
+    with the red up-arrow sign; no gun turrets on corners; red studs read orange; no grey smoke trail from damaged
+    cars; the minimap in 2P must sit at the top left of each half.
+  Done when: `docs/COMPARE.md` V01 list is empty of first-second differences and verify passes.
+
+- [ ] V02 The track kit on every planet
+  - Give `trackKit.ts` a `TrackKitStyle` per planet from RESEARCH.md 2.4 to 2.8 (road, grid or texture, curb,
+    stud, spike, wall column shape, light colour, pillar, ground) and props per planet. Replace `buildPlateau` for
+    all planets; delete `plateauMesh.ts` when nothing uses it.
+  - Each planet gets an e2e shot `latest-kit-<planet>.png` and a probe test like `e2e/trackKit.spec.ts`.
+  Done when: all six planets use the kit, each shot reads as its planet from RESEARCH.md, verify passes.
+
+- [ ] V03 All 36 tracks
+  - Encode the missing tracks from RESEARCH.md 2.4 to 2.8 (Drakonis 2-5, Bogmire 2-6, New Mojave 2-7, Nho 2-7,
+    Inferno 2-7), fixing the extraction artifacts the notes mention, and wire them into the season order.
+  Done when: `tests/tracks.test.ts` builds and closes all 36 and the championship visits each track twice per
+    season.
+
+- [ ] V04 Glow and atmosphere
+  - Bloom (UnrealBloomPass) on emissive things only: studs, column lights, weapons, explosions, lava, turbo
+    arrows. Turn it off under `navigator.webdriver` so tests stay fast. Subtle fog or haze on the ground far below.
+  Done when: race shots show glowing red studs and lights in a real browser screenshot (take one with the
+    preview, not headless), verify passes.
+
+- [ ] V05 Combat feel like the reference
+  - Grey smoke puffs from damaged cars (heavier as armor drops), explosion with fireball, debris and flash,
+    muzzle flash, mine and oil meshes that read at camera distance, "is about to blow" when one sphere is left.
+  Done when: `latest-ref-action.png` matches the second reference in feel; verify passes.
+
+- [ ] V06 Menus and screens in the original's style
+  - Title, players, difficulty, driver select (portraits), Fast Eddie's dealer, hub with five icons, Gordo's
+    shop, Bay 2, results with trophies, planet travel, password: pixel font, the original's layouts from
+    RESEARCH.md 7.4, original procedural art.
+  Done when: an e2e walk through every screen saves a shot of each and each one is recognisable next to the
+    original's layout description.
+
+- [ ] V07 Production readiness
+  - 60 fps on a real GPU at 1080p in a race (measure with the preview: log frame times for 10 s), quality setting
+    for low-end machines, settings and progress saved in localStorage, gamepad, no console errors anywhere,
+    loading screen, `README.md` with how to run and play.
+  Done when: all of the above is true and written in STATE.md with the measured numbers.

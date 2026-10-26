@@ -22,6 +22,8 @@ Nobody will answer questions. Decide, write the decision down, and keep going.
   of `package.json`.
 - Never silence types or skip tests to get green.
 - `src/sim` stays pure (no three.js, no DOM) and deterministic (fixed 60 Hz, seeded `Rng`).
+- `docs/reference/` holds screenshots of the original for comparison only. Look at them; never copy, trace or
+  sample pixels, colours by eyedropper, or layouts pixel by pixel from them into the game or its assets.
 - Original look only: never copy sprites, maps or audio from the original. CC0 assets are fine; list each one with
   source URL and licence in `docs/ASSETS.md`.
 - Files under 400 lines; split by responsibility.
