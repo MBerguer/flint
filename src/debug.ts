@@ -29,6 +29,10 @@ export interface DebugApi {
   setAudioOptions?(opts: { music?: boolean; sfx?: boolean; announcer?: boolean }): void;
   /** toggle options overlay */
   toggleOptions?(): void;
+  /** toggle photo mode with real path tracing */
+  togglePhotoMode?(focusPos?: { x: number; y: number }, focusZ?: number): boolean;
+  /** photo mode status query */
+  photoMode?: { isActive: () => boolean; getSamples: () => number };
   /** set screen name for championship flow */
   setScreen?(name: string): void;
   /**

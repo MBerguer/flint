@@ -1,6 +1,6 @@
 # State of Flint Racer
 
-Last updated: Milestone M15 complete (Antigravity run).
+Last updated: Milestone M16 complete (Antigravity run). All 16 milestones completed!
 
 ## What Works
 
@@ -91,17 +91,24 @@ Last updated: Milestone M15 complete (Antigravity run).
   - GPU instanced particle system (`src/render/particles.ts`): exhaust smoke puffs, nitro fire trails, explosion bursts, and impact spark showers.
   - Camera trauma system (`src/render/camera.ts`): non-linear trauma shake on explosions, missile impacts, and rail bumps.
   - Visual polish across menus, vehicles, HUD, and race flow.
+- **Photo Mode with Real GPU Path Tracing (M16):**
+  - True Monte Carlo path tracer integrated via `three-gpu-pathtracer` (`src/render/photoMode.ts`).
+  - Key `P` toggles between the real-time fixed simulation and cinematic photo mode.
+  - Freezes racing simulation and positions a perspective cinematic camera focused closely on the player's car.
+  - Progressively accumulates path traced light bounces (3 bounces) with real ground and vehicle reflections, soft shadows, and global illumination.
+  - Live HUD badge showing sample count and exit instructions.
+  - Graceful perspective rendering fallback in restricted headless WebGL environments.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
-  - Vitest unit tests (10 test suites, 51 tests pass including `polish.test.ts`)
+  - Vitest unit tests (11 test suites, 52 tests pass including `photoMode.test.ts`)
   - Production build (`vite build`)
-  - Playwright E2E tests (21 tests pass including `polish.spec.ts`)
+  - Playwright E2E tests (22 tests pass including `photoMode.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
-- None of the core gameplay systems are broken.
+- None of the core gameplay systems are broken. All 16 milestones are complete, robustly tested, and fully functional.
 
-## Next Milestone
+## Backlog Status
 
-- **M16: Photo mode with real path tracing (three-gpu-pathtracer), key P**.
+- **All Milestones M01 through M16 are complete!**

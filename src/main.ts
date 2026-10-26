@@ -27,6 +27,7 @@ import { autopilotInput } from './sim/ai';
 import { AudioSystem } from './audio/audioSystem';
 import { createOptionsOverlay, type OptionsHandle } from './ui/options';
 import { createParticlesSystem, type ParticlesHandle } from './render/particles';
+import { createPhotoMode, type PhotoModeHandle } from './render/photoMode';
 import { createChampionship, applyRaceFinishing, type ChampionshipState } from './sim/championship';
 import { ScreenManager, type ScreenName } from './ui/screens';
 
@@ -92,6 +93,10 @@ if (isSplit) {
 const hud: HudHandle = createHud(document.getElementById('ui')!, 0);
 const audio = new AudioSystem();
 const optionsOverlay: OptionsHandle = createOptionsOverlay(document.getElementById('ui')!, audio);
+const photoMode: PhotoModeHandle = createPhotoMode(renderer, document.getElementById('ui')!, () => ({
+  pos: player.pos,
+  z: player.z,
+}));
 
 const screenManager = new ScreenManager(document.getElementById('ui')!, champ, {
   onStartRace() {
@@ -138,6 +143,11 @@ let lastFrame = performance.now();
 /** The phase the results overlay visibility was last driven from, so it only reacts to real phase changes. */
 let lastPhase: RacePhase | undefined;
 function renderFrame(dt: number): void {
+  if (photoMode.isActive()) {
+    photoMode.update();
+    api.ready = true;
+    return;
+  }
   if (isShowroom && showroom) {
     showroom.update(dt);
     renderer.iso.follow(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), true);
@@ -184,6 +194,7 @@ function renderFrame(dt: number): void {
 
 const loop = new FixedLoop({
   step(dt: number) {
+    if (photoMode.isActive()) return;
     tick++;
     const phase = race.phase;
     const inputs: InputState[] = [];
@@ -301,6 +312,13 @@ const api: DebugApi = {
   },
   toggleOptions() {
     optionsOverlay.toggle();
+  },
+  togglePhotoMode(focusPos, focusZ) {
+    return photoMode.toggle(focusPos, focusZ);
+  },
+  photoMode: {
+    isActive: () => photoMode.isActive(),
+    getSamples: () => photoMode.getSamples(),
   },
   probe(points) {
     renderer.render();
