@@ -1,6 +1,7 @@
 import { COLLIDE, DRIVE, JUMP, PLATEAU_BASE, WEAPON } from '../data/tuning';
 import { projectOnTrack, type TrackGeometry } from './track';
 import { createLapData, type LapData, type InputState, type Vec2 } from './types';
+import type { CarPhysicsStats } from './stats';
 
 export interface CarState {
   pos: Vec2;
@@ -21,6 +22,7 @@ export interface CarState {
   kills: number;
   money: number;
   model?: string;
+  stats?: CarPhysicsStats;
   /** Lap bookkeeping: completed laps, progress along the centerline, wrong-way flag (DESIGN.md D6). */
   lap: LapData;
 }
@@ -31,7 +33,7 @@ export interface CarSpawn {
   heading: number;
 }
 
-export function createCar(spawn: CarSpawn, model?: string): CarState {
+export function createCar(spawn: CarSpawn, model?: string, stats?: CarPhysicsStats): CarState {
   return {
     pos: { x: spawn.pos.x, y: spawn.pos.y },
     vel: { x: 0, y: 0 },
@@ -51,6 +53,7 @@ export function createCar(spawn: CarSpawn, model?: string): CarState {
     kills: 0,
     money: 0,
     model,
+    stats,
     lap: createLapData(),
   };
 }
@@ -69,7 +72,10 @@ function wrapHeading(heading: number): number {
 export function stepCar(car: CarState, input: InputState, track: TrackGeometry, dt: number): void {
   const speed = carSpeed(car);
   const airFactor = car.grounded ? 1.0 : 0.2;
-  const highTurnRate = speed > DRIVE.VMAX * 0.7 ? DRIVE.TURN_RATE_HIGH_SPEED : DRIVE.TURN_RATE;
+  const vmax = car.stats?.vmax ?? DRIVE.VMAX;
+  const baseTurn = car.stats?.turnRate ?? DRIVE.TURN_RATE;
+  const highTurn = car.stats?.turnRateHigh ?? DRIVE.TURN_RATE_HIGH_SPEED;
+  const highTurnRate = speed > vmax * 0.7 ? highTurn : baseTurn;
   const hard = input.hardTurn ? DRIVE.HARD_TURN_MULT : 1;
   const rate = highTurnRate * input.steer * hard * airFactor;
 
@@ -87,8 +93,9 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   car.heading = wrapHeading(heading + delta);
 
   let thrust = 0;
+  const maxAccel = car.stats?.accel ?? DRIVE.ACCEL;
   if (car.grounded && input.throttle > 0) {
-    thrust = DRIVE.ACCEL * input.throttle * (input.hardTurn ? 1 - DRIVE.HARD_TURN_COST : 1);
+    thrust = maxAccel * input.throttle * (input.hardTurn ? 1 - DRIVE.HARD_TURN_COST : 1);
   }
   let accel = -DRIVE.DRAG * speed;
   if (car.grounded && input.throttle > 0) accel += thrust;
@@ -100,8 +107,8 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   car.pos.y += car.vel.y * dt;
 
   const v = Math.hypot(car.vel.x, car.vel.y);
-  if (v > DRIVE.VMAX) {
-    const scale = DRIVE.VMAX / v;
+  if (v > vmax) {
+    const scale = vmax / v;
     car.vel.x *= scale;
     car.vel.y *= scale;
   }
@@ -135,8 +142,9 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
       car.z = roadZ;
       car.grounded = true;
       car.vz = 0;
-      car.vel.x *= 0.92;
-      car.vel.y *= 0.92;
+      const retention = car.stats?.landingSpeedRetention ?? 0.92;
+      car.vel.x *= retention;
+      car.vel.y *= retention;
     }
   }
 

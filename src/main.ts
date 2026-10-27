@@ -29,7 +29,8 @@ import { AudioSystem } from './audio/audioSystem';
 import { createOptionsOverlay, type OptionsHandle } from './ui/options';
 import { createParticlesSystem, type ParticlesHandle } from './render/particles';
 import { createPhotoMode, type PhotoModeHandle } from './render/photoMode';
-import { createChampionship, applyRaceFinishing, type ChampionshipState } from './sim/championship';
+import { createChampionship, applyRaceFinishing, FINISHING_PRIZES, type ChampionshipState } from './sim/championship';
+import { computeCarPhysics } from './sim/stats';
 import { ScreenManager, type ScreenName } from './ui/screens';
 import { loadChampionshipProgress, saveChampionshipProgress } from './core/storage';
 
@@ -66,11 +67,12 @@ const minimap = createMinimap(document.getElementById('ui')!);
 const champ: ChampionshipState = createChampionship();
 const savedProgress = loadChampionshipProgress();
 if (savedProgress) Object.assign(champ, savedProgress);
+if (cars[0]) cars[0].stats = computeCarPhysics(champ.driver.skills, champ.carModel, champ.upgrades);
 const isFlow = window.location.search.includes('flow=1');
 
 const results = createResultsOverlay(document.getElementById('ui')!, () => {
   const place = placeOf(cars, 0);
-  const prize = [10000, 7000, 4000, 0][place - 1] ?? 0;
+  const prize = FINISHING_PRIZES[place - 1] ?? 0;
   applyRaceFinishing(champ, place, prize);
   saveChampionshipProgress(champ);
   screenManager.setScreen('hub');

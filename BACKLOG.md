@@ -126,7 +126,7 @@ Use the V0x prefix in commits. How to compare (every V milestone):
 
 Use the W0x prefix in commits. Every "Done when" names a command; paste its last lines into docs/STATE.md.
 
-- [ ] W01 Data fidelity
+- [x] W01 Data fidelity
   - Check every game data table in `src/` against RESEARCH.md and fix it: drivers (3.1, lines 361-384), AI
     opponents and bosses (3.2 and 1.2), cars and where they are sold (4.1), armaments and prices (4.2), parts and
     prices (4.3), points and prize money (1.4), planets, races per division and points to advance (1.2).

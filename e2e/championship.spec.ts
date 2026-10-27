@@ -44,7 +44,7 @@ test('plays from title screen through one race and back to the hub with points a
   snap = (await page.evaluate(() => window.__game!.snapshot())) as any;
   expect(snap.championship.screen).toBe('hub');
   expect(snap.championship.score).toBe(0);
-  expect(snap.championship.money).toBe(10000);
+  expect(snap.championship.money).toBe(20000);
   expect(snap.championship.raceNumber).toBe(1);
   await page.screenshot({ path: '.run/shots/latest-hub.png' });
 

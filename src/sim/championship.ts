@@ -1,58 +1,72 @@
+// src/sim/championship.ts - Championship season flow, state, and rules
+// Sourced strictly from docs/RESEARCH.md
+
 import type { CarModelType } from '../render/carMesh';
+import type { DriverSkills, UpgradesState } from './stats';
+import { DRIVERS, type DriverDef, type PlanetType } from './roster';
+import {
+  STARTING_MONEY,
+  STARTING_ARMAMENT_CHARGES,
+  FINISHING_POINTS,
+} from './catalog';
 
-export interface DriverDef {
-  id: string;
-  name: string;
-  planet: string;
-  bonus1: string;
-  bonus2: string;
-  accentColor: string;
-}
+export * from './roster';
+export * from './catalog';
+export { type DriverSkills, type UpgradesState } from './stats';
 
-export const DRIVERS: readonly DriverDef[] = [
-  { id: 'snake', name: 'Snake Sanders', planet: 'Terra', bonus1: '+1 Accel', bonus2: '+1 Turn', accentColor: '#e63946' },
-  { id: 'tarquinn', name: 'Tarquinn', planet: 'Aurora', bonus1: '+1 Top Speed', bonus2: '+1 Accel', accentColor: '#457b9d' },
-  { id: 'jake', name: 'Jake Badlands', planet: 'Xeno Prime', bonus1: '+1 Accel', bonus2: '+1 Armor', accentColor: '#e76f51' },
-  { id: 'katarina', name: 'Katarina Lyons', planet: 'Panteros V', bonus1: '+1 Turn', bonus2: '+1 Armor', accentColor: '#f4a261' },
-  { id: 'ivanzypher', name: 'Ivanzypher', planet: 'Fleagull', bonus1: '+1 Turn', bonus2: '+1 Top Speed', accentColor: '#2a9d8f' },
-  { id: 'cyberhawk', name: 'Cyberhawk', planet: 'Fleagull', bonus1: '+1 Accel', bonus2: '+1 Top Speed', accentColor: '#9b5de5' },
-  { id: 'olaf', name: 'Olaf', planet: 'Valhalla', bonus1: '+1 Speed', bonus2: '+1 Accel', accentColor: '#00bbf9' },
+export type DifficultyType = 'rookie' | 'veteran' | 'warrior';
+
+// docs/RESEARCH.md lines 27-35
+export const PLANET_ORDER: readonly PlanetType[] = [
+  'chem6',     // Planet 1, line 29
+  'drakonis',  // Planet 2, line 30
+  'bogmire',   // Planet 3, line 31
+  'newMojave', // Planet 4, line 32
+  'nho',       // Planet 5, line 33
+  'inferno',   // Planet 6, line 34
 ];
 
-export interface CarCatalogItem {
-  id: CarModelType;
-  name: string;
-  price: number;
-  armorMax: number;
-  topSpeed: number;
-  accel: number;
-  handling: number;
-}
+export const PLANET_POINTS_NEEDED: Record<PlanetType, number> = {
+  chem6: 1600,     // line 29
+  drakonis: 2000,  // line 30
+  bogmire: 2900,   // line 31
+  newMojave: 3200, // line 32
+  nho: 3200,       // line 33
+  inferno: 3200,   // line 34
+};
 
-export const CAR_CATALOG: readonly CarCatalogItem[] = [
-  { id: 'dirtDevil', name: 'Dirt Devil', price: 18000, armorMax: 4, topSpeed: 2, accel: 3, handling: 3 },
-  { id: 'marauder', name: 'Marauder', price: 28000, armorMax: 5, topSpeed: 3, accel: 4, handling: 2 },
-  { id: 'airBlade', name: 'Air Blade', price: 70000, armorMax: 6, topSpeed: 4, accel: 4, handling: 4 },
-  { id: 'battleTrak', name: 'Battle Trak', price: 110000, armorMax: 7, topSpeed: 4, accel: 5, handling: 3 },
-  { id: 'havac', name: 'Havac', price: 130000, armorMax: 7, topSpeed: 5, accel: 5, handling: 5 },
-];
+export const PLANET_RACES_COUNT: Record<PlanetType, number> = {
+  chem6: 8,      // line 29
+  drakonis: 10,  // line 30
+  bogmire: 12,   // line 31
+  newMojave: 14, // line 32
+  nho: 14,       // line 33
+  inferno: 14,   // line 34
+};
 
-export interface UpgradesState {
-  armor: number;
-  engine: number;
-  tires: number;
-  forward: number;
-  drop: number;
-  boost: number;
-}
+export const PLANET_TRACK_COUNTS: Record<PlanetType, number> = {
+  chem6: 4,      // line 29
+  drakonis: 5,  // line 30
+  bogmire: 6,   // line 31
+  newMojave: 7, // line 32
+  nho: 7,       // line 33
+  inferno: 7,   // line 34
+};
+
+// docs/RESEARCH.md lines 82-87
+export const DIFFICULTY_MAX_PLANET: Record<DifficultyType, PlanetType> = {
+  rookie: 'bogmire',   // line 84: Chem VI, Drakonis, Bogmire
+  veteran: 'nho',      // line 85: up to Nho
+  warrior: 'inferno',  // line 86: adds Inferno
+};
 
 export interface ChampionshipState {
   driver: DriverDef;
-  difficulty: 'rookie' | 'veteran' | 'warrior';
+  difficulty: DifficultyType;
   players: 1 | 2;
-  planet: 'chem6' | 'drakonis' | 'bogmire' | 'newMojave' | 'nho' | 'inferno';
+  planet: PlanetType;
   division: 'B' | 'A';
-  raceNumber: number; // 1-based, 1 to 8
+  raceNumber: number;
   money: number;
   score: number;
   pointsNeeded: number;
@@ -69,18 +83,21 @@ export function createChampionship(initial?: Partial<ChampionshipState>): Champi
     planet: initial?.planet ?? 'chem6',
     division: initial?.division ?? 'B',
     raceNumber: initial?.raceNumber ?? 1,
-    money: initial?.money ?? 10000, // Initial cash for car purchase / upgrades
+    // docs/RESEARCH.md line 442: Starting money: $20,000
+    money: initial?.money ?? STARTING_MONEY,
     score: initial?.score ?? 0,
-    pointsNeeded: initial?.pointsNeeded ?? 1600, // Chem VI threshold
+    // docs/RESEARCH.md line 29: Chem VI points threshold: 1600
+    pointsNeeded: initial?.pointsNeeded ?? 1600,
     carModel: initial?.carModel ?? 'dirtDevil',
     carColor: initial?.carColor ?? 0xd92626,
     upgrades: initial?.upgrades ?? {
-      armor: 1,
-      engine: 1,
-      tires: 1,
-      forward: 1,
-      drop: 1,
-      boost: 1,
+      armor: 0,
+      engine: 0,
+      tires: 0,
+      shocks: 0,
+      forward: STARTING_ARMAMENT_CHARGES,
+      drop: STARTING_ARMAMENT_CHARGES,
+      boost: STARTING_ARMAMENT_CHARGES,
     },
   };
 }
@@ -90,8 +107,7 @@ export function applyRaceFinishing(
   place: number,
   moneyEarned: number,
 ): void {
-  const pointsTable = [400, 200, 100, 0];
-  const points = pointsTable[place - 1] ?? 0;
+  const points = FINISHING_POINTS[place - 1] ?? 0;
   champ.score += points;
   champ.money += moneyEarned;
   champ.raceNumber += 1;
@@ -100,51 +116,6 @@ export function applyRaceFinishing(
 export function canAdvance(champ: ChampionshipState): boolean {
   return champ.score >= champ.pointsNeeded;
 }
-
-export type PlanetType = 'chem6' | 'drakonis' | 'bogmire' | 'newMojave' | 'nho' | 'inferno';
-export type DifficultyType = 'rookie' | 'veteran' | 'warrior';
-
-export const PLANET_ORDER: readonly PlanetType[] = [
-  'chem6',
-  'drakonis',
-  'bogmire',
-  'newMojave',
-  'nho',
-  'inferno',
-];
-
-export const PLANET_POINTS_NEEDED: Record<PlanetType, number> = {
-  chem6: 1600,
-  drakonis: 2000,
-  bogmire: 2900,
-  newMojave: 3200,
-  nho: 3200,
-  inferno: 3200,
-};
-
-export const PLANET_RACES_COUNT: Record<PlanetType, number> = {
-  chem6: 8,
-  drakonis: 10,
-  bogmire: 12,
-  newMojave: 14,
-  nho: 14,
-  inferno: 14,
-};
-
-export const PLANET_TRACK_COUNTS: Record<PlanetType, number> = {
-  chem6: 4,
-  drakonis: 5,
-  bogmire: 6,
-  newMojave: 7,
-  nho: 7,
-  inferno: 7,
-};
-
-export const DIFFICULTY_MAX_PLANET: Record<DifficultyType, PlanetType> = {
-  rookie: 'bogmire',
-  veteran: 'nho',
-  warrior: 'inferno',
-};
 
 export interface AdvanceResult {
   status: 'promoted_division' | 'promoted_planet' | 'won_game' | 'replayed_division' | 'not_ready';
@@ -194,7 +165,7 @@ export function advanceChampionship(champ: ChampionshipState): AdvanceResult {
     };
   }
 
-  // In Division A: check difficulty limits
+  // In Division A: check difficulty limits (docs/RESEARCH.md lines 82-87)
   const maxAllowed = DIFFICULTY_MAX_PLANET[champ.difficulty];
   if (champ.planet === maxAllowed) {
     return {
@@ -206,7 +177,7 @@ export function advanceChampionship(champ: ChampionshipState): AdvanceResult {
     };
   }
 
-  // Advance to next planet
+  // Advance to next planet (docs/RESEARCH.md lines 27-35)
   const currIdx = PLANET_ORDER.indexOf(champ.planet);
   const nextPlanet = PLANET_ORDER[currIdx + 1] ?? champ.planet;
   champ.planet = nextPlanet;

@@ -1,9 +1,27 @@
 # State of Flint Racer
 
-Last updated: Milestone V07 complete (Production readiness with 60+ fps performance, quality setting, localStorage, gamepad, clean console, and comprehensive documentation).
+Last updated: Milestone W01 complete (Data fidelity verified against docs/RESEARCH.md with tests/fidelity.test.ts).
 
 ## What Works
 
+- **Data Fidelity (W01):**
+  - Drivers, AI opponents, bosses, cars, armaments, parts upgrades, points, prize money, and planet requirements verified strictly against `docs/RESEARCH.md` with explicit line citations in comments.
+  - Driver skills now affect car physics via `src/sim/stats.ts` (`computeCarPhysics`), altering top speed, acceleration, cornering rate, and landing speed retention.
+  - Verified by `npx vitest run tests/fidelity.test.ts`:
+    ```
+    ✓ tests/fidelity.test.ts (8 tests) 14ms
+      ✓ game data fidelity against docs/RESEARCH.md > 3.1 Playable drivers match docs/RESEARCH.md lines 365-374 2ms
+      ✓ game data fidelity against docs/RESEARCH.md > 3.2 AI opponents & 1.2 local bosses match docs/RESEARCH.md lines 27-35 & 390-395 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.1 Cars and availability match docs/RESEARCH.md lines 423-442 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.2 Armaments and prices match docs/RESEARCH.md lines 451-460 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.3 Equipment parts upgrades match docs/RESEARCH.md lines 468-478 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 1.4 Points and prize money match docs/RESEARCH.md lines 56-72 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > 1.2 Planets and season progression match docs/RESEARCH.md lines 27-35 & 82-87 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > driver skills change the car physics via src/sim/stats.ts 7ms
+
+    Test Files  1 passed (1)
+         Tests  8 passed (8)
+    ```
 - **Production Readiness & Performance (V07):**
   - Continuous 10-second GPU performance benchmark at 1080p (1920x1080):
     - **Average Frame Rate:** 86 fps (exceeds the 60 fps target)

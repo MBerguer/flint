@@ -15,7 +15,7 @@ describe('championship economy and progression', () => {
     expect(champ.driver.name).toBe('Snake Sanders');
     expect(champ.planet).toBe('chem6');
     expect(champ.division).toBe('B');
-    expect(champ.money).toBe(10000);
+    expect(champ.money).toBe(20000);
     expect(champ.score).toBe(0);
     expect(champ.pointsNeeded).toBe(1600);
     expect(champ.raceNumber).toBe(1);
@@ -28,14 +28,14 @@ describe('championship economy and progression', () => {
     // Race 1: 1st place
     applyRaceFinishing(champ, 1, 10000);
     expect(champ.score).toBe(400);
-    expect(champ.money).toBe(20000);
+    expect(champ.money).toBe(30000);
     expect(champ.raceNumber).toBe(2);
     expect(canAdvance(champ)).toBe(false);
 
     // Race 2: 2nd place
     applyRaceFinishing(champ, 2, 7000);
     expect(champ.score).toBe(600);
-    expect(champ.money).toBe(27000);
+    expect(champ.money).toBe(37000);
     expect(champ.raceNumber).toBe(3);
 
     // Race 3: 1st place
@@ -118,7 +118,7 @@ describe('championship economy and progression', () => {
 
   it('encodes and decodes 12-character passwords with integrity checks', () => {
     const champ = createChampionship({
-      driver: DRIVERS[2]!, // Jake Badlands
+      driver: DRIVERS.find((d) => d.id === 'jake')!, // Jake Badlands
       difficulty: 'warrior',
       planet: 'drakonis',
       division: 'A',
