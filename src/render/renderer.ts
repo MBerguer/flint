@@ -1,17 +1,23 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { IsoCamera } from './camera';
 
-/** Owns the WebGL renderer, the scene, lights and the isometric camera. WebGL2 only: see docs/DESIGN.md. */
+/** Owns the WebGL renderer, the scene, lights, atmosphere, bloom and the isometric camera. WebGL2 only. */
 export class Renderer {
   readonly gl: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly iso: IsoCamera;
   readonly iso2: IsoCamera;
   readonly sun: THREE.DirectionalLight;
+  composer?: EffectComposer;
+  bloomPass?: UnrealBloomPass;
+  private bloomActive: boolean;
 
   constructor(container: HTMLElement) {
-    // preserveDrawingBuffer lets the debug API read pixels back for the smoke test
+    // preserveDrawingBuffer lets the debug API read pixels back for tests
     // automated runs use software WebGL, where MSAA is the most expensive part of a frame; players keep it
     this.gl = new THREE.WebGLRenderer({ antialias: !navigator.webdriver, preserveDrawingBuffer: true });
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -26,6 +32,7 @@ export class Renderer {
     this.iso = new IsoCamera(aspect);
     this.iso2 = new IsoCamera(aspect * 2);
     this.scene.background = new THREE.Color(0x0b0d18);
+
     // image-based lighting so metal (canisters, curbs, chrome) has something to reflect
     const pmrem = new THREE.PMREMGenerator(this.gl);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -43,11 +50,55 @@ export class Renderer {
     sc.left = -120; sc.right = 120; sc.top = 120; sc.bottom = -120; sc.far = 400;
     this.scene.add(this.sun, this.sun.target);
 
+    // Bloom setup: active for real players or when explicitly enabled
+    const hasBloomParam = typeof window !== 'undefined' && window.location.search.includes('bloom=1');
+    const isAutomated = typeof navigator !== 'undefined' && navigator.webdriver;
+    this.bloomActive = (!isAutomated || hasBloomParam);
+
+    if (this.bloomActive) {
+      this.initComposer(container.clientWidth, container.clientHeight);
+    }
+
     window.addEventListener('resize', () => {
-      this.gl.setSize(container.clientWidth, container.clientHeight);
-      this.iso.resize(container.clientWidth / container.clientHeight);
-      this.iso2.resize((container.clientWidth / container.clientHeight) * 2);
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      this.gl.setSize(w, h);
+      this.iso.resize(w / h);
+      this.iso2.resize((w / h) * 2);
+      if (this.composer) {
+        this.composer.setSize(w, h);
+      }
     });
+  }
+
+  private initComposer(w: number, h: number): void {
+    const width = Math.max(w, 1280);
+    const height = Math.max(h, 720);
+    const renderPass = new RenderPass(this.scene, this.iso.camera);
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(width, height),
+      1.15, // strength
+      0.45, // radius
+      0.82  // threshold: emissive studs, column lights, weapons, turbo arrows bloom
+    );
+    this.bloomPass.renderToScreen = true;
+    this.composer = new EffectComposer(this.gl);
+    this.composer.setSize(width, height);
+    this.composer.addPass(renderPass);
+    this.composer.addPass(this.bloomPass);
+  }
+
+  setBloom(enabled: boolean): void {
+    this.bloomActive = enabled;
+    if (enabled && !this.composer) {
+      this.initComposer(this.gl.domElement.clientWidth, this.gl.domElement.clientHeight);
+    }
+  }
+
+  /** Subtle atmospheric haze/fog on the ground far below. */
+  setAtmosphere(skyColor: number, near = 420, far = 650): void {
+    this.scene.background = new THREE.Color(skyColor);
+    this.scene.fog = new THREE.Fog(skyColor, near, far);
   }
 
   render(): void {
@@ -55,7 +106,11 @@ export class Renderer {
     const h = this.gl.domElement.clientHeight;
     this.gl.setViewport(0, 0, w, h);
     this.gl.setScissorTest(false);
-    this.gl.render(this.scene, this.iso.camera);
+    if (this.bloomActive && this.composer) {
+      this.composer.render();
+    } else {
+      this.gl.render(this.scene, this.iso.camera);
+    }
   }
 
   renderSplit(): void {

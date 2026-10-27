@@ -116,3 +116,20 @@ Replace the legacy box plateau (`plateauMesh.ts`) across all 6 planets with the 
 - [x] All 36 tracks built with zero closure error.
 - [x] Season order visits each track twice per planet.
 - [x] `tests/tracks.test.ts` passes with 100% green coverage.
+
+---
+
+## V04: Glow and Atmosphere
+
+### Visual Objectives
+- UnrealBloomPass postprocessing applied to emissive elements: ruby red studs, column lights, vehicle headlights, weapon projectiles, explosion sparks, lava pools, and turbo arrows.
+- Dynamic performance bypass: bloom is bypassed under `navigator.webdriver` for automated test performance and enabled for players and preview screenshots.
+- Subtle atmospheric depth haze on the ground far below using `THREE.Fog(skyColor, 420, 650)` matched to each planet's sky palette.
+- Real browser screenshot captured with headful preview on GPU in `.run/shots/latest-glow.png`.
+- Atmosphere shot captured on Inferno in `.run/shots/latest-atmosphere.png`.
+
+### Comparison Outcome
+- [x] `latest-glow.png` shows radiant bloom on vehicle headlights, checkered start line, ruby warning studs, wall canister lights, and turret sensor eye.
+- [x] `latest-atmosphere.png` shows smooth atmospheric depth fog receding into the planet sky on Inferno.
+- [x] All Playwright smoke tests and Vitest tests pass.
+- [x] No first-second differences remain for V04.

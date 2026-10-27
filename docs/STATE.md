@@ -1,9 +1,15 @@
 # State of Flint Racer
 
-Last updated: Milestone V03 complete (All 36 tracks built, closed, and wired into championship season order).
+Last updated: Milestone V04 complete (Glow and atmosphere with UnrealBloomPass and planet atmospheric haze).
 
 ## What Works
 
+- **Glow and Atmosphere (V04):**
+  - UnrealBloomPass postprocessing integrated into `src/render/renderer.ts`.
+  - Emissive glow on studs, canister lights, vehicle headlights, turret sensor eye, and weapon impacts.
+  - Automatically disabled under `navigator.webdriver` for test speed; enabled for real players, preview, and photo mode.
+  - Atmospheric depth haze via `THREE.Fog` tuned per planet to blend the ground plane into the sky.
+  - Verified with real browser screenshot on GPU in `.run/shots/latest-glow.png`.
 - **All 36 Tracks (V03):**
   - All 36 tracks across the 6 planets encoded faithfully from RESEARCH.md 2.3–2.8 into `src/data/tracks/`.
   - Machine-precision closure on all tracks (`closureError < 0.05`, `headingError < 1e-4`).

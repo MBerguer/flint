@@ -33,6 +33,8 @@ export interface DebugApi {
   togglePhotoMode?(focusPos?: { x: number; y: number }, focusZ?: number): boolean;
   /** set car armor for testing damage smoke */
   setCarArmor?(carIndex: number, armor: number): void;
+  /** toggle bloom postprocessing pass */
+  setBloom?(enabled: boolean): void;
   /** photo mode status query */
   photoMode?: { isActive: () => boolean; getSamples: () => number };
   /** set screen name for championship flow */

@@ -98,7 +98,7 @@ Use the V0x prefix in commits. How to compare (every V milestone):
   Done when: `tests/tracks.test.ts` builds and closes all 36 and the championship visits each track twice per
     season.
 
-- [ ] V04 Glow and atmosphere
+- [x] V04 Glow and atmosphere
   - Bloom (UnrealBloomPass) on emissive things only: studs, column lights, weapons, explosions, lava, turbo
     arrows. Turn it off under `navigator.webdriver` so tests stay fast. Subtle fog or haze on the ground far below.
   Done when: race shots show glowing red studs and lights in a real browser screenshot (take one with the

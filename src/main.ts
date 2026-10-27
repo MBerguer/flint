@@ -46,6 +46,7 @@ const renderer = new Renderer(container);
 const input = new KeyboardInput();
 const planetSetup = getPlanetSetup(window.location.search);
 const { activePlanet, track, hazards, carModels, sky, ground, props: planetProps } = planetSetup;
+renderer.setAtmosphere(sky);
 
 const hazardsFx: HazardsFxHandle = buildHazardsFx(hazards);
 const hazardCooldowns = new Map<string, number>();
@@ -347,6 +348,9 @@ const api: DebugApi = {
   },
   setCarArmor(carIndex, armor) {
     if (cars[carIndex]) cars[carIndex]!.armor = armor;
+  },
+  setBloom(enabled) {
+    renderer.setBloom(enabled);
   },
   photoMode: {
     isActive: () => photoMode.isActive(),
