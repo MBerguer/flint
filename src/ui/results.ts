@@ -1,4 +1,5 @@
 import type { RaceResultEntry } from '../sim/race';
+import { createPixelCanvas, drawTrophy } from './portraits';
 
 /**
  * Task T015: the results overlay after the race: the top three with the trophy name, the points and the prize of
@@ -59,7 +60,11 @@ export function createResultsOverlay(parent: HTMLElement, onContinue?: () => voi
         const prize = document.createElement('div');
         prize.className = 'results-prize';
         prize.textContent = `$${result.prize.toLocaleString('en-US')}`;
-        row.append(trophy, points, prize);
+        const { canvas, ctx } = createPixelCanvas(48, 48);
+        canvas.style.width = '32px';
+        canvas.style.height = '32px';
+        drawTrophy(ctx, (result.place as 1 | 2 | 3) || 1);
+        row.append(canvas, trophy, points, prize);
         layer.appendChild(row);
       }
     },

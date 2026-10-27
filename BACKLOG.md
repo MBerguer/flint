@@ -109,7 +109,7 @@ Use the V0x prefix in commits. How to compare (every V milestone):
     muzzle flash, mine and oil meshes that read at camera distance, "is about to blow" when one sphere is left.
   Done when: `latest-ref-action.png` matches the second reference in feel; verify passes.
 
-- [ ] V06 Menus and screens in the original's style
+- [x] V06 Menus and screens in the original's style
   - Title, players, difficulty, driver select (portraits), Fast Eddie's dealer, hub with five icons, Gordo's
     shop, Bay 2, results with trophies, planet travel, password: pixel font, the original's layouts from
     RESEARCH.md 7.4, original procedural art.

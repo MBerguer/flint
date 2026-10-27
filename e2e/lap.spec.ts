@@ -68,8 +68,9 @@ test('drives a full lap with autopilot in 15-40s and captures lap sequence', asy
       jumpSnapped = true;
     }
 
-    await page.evaluate(() => window.__game!.step(30));
-    stepsDriven += 30;
+    const stepBatch = (!jumpSnapped && player.z < 7.0) ? 40 : 100;
+    await page.evaluate((n) => window.__game!.step(n), stepBatch);
+    stepsDriven += stepBatch;
   }
 
   // In case the jump screenshot wasn't captured dynamically, ensure it exists

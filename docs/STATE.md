@@ -159,17 +159,26 @@ Last updated: Milestone V04 complete (Glow and atmosphere with UnrealBloomPass a
   - Larry "Supermouth" Huffman calls `"<Driver> is about to blow!"` when armor drops to <= 100 hp.
   - Captured in `.run/shots/latest-ref-action.png` matching `docs/reference/snes-race-hd.webp`.
   - Tested in `tests/combat.test.ts` and `e2e/refChem6.spec.ts`.
+- **Menus and Screens in Original's Style (V06):**
+  - All 11 screens from RESEARCH.md 7.4 implemented in retro pixel font (`'Press Start 2P', monospace`) with authentic layouts and styling.
+  - Procedural 16-bit retro pixel art generator in `src/ui/portraits.ts`:
+    - Driver portraits: Snake Sanders, Tarquinn, Jake Badlands, Katarina Lyons, Ivanzypher, Cyberhawk, Olaf the Stout.
+    - NPC portraits: Captain Braddock (Bay 2), Gordo the Saurion (Shop), Fast Eddie (Dealer).
+    - Authentic 5 icons on Championship Hub: Race flag, Shop wrench, Bay 2 rocket, Dealer car, F/X speaker.
+    - Results overlay with 1st Gold Trophy, 2nd Silver Trophy, and 3rd Bronze Ribbon.
+  - E2E walk in `e2e/screens.spec.ts` capturing:
+    - `latest-screen-title.png`, `latest-screen-players.png`, `latest-screen-difficulty.png`, `latest-screen-driver.png`, `latest-screen-dealer.png`, `latest-screen-hub.png`, `latest-screen-shop.png`, `latest-screen-bay2.png`, `latest-screen-travel.png`, `latest-screen-password.png`, `latest-screen-results.png`.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
   - Vitest unit tests (13 test suites, 61 tests pass)
   - Production build (`vite build`)
-  - Playwright E2E tests (28 tests pass across all planets)
+  - Playwright E2E tests (29 tests pass across all planets)
 
 ## What is Broken / Unpolished on Screen
 
-- None of the core gameplay systems or combat FX are broken. All 6 planets now use authentic modular track kits, 36 tracks, bloom glow, and authentic combat feel.
+- None of the core gameplay systems, combat FX, or screens are broken. All 11 original screens are faithfully styled and rendered.
 
 ## Next Milestone
 
-- **V06: Menus and screens in the original's style** (Title, players, difficulty, driver select with portraits, Fast Eddie's dealer, 5-icon hub, Gordo's shop, Bay 2, results with trophies, planet travel, password).
+- **V07: Production readiness** (60 fps on GPU at 1080p, quality setting for low-end machines, localStorage persistence for settings and progress, gamepad support, clean console, README).

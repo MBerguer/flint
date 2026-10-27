@@ -152,3 +152,26 @@ Replace the legacy box plateau (`plateauMesh.ts`) across all 6 planets with the 
 - [x] Mines and oil puddles read clearly from the isometric camera angle.
 - [x] Larry calls "about to blow" when armor <= 100.
 - [x] Verified by `tests/combat.test.ts` and `e2e/refChem6.spec.ts`.
+
+---
+
+## V06: Menus and Screens in the Original's Style
+
+### Visual Objectives
+- Implement authentic screen layouts matching RESEARCH.md 7.4 using retro pixel font (`'Press Start 2P', monospace`) and procedural 16-bit pixel art:
+  1. **Title screen** (`latest-screen-title.png`): "ROCK N' ROLL RACING", attract gameplay background, "NEW GAME", "VS. MODE", "ENTER PASSWORD", "OPTIONS / F/X".
+  2. **Players screen** (`latest-screen-players.png`): "ONE PLAYER" vs "TWO PLAYERS (SPLIT)".
+  3. **Difficulty screen** (`latest-screen-difficulty.png`): "ROOKIE", "VETERAN", "WARRIOR".
+  4. **Driver select screen** (`latest-screen-driver.png`): Prompt "WHAT'S YOUR NAME, KID?", procedural pixel portraits for all 7 heroes (Snake, Tarquinn, Jake, Katarina, Ivanzypher, Cyberhawk, Olaf), planet, and skill bonuses.
+  5. **Fast Eddie's dealer screen** (`latest-screen-dealer.png`): Fast Eddie NPC portrait, dialogue, turntable car model stats, price, and purchase button.
+  6. **Championship Hub screen** (`latest-screen-hub.png`): Player 1 portrait left, rival portrait right, center season dashboard metrics, and bottom 5 authentic icons (Race checkered flag, Gordo wrench, Bay 2 rocket, Eddie car, F/X speaker).
+  7. **Gordo's Gift Shop screen** (`latest-screen-shop.png`): Gordo the Saurion portrait, dialogue, armor/engine/ammo upgrade rows, and cash balance.
+  8. **Bay 2 / Captain Braddock screen** (`latest-screen-bay2.png`): Captain Braddock portrait (cyber eye, cigar), commander dialogue, division advancement / launch, and 12-character password.
+  9. **Hyperspace Space Travel screen** (`latest-screen-travel.png`): Space warp transit animation between planets.
+  10. **Password screen** (`latest-screen-password.png`): 12-character input grid with checksum restore.
+  11. **Results screen** (`latest-screen-results.png`): Podium finishers with procedural 1st Gold Trophy, 2nd Silver Trophy, and 3rd Bronze Ribbon, points, and cash prizes.
+
+### Comparison Outcome
+- [x] Complete E2E walk passes in `e2e/screens.spec.ts` capturing all 11 screens.
+- [x] Every screen layout faithfully reflects the SNES original specification in RESEARCH.md 7.4.
+- [x] 100% original procedural pixel art portraits and icons in `src/ui/portraits.ts`.

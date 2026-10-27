@@ -1,22 +1,9 @@
 import { DRIVERS, CAR_CATALOG, type ChampionshipState, canAdvance, advanceChampionship } from '../sim/championship';
 import { encodePassword, decodePassword } from '../sim/password';
+import type { ScreenName, ScreenManagerCallbacks } from './screenTypes';
+import { createPixelCanvas, drawDriverPortrait, drawNpcPortrait, drawHubIcon } from './portraits';
 
-export type ScreenName =
-  | 'title'
-  | 'players'
-  | 'difficulty'
-  | 'driverSelect'
-  | 'dealer'
-  | 'hub'
-  | 'shop'
-  | 'bay2'
-  | 'password'
-  | 'race';
-
-export interface ScreenManagerCallbacks {
-  onStartRace: () => void;
-  onOptions: () => void;
-}
+export { type ScreenName, type ScreenManagerCallbacks } from './screenTypes';
 
 export class ScreenManager {
   private container: HTMLElement;
@@ -24,6 +11,7 @@ export class ScreenManager {
   private champ: ChampionshipState;
   private callbacks: ScreenManagerCallbacks;
   private overlay: HTMLElement;
+  private selectedDriverIdx = 0;
 
   constructor(parent: HTMLElement, champ: ChampionshipState, callbacks: ScreenManagerCallbacks) {
     this.container = parent;
@@ -36,7 +24,7 @@ export class ScreenManager {
       position: absolute;
       inset: 0;
       pointer-events: auto;
-      font-family: monospace;
+      font-family: 'Press Start 2P', monospace;
       user-select: none;
       z-index: 500;
     `;
@@ -64,323 +52,329 @@ export class ScreenManager {
     this.overlay.style.justifyContent = 'center';
 
     switch (this.currentScreen) {
-      case 'title':
-        this.renderTitle();
-        break;
-      case 'players':
-        this.renderPlayers();
-        break;
-      case 'difficulty':
-        this.renderDifficulty();
-        break;
-      case 'driverSelect':
-        this.renderDriverSelect();
-        break;
-      case 'dealer':
-        this.renderDealer();
-        break;
-      case 'hub':
-        this.renderHub();
-        break;
-      case 'shop':
-        this.renderShop();
-        break;
-      case 'bay2':
-        this.renderBay2();
-        break;
-      case 'password':
-        this.renderPassword();
-        break;
-      default:
-        break;
+      case 'title': this.renderTitle(); break;
+      case 'players': this.renderPlayers(); break;
+      case 'difficulty': this.renderDifficulty(); break;
+      case 'driverSelect': this.renderDriverSelect(); break;
+      case 'dealer': this.renderDealer(); break;
+      case 'hub': this.renderHub(); break;
+      case 'shop': this.renderShop(); break;
+      case 'bay2': this.renderBay2(); break;
+      case 'travel': this.renderTravel(); break;
+      case 'password': this.renderPassword(); break;
+      default: break;
     }
   }
 
-  private createCard(title: string, width = '360px'): { box: HTMLElement; body: HTMLElement } {
+  private createCard(title: string, width = '480px'): { box: HTMLElement; body: HTMLElement } {
     const box = document.createElement('div');
     box.style.cssText = `
-      background: #0d1222;
-      border: 4px solid #4a68aa;
-      border-radius: 8px;
-      box-shadow: 0 0 25px rgba(0, 160, 255, 0.4);
-      padding: 24px;
+      background: #080e1c;
+      border: 4px solid #3b5998;
+      border-radius: 6px;
+      box-shadow: 0 0 24px rgba(0, 140, 255, 0.45);
+      padding: 20px;
       width: ${width};
+      max-width: 90vw;
       color: #fff;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       text-align: center;
     `;
     const h = document.createElement('div');
     h.innerText = title;
-    h.style.cssText = 'font-size: 20px; font-weight: bold; color: #ffcc00; letter-spacing: 2px;';
+    h.style.cssText = 'font-size: 14px; font-weight: bold; color: #facc15; letter-spacing: 1px;';
     box.appendChild(h);
 
     const body = document.createElement('div');
-    body.style.cssText = 'display: flex; flex-direction: column; gap: 12px;';
+    body.style.cssText = 'display: flex; flex-direction: column; gap: 10px;';
     box.appendChild(body);
 
     this.overlay.appendChild(box);
     return { box, body };
   }
 
-  private createBtn(label: string, onClick: () => void, color = '#243b66'): HTMLButtonElement {
+  private createBtn(label: string, onClick: () => void, color = '#1e3a8a'): HTMLButtonElement {
     const btn = document.createElement('button');
     btn.innerText = label;
-    btn.style.cssText = `
-      background: ${color};
-      border: 2px solid #5a7ab8;
-      border-radius: 4px;
-      color: #fff;
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: bold;
-      padding: 10px 14px;
-      cursor: pointer;
-      transition: background 0.15s;
-    `;
-    btn.onmouseover = () => (btn.style.background = '#3b5f9e');
-    btn.onmouseout = () => (btn.style.background = color);
+    btn.style.cssText = `background:${color};border:3px outset #60a5fa;border-radius:4px;color:#fff;font-family:inherit;font-size:11px;padding:10px 12px;cursor:pointer;text-transform:uppercase;letter-spacing:1px;`;
+    btn.onmousedown = () => (btn.style.borderStyle = 'inset');
+    btn.onmouseup = () => (btn.style.borderStyle = 'outset');
     btn.onclick = onClick;
     return btn;
   }
 
   private renderTitle(): void {
-    const { body } = this.createCard('ROCK N\' ROLL RACING');
-    body.appendChild(this.createBtn('NEW GAME', () => this.setScreen('players'), '#d92626'));
-    body.appendChild(this.createBtn('VS. MODE (2P SPLIT)', () => {
-      this.champ.players = 2;
-      this.callbacks.onStartRace();
-    }, '#e76f51'));
-    body.appendChild(this.createBtn('ENTER PASSWORD', () => this.setScreen('password'), '#2a9d8f'));
-    body.appendChild(this.createBtn('OPTIONS / F/X', () => this.callbacks.onOptions()));
+    const { body } = this.createCard("ROCK N' ROLL RACING", '500px');
+    const sub = document.createElement('div');
+    sub.innerText = 'INTERPLANETARY MOTOR COMBAT';
+    sub.style.cssText = 'font-size: 9px; color: #38bdf8; margin-bottom: 8px;';
+    body.appendChild(sub);
+
+    body.append(
+      this.createBtn('NEW GAME', () => this.setScreen('players'), '#dc2626'),
+      this.createBtn('VS. MODE (2 PLAYERS)', () => { this.champ.players = 2; this.callbacks.onStartRace(); }, '#ea580c'),
+      this.createBtn('ENTER PASSWORD', () => this.setScreen('password'), '#0d9488'),
+      this.createBtn('OPTIONS / F/X', () => this.callbacks.onOptions(), '#4f46e5'),
+    );
   }
 
   private renderPlayers(): void {
-    const { body } = this.createCard('PLAYERS');
-    body.appendChild(this.createBtn('ONE PLAYER', () => {
-      this.champ.players = 1;
-      this.setScreen('difficulty');
-    }));
-    body.appendChild(this.createBtn('TWO PLAYERS (SPLIT)', () => {
-      this.champ.players = 2;
-      this.setScreen('difficulty');
-    }));
+    const { body } = this.createCard('SELECT PLAYERS', '420px');
+    body.append(
+      this.createBtn('ONE PLAYER', () => { this.champ.players = 1; this.setScreen('difficulty'); }),
+      this.createBtn('TWO PLAYERS (SPLIT)', () => { this.champ.players = 2; this.setScreen('difficulty'); }, '#ea580c'),
+    );
   }
 
   private renderDifficulty(): void {
-    const { body } = this.createCard('SELECT SKILL LEVEL');
-    body.appendChild(this.createBtn('ROOKIE (CHEM VI - BOGMIRE)', () => {
-      this.champ.difficulty = 'rookie';
-      this.setScreen('driverSelect');
-    }));
-    body.appendChild(this.createBtn('VETERAN (UP TO NHO)', () => {
-      this.champ.difficulty = 'veteran';
-      this.setScreen('driverSelect');
-    }));
-    body.appendChild(this.createBtn('WARRIOR (ALL 6 PLANETS)', () => {
-      this.champ.difficulty = 'warrior';
-      this.setScreen('driverSelect');
-    }));
+    const { body } = this.createCard('SKILL LEVEL', '450px');
+    body.append(
+      this.createBtn('ROOKIE (CHEM VI - BOGMIRE)', () => { this.champ.difficulty = 'rookie'; this.setScreen('driverSelect'); }, '#16a34a'),
+      this.createBtn('VETERAN (UP TO NHO)', () => { this.champ.difficulty = 'veteran'; this.setScreen('driverSelect'); }, '#2563eb'),
+      this.createBtn('WARRIOR (ALL 6 PLANETS)', () => { this.champ.difficulty = 'warrior'; this.setScreen('driverSelect'); }, '#dc2626'),
+    );
   }
 
-  private selectedDriverIdx = 0;
   private renderDriverSelect(): void {
-    const { box, body } = this.createCard('SELECT HERO', '400px');
+    const { body } = this.createCard("WHAT'S YOUR NAME, KID?", '500px');
     const d = DRIVERS[this.selectedDriverIdx]!;
 
+    const card = document.createElement('div');
+    card.style.cssText = 'display: flex; gap: 16px; align-items: center; background: #0f172a; padding: 12px; border: 2px solid #334155; border-radius: 4px;';
+
+    const { canvas, ctx } = createPixelCanvas(64, 64);
+    canvas.style.width = '96px';
+    canvas.style.height = '96px';
+    drawDriverPortrait(ctx, d.id);
+    card.appendChild(canvas);
+
     const info = document.createElement('div');
-    info.style.cssText = 'background: #141c30; border: 2px solid #2a3d66; border-radius: 6px; padding: 14px;';
+    info.style.cssText = 'text-align: left; font-size: 10px; display: flex; flex-direction: column; gap: 6px;';
     info.innerHTML = `
-      <div style="font-size: 18px; font-weight: bold; color: ${d.accentColor};">${d.name}</div>
-      <div style="font-size: 13px; color: #88a; margin: 4px 0;">Home Planet: ${d.planet}</div>
-      <div style="font-size: 14px; color: #44ff44; font-weight: bold; margin-top: 8px;">${d.bonus1} &bull; ${d.bonus2}</div>
+      <div style="font-size: 13px; color: ${d.accentColor}; font-weight: bold;">${d.name}</div>
+      <div style="color: #94a3b8;">PLANET: ${d.planet.toUpperCase()}</div>
+      <div style="color: #4ade80; margin-top: 4px;">${d.bonus1}</div>
+      <div style="color: #4ade80;">${d.bonus2}</div>
     `;
-    body.appendChild(info);
+    card.appendChild(info);
+    body.appendChild(card);
 
     const nav = document.createElement('div');
     nav.style.cssText = 'display: flex; gap: 8px; justify-content: space-between;';
-    const prevBtn = this.createBtn('< PREV', () => {
+    nav.appendChild(this.createBtn('< PREV', () => {
       this.selectedDriverIdx = (this.selectedDriverIdx - 1 + DRIVERS.length) % DRIVERS.length;
       this.render();
-    });
-    const nextBtn = this.createBtn('NEXT >', () => {
+    }));
+    nav.appendChild(this.createBtn('NEXT >', () => {
       this.selectedDriverIdx = (this.selectedDriverIdx + 1) % DRIVERS.length;
       this.render();
-    });
-    nav.appendChild(prevBtn);
-    nav.appendChild(nextBtn);
+    }));
     body.appendChild(nav);
 
     body.appendChild(this.createBtn('CHOOSE DRIVER', () => {
       this.champ.driver = d;
       this.setScreen('dealer');
-    }, '#2a9d8f'));
+    }, '#16a34a'));
   }
 
   private renderDealer(): void {
-    const { body } = this.createCard("FAST EDDIE'S MOTORS", '420px');
-    const item = CAR_CATALOG[0]!; // Dirt devil
+    const { body } = this.createCard("FAST EDDIE'S MOTORS", '500px');
+    const item = CAR_CATALOG[0]!;
 
-    const carCard = document.createElement('div');
-    carCard.style.cssText = 'background: #141c30; border: 2px solid #2a3d66; border-radius: 6px; padding: 14px;';
-    carCard.innerHTML = `
-      <div style="font-size: 18px; font-weight: bold; color: #ffaa00;">${item.name}</div>
-      <div style="font-size: 15px; color: #44ff44; margin: 6px 0;">PRICE: $${item.price.toLocaleString()}</div>
-      <div style="font-size: 13px; color: #aaa; text-align: left; margin: 8px auto; width: 80%;">
+    const npcRow = document.createElement('div');
+    npcRow.style.cssText = 'display: flex; gap: 12px; align-items: center; background: #0f172a; padding: 10px; border: 2px solid #334155; border-radius: 4px;';
+    const { canvas, ctx } = createPixelCanvas(64, 64);
+    canvas.style.width = '72px';
+    canvas.style.height = '72px';
+    drawNpcPortrait(ctx, 'eddie');
+    npcRow.appendChild(canvas);
+
+    const talk = document.createElement('div');
+    talk.style.cssText = 'font-size: 9px; color: #facc15; text-align: left; line-height: 1.4;';
+    talk.innerText = `"Welcome to Fast Eddie's! Got wheels that tear up the galaxy!"`;
+    npcRow.appendChild(talk);
+    body.appendChild(npcRow);
+
+    const stats = document.createElement('div');
+    stats.style.cssText = 'background: #090e1a; padding: 10px; font-size: 10px; text-align: left; border: 1px solid #1e293b;';
+    stats.innerHTML = `
+      <div style="color: #f97316; font-size: 12px; margin-bottom: 4px;">MODEL: ${item.name}</div>
+      <div style="color: #4ade80; margin-bottom: 8px;">PRICE: $${item.price.toLocaleString()}</div>
+      <div style="color: #94a3b8; line-height: 1.6;">
         <div>ARMOR: ${'&#9632;'.repeat(item.armorMax)}</div>
         <div>TOP SPEED: ${'&#9632;'.repeat(item.topSpeed)}</div>
         <div>ACCELERATION: ${'&#9632;'.repeat(item.accel)}</div>
       </div>
     `;
-    body.appendChild(carCard);
+    body.appendChild(stats);
 
     body.appendChild(this.createBtn('PURCHASE VEHICLE', () => {
       this.champ.carModel = item.id;
       this.setScreen('hub');
-    }, '#d92626'));
+    }, '#dc2626'));
   }
 
   private renderHub(): void {
-    const { body } = this.createCard('CHAMPIONSHIP HUB', '460px');
+    const { body } = this.createCard('CHAMPIONSHIP HUB', '540px');
     const c = this.champ;
 
-    const stats = document.createElement('div');
-    stats.style.cssText = 'background: #141c30; border: 2px solid #2a3d66; border-radius: 6px; padding: 12px; font-size: 14px; text-align: left;';
-    stats.innerHTML = `
-      <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-        <span style="color: #ffcc00; font-weight: bold;">DRIVER: ${c.driver.name}</span>
-        <span style="color: #44ff44; font-weight: bold;">CASH: $${c.money.toLocaleString()}</span>
-      </div>
-      <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-        <span style="color: #88bbff;">PLANET: ${c.planet.toUpperCase()} (DIV ${c.division})</span>
-        <span style="color: #ff88ff;">RACE: ${c.raceNumber} of 8</span>
-      </div>
-      <div style="display: flex; justify-content: space-between;">
-        <span style="color: #ffaa44;">POINTS: ${c.score}</span>
-        <span style="color: #aaa;">NEEDED: ${c.pointsNeeded}</span>
-      </div>
+    const row = document.createElement('div');
+    row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px; border: 2px solid #334155; border-radius: 4px;';
+
+    // Player 1 portrait
+    const p1Col = document.createElement('div');
+    p1Col.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px;';
+    const { canvas: p1C, ctx: p1Ctx } = createPixelCanvas(64, 64);
+    p1C.style.width = '60px'; p1C.style.height = '60px';
+    drawDriverPortrait(p1Ctx, c.driver.id);
+    p1Col.append(p1C, Object.assign(document.createElement('div'), { innerText: c.driver.name, style: 'font-size: 9px; color: #facc15;' }));
+
+    // Center metrics
+    const mid = document.createElement('div');
+    mid.style.cssText = 'font-size: 9px; text-align: center; line-height: 1.6; display: flex; flex-direction: column; gap: 3px;';
+    mid.innerHTML = `
+      <div style="color: #38bdf8;">PLANET: ${c.planet.toUpperCase()} (DIV ${c.division})</div>
+      <div style="color: #4ade80;">CASH: $${c.money.toLocaleString()}</div>
+      <div style="color: #fb923c;">RACE: ${c.raceNumber} OF 8</div>
+      <div style="color: #cbd5e1;">POINTS: ${c.score} / NEEDED: ${c.pointsNeeded}</div>
     `;
-    body.appendChild(stats);
 
-    body.appendChild(this.createBtn('START RACE', () => {
-      this.callbacks.onStartRace();
-    }, '#28a745'));
+    // Local rival portrait (Rip or Shred)
+    const rivalCol = document.createElement('div');
+    rivalCol.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px;';
+    const { canvas: rC, ctx: rCtx } = createPixelCanvas(64, 64);
+    rC.style.width = '60px'; rC.style.height = '60px';
+    drawDriverPortrait(rCtx, 'tarquinn');
+    rivalCol.append(rC, Object.assign(document.createElement('div'), { innerText: 'RIP', style: 'font-size: 9px; color: #f87171;' }));
 
-    const grid = document.createElement('div');
-    grid.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 8px;';
-    grid.appendChild(this.createBtn("GORDO'S SHOP", () => this.setScreen('shop')));
-    grid.appendChild(this.createBtn('BAY 2 (ADVANCE)', () => this.setScreen('bay2')));
-    grid.appendChild(this.createBtn("FAST EDDIE'S", () => this.setScreen('dealer')));
-    grid.appendChild(this.createBtn('OPTIONS / F/X', () => this.callbacks.onOptions()));
-    body.appendChild(grid);
+    row.append(p1Col, mid, rivalCol);
+    body.appendChild(row);
+
+    // Five original icon buttons from RESEARCH.md 7.4
+    const iconsContainer = document.createElement('div');
+    iconsContainer.style.cssText = 'display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px;';
+
+    const addHubIcon = (iconId: 'race' | 'shop' | 'bay2' | 'dealer' | 'fx', label: string, onClick: () => void) => {
+      const b = document.createElement('button');
+      b.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px; background: #1e293b; border: 2px outset #475569; padding: 6px 2px; cursor: pointer; color: #fff; font-family: inherit; font-size: 7px;';
+      const { canvas, ctx } = createPixelCanvas(36, 36);
+      drawHubIcon(ctx, iconId);
+      b.append(canvas, Object.assign(document.createElement('span'), { innerText: label }));
+      b.onclick = onClick;
+      iconsContainer.appendChild(b);
+    };
+
+    addHubIcon('race', 'START RACE', () => this.callbacks.onStartRace());
+    addHubIcon('shop', 'SHOP', () => this.setScreen('shop'));
+    addHubIcon('bay2', 'BAY 2', () => this.setScreen('bay2'));
+    addHubIcon('dealer', 'DEALER', () => this.setScreen('dealer'));
+    addHubIcon('fx', 'F/X', () => this.callbacks.onOptions());
+
+    body.appendChild(iconsContainer);
   }
 
   private renderShop(): void {
-    const { body } = this.createCard("GORDO'S EQUIPMENT SHOP", '420px');
+    const { body } = this.createCard("GORDO'S GIFT SHOP", '480px');
     const c = this.champ;
 
+    const row = document.createElement('div');
+    row.style.cssText = 'display: flex; gap: 12px; align-items: center; background: #0f172a; padding: 8px; border-radius: 4px;';
+    const { canvas, ctx } = createPixelCanvas(64, 64);
+    canvas.style.width = '64px'; canvas.style.height = '64px';
+    drawNpcPortrait(ctx, 'gordo');
+    row.appendChild(canvas);
+
+    const txt = document.createElement('div');
+    txt.style.cssText = 'font-size: 8px; color: #4ade80; text-align: left; line-height: 1.4;';
+    txt.innerText = `"Gordo got prime racing hardware! What you buying?"`;
+    row.appendChild(txt);
+    body.appendChild(row);
+
     const balance = document.createElement('div');
-    balance.style.cssText = 'color: #44ff44; font-weight: bold; margin-bottom: 4px;';
-    balance.innerText = `YOUR CASH: $${c.money.toLocaleString()}`;
+    balance.style.cssText = 'color: #facc15; font-size: 10px; margin: 4px 0;';
+    balance.innerText = `CASH: $${c.money.toLocaleString()}`;
     body.appendChild(balance);
 
-    const createUpgradeRow = (name: string, cost: number, onBuy: () => void) => {
-      const row = document.createElement('div');
-      row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #141c30; padding: 6px 12px; border-radius: 4px;';
-      const title = document.createElement('span');
-      title.innerText = `${name} ($${cost.toLocaleString()})`;
-      const btn = this.createBtn('BUY', onBuy, c.money >= cost ? '#2a9d8f' : '#444');
-      btn.style.padding = '6px 12px';
-      row.appendChild(title);
-      row.appendChild(btn);
-      return row;
+    const makeRow = (name: string, cost: number, onBuy: () => void) => {
+      const r = document.createElement('div');
+      r.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #090e1a; padding: 8px; font-size: 9px;';
+      r.append(Object.assign(document.createElement('span'), { innerText: `${name} ($${cost})` }), this.createBtn('BUY', onBuy, c.money >= cost ? '#16a34a' : '#475569'));
+      return r;
     };
 
-    body.appendChild(createUpgradeRow('ARMOR UPGRADE', 2000, () => {
-      if (c.money >= 2000) {
-        c.money -= 2000;
-        c.upgrades.armor += 1;
-        this.render();
-      }
-    }));
-
-    body.appendChild(createUpgradeRow('ENGINE UPGRADE', 2500, () => {
-      if (c.money >= 2500) {
-        c.money -= 2500;
-        c.upgrades.engine += 1;
-        this.render();
-      }
-    }));
-
-    body.appendChild(createUpgradeRow('WEAPON AMMO PACK', 1000, () => {
-      if (c.money >= 1000) {
-        c.money -= 1000;
-        c.upgrades.forward += 2;
-        this.render();
-      }
-    }));
-
-    body.appendChild(this.createBtn('RETURN TO HUB', () => this.setScreen('hub'), '#d92626'));
+    body.append(
+      makeRow('ARMOR +1', 2000, () => { if (c.money >= 2000) { c.money -= 2000; c.upgrades.armor += 1; this.render(); } }),
+      makeRow('ENGINE +1', 2500, () => { if (c.money >= 2500) { c.money -= 2500; c.upgrades.engine += 1; this.render(); } }),
+      makeRow('AMMO PACK', 1000, () => { if (c.money >= 1000) { c.money -= 1000; c.upgrades.forward += 2; this.render(); } }),
+      this.createBtn('RETURN TO HUB', () => this.setScreen('hub'), '#dc2626')
+    );
   }
 
   private renderBay2(): void {
-    const { body } = this.createCard('BAY 2 / CAPTAIN BRADDOCK', '440px');
+    const { body } = this.createCard('BAY 2 / CAPTAIN BRADDOCK', '500px');
     const c = this.champ;
     const canAdv = canAdvance(c);
-    const pwd = encodePassword(c);
 
-    const msg = document.createElement('div');
-    msg.style.cssText = 'background: #141c30; border: 2px solid #2a3d66; border-radius: 6px; padding: 14px; color: #ddd; font-style: italic;';
-    msg.innerText = canAdv
-      ? (c.division === 'B'
-        ? `"Outstanding driving, hero! You've got the points to advance to Division A!"`
-        : `"Sensational work! Ready to launch for space travel to the next planet!"`)
-      : `"You ain't earned the right yet! You need ${c.pointsNeeded - c.score} more points to advance."`;
-    body.appendChild(msg);
+    const row = document.createElement('div');
+    row.style.cssText = 'display: flex; gap: 12px; align-items: center; background: #0f172a; padding: 10px; border-radius: 4px;';
+    const { canvas, ctx } = createPixelCanvas(64, 64);
+    canvas.style.width = '72px'; canvas.style.height = '72px';
+    drawNpcPortrait(ctx, 'braddock');
+    row.appendChild(canvas);
+
+    const speech = document.createElement('div');
+    speech.style.cssText = 'font-size: 8px; color: #facc15; text-align: left; line-height: 1.5;';
+    speech.innerText = canAdv
+      ? `"Outstanding driving, hero! You're cleared for launch!"`
+      : `"You ain't earned the right yet! Need ${c.pointsNeeded - c.score} more points to advance."`;
+    row.appendChild(speech);
+    body.appendChild(row);
 
     const pwdBox = document.createElement('div');
-    pwdBox.style.cssText = 'background: #090e1a; border: 1px solid #334e77; padding: 8px; border-radius: 4px; font-family: monospace; letter-spacing: 2px; color: #ffcc00;';
-    pwdBox.innerText = `PASSWORD: ${pwd}`;
+    pwdBox.style.cssText = 'background: #090e1a; padding: 8px; font-size: 9px; color: #38bdf8; border: 1px solid #1e293b;';
+    pwdBox.innerText = `PASSWORD: ${encodePassword(c)}`;
     body.appendChild(pwdBox);
 
     if (canAdv) {
       body.appendChild(this.createBtn(
         c.division === 'B' ? 'ADVANCE TO DIVISION A' : 'LAUNCH SPACE TRAVEL',
-        () => {
-          advanceChampionship(c);
-          this.render();
-        },
-        '#28a745',
+        () => { advanceChampionship(c); if (c.division === 'B') this.setScreen('travel'); else this.render(); },
+        '#16a34a',
       ));
     }
-
     body.appendChild(this.createBtn('RETURN TO HUB', () => this.setScreen('hub')));
   }
 
+  private renderTravel(): void {
+    const { body } = this.createCard('HYPERSPACE SPACE TRAVEL', '500px');
+    const warpBox = document.createElement('div');
+    warpBox.style.cssText = 'background: #030712; border: 2px solid #38bdf8; border-radius: 4px; padding: 20px; text-align: center; color: #38bdf8; font-size: 10px; line-height: 1.6;';
+    warpBox.innerHTML = `<div>&starf; &starf; &starf;</div><div style="color: #facc15; margin: 6px 0;">WARPING TO: ${this.champ.planet.toUpperCase()}</div><div>INTERPLANETARY TRANSIT ENGAGED</div>`;
+    body.append(warpBox, this.createBtn('ENTER NEW PLANET', () => this.setScreen('hub'), '#16a34a'));
+  }
+
   private renderPassword(): void {
-    const { body } = this.createCard('ENTER PASSWORD', '380px');
+    const { body } = this.createCard('ENTER PASSWORD', '420px');
     const input = document.createElement('input');
     input.type = 'text';
     input.placeholder = 'XXXX-XXXX-XXXX';
     input.maxLength = 14;
-    input.style.cssText = 'background: #090e1a; border: 2px solid #3b5f9e; border-radius: 4px; color: #ffcc00; font-family: monospace; font-size: 16px; padding: 10px; text-align: center; text-transform: uppercase; letter-spacing: 2px;';
-    body.appendChild(input);
+    input.style.cssText = 'background: #090e1a; border: 2px solid #3b82f6; color: #facc15; font-family: inherit; font-size: 12px; padding: 10px; text-align: center; text-transform: uppercase;';
 
     const feedback = document.createElement('div');
-    feedback.style.cssText = 'color: #ef4444; font-size: 13px; min-height: 16px;';
-    body.appendChild(feedback);
+    feedback.style.cssText = 'color: #ef4444; font-size: 8px; min-height: 12px;';
 
-    body.appendChild(this.createBtn('RESTORE GAME', () => {
-      const restored = decodePassword(input.value);
-      if (restored) {
-        Object.assign(this.champ, restored);
-        this.setScreen('hub');
-      } else {
-        feedback.innerText = 'INVALID PASSWORD CHECKSUM';
-      }
-    }, '#28a745'));
-
-    body.appendChild(this.createBtn('BACK TO TITLE', () => this.setScreen('title')));
+    body.append(
+      input,
+      feedback,
+      this.createBtn('RESTORE GAME', () => {
+        const restored = decodePassword(input.value);
+        if (restored) { Object.assign(this.champ, restored); this.setScreen('hub'); }
+        else { feedback.innerText = 'INVALID PASSWORD CHECKSUM'; }
+      }, '#16a34a'),
+      this.createBtn('BACK TO TITLE', () => this.setScreen('title'), '#475569')
+    );
   }
 }
