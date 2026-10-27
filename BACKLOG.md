@@ -104,7 +104,7 @@ Use the V0x prefix in commits. How to compare (every V milestone):
   Done when: race shots show glowing red studs and lights in a real browser screenshot (take one with the
     preview, not headless), verify passes.
 
-- [ ] V05 Combat feel like the reference
+- [x] V05 Combat feel like the reference
   - Grey smoke puffs from damaged cars (heavier as armor drops), explosion with fireball, debris and flash,
     muzzle flash, mine and oil meshes that read at camera distance, "is about to blow" when one sphere is left.
   Done when: `latest-ref-action.png` matches the second reference in feel; verify passes.

@@ -20,16 +20,29 @@ test('captures three Chem VI reference situations matching the SNES benchmark', 
   });
   await page.screenshot({ path: '.run/shots/latest-ref-start.png' });
 
-  // 2. Situation 2: Mid-race action with damaged smoking car and rank labels (latest-ref-action.png)
+  // 2. Situation 2: Mid-race action with damaged smoking car, explosion, and mine (latest-ref-action.png)
   await page.evaluate(() => {
     window.__game!.setAutopilot(true);
     // 180 frames of countdown + 45 frames of racing to get cars into side-by-side racing action
     window.__game!.step(225);
-    // Damage cars 0 and 1 so they trail grey smoke puffs matching snes-race-hd.webp
+    // Damage cars 0 and 1 so they trail heavy billowing grey smoke matching snes-race-hd.webp
     window.__game!.setCarArmor?.(0, 80);
     window.__game!.setCarArmor?.(1, 80);
     // Step frame by frame for particles to billow behind the cars
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 15; i++) {
+      window.__game!.step(1);
+    }
+    const snap = window.__game!.snapshot() as any;
+    const cars = snap.cars;
+    const leadCar = cars[0];
+    // Fire forward weapon to produce visible muzzle flash at vehicle front
+    window.__game!.fireWeapon?.(0);
+    // Spawn spiked floating mine with flashing LED beacon ahead on track
+    window.__game!.spawnMine?.({ x: leadCar.x + 8, y: -179.5 }, leadCar.z);
+    // Trigger dynamic combat explosion in frame on open track
+    window.__game!.triggerExplosion?.({ x: leadCar.x + 2.5, y: -181.8 }, leadCar.z);
+    // Advance 4 frames for the explosion core, shockwave ring, and tumbling debris to expand
+    for (let i = 0; i < 4; i++) {
       window.__game!.step(1);
     }
     window.__game!.pixelStats();

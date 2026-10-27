@@ -167,13 +167,15 @@ export function stepCombat(
       const target = cars[cIdx]!;
       const d = Math.hypot(p.pos.x - target.pos.x, p.pos.y - target.pos.y);
       if (d < PROJECTILE_HIT_RADIUS) {
+        const prevArmor = target.armor;
         target.armor -= p.damage;
         hit = true;
         combat.events.push({ type: 'hit', targetIndex: cIdx, sourceIndex: p.ownerIndex });
-        if (target.armor > 0 && target.armor <= 100) {
+        if (prevArmor > 100 && target.armor > 0 && target.armor <= 100) {
           combat.events.push({ type: 'about_to_blow', carIndex: cIdx });
         }
         if (target.armor <= 0) {
+          target.respawnTimer = WEAPON.RESPAWN_DELAY;
           combat.explosions.push({ pos: { x: target.pos.x, y: target.pos.y }, z: target.z, time: 1.0 });
           cars[p.ownerIndex]!.charges = Math.min(7, cars[p.ownerIndex]!.charges + 1);
           (cars[p.ownerIndex] as any).kills = ((cars[p.ownerIndex] as any).kills ?? 0) + 1;
@@ -203,14 +205,16 @@ export function stepCombat(
       const target = cars[cIdx]!;
       const d = Math.hypot(m.pos.x - target.pos.x, m.pos.y - target.pos.y);
       if (d < MINE_TRIGGER_RADIUS) {
+        const prevArmor = target.armor;
         target.armor -= m.damage;
         detonated = true;
         combat.explosions.push({ pos: { x: m.pos.x, y: m.pos.y }, z: m.z, time: 1.0 });
         combat.events.push({ type: 'hit', targetIndex: cIdx, sourceIndex: m.ownerIndex });
-        if (target.armor > 0 && target.armor <= 100) {
+        if (prevArmor > 100 && target.armor > 0 && target.armor <= 100) {
           combat.events.push({ type: 'about_to_blow', carIndex: cIdx });
         }
         if (target.armor <= 0) {
+          target.respawnTimer = WEAPON.RESPAWN_DELAY;
           if (cIdx !== m.ownerIndex) {
             (cars[m.ownerIndex] as any).kills = ((cars[m.ownerIndex] as any).kills ?? 0) + 1;
           }
@@ -259,8 +263,10 @@ export function stepCombat(
   for (let i = 0; i < cars.length; i++) {
     const car = cars[i]!;
     if (car.armor <= 0) {
-      (car as any).respawnTimer = ((car as any).respawnTimer ?? WEAPON.RESPAWN_DELAY) - dt;
-      if ((car as any).respawnTimer <= 0) {
+      if (car.respawnTimer > 0) {
+        car.respawnTimer -= dt;
+      }
+      if (car.respawnTimer <= 0) {
         // Respawn on centerline
         const proj = projectOnTrack(track, car.pos);
         const smp = track.samples[proj.index]!;
@@ -271,7 +277,7 @@ export function stepCombat(
         car.vel.x = 0;
         car.vel.y = 0;
         car.armor = 300;
-        (car as any).respawnTimer = 0;
+        car.respawnTimer = 0;
       }
     }
   }

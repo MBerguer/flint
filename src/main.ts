@@ -239,6 +239,9 @@ const loop = new FixedLoop({
         const c = cars[ev.carIndex ?? 0]!;
         particles.emitSparks(c.pos, c.z);
         renderer.iso.addTrauma(0.25);
+      } else if (ev.type === 'weapon_fire') {
+        const c = cars[ev.carIndex ?? 0]!;
+        particles.emitMuzzleFlash(c.pos, c.z, c.heading);
       }
     }
     for (const c of cars) {
@@ -307,47 +310,61 @@ const api: DebugApi = {
       cars: cars.map((c) => ({ x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, speed: carSpeed(c), lap: c.lap.lap })),
       race: { phase: race.phase, lap: race.lap, position: race.position, laps: race.laps, results: race.results },
       combat: {
-        kills: cars.map((c) => c.kills),
-        armor: cars.map((c) => c.armor),
-        charges: cars.map((c) => c.charges),
-        projectiles: combat.projectiles.length,
-        mines: combat.mines.length,
-        hazards: hazards.length,
+        kills: cars.map((c) => c.kills), armor: cars.map((c) => c.armor), charges: cars.map((c) => c.charges),
+        projectiles: combat.projectiles.length, mines: combat.mines.length, hazards: hazards.length,
       },
       planet: activePlanet,
-      audio: {
-        music: audio.options.music,
-        sfx: audio.options.sfx,
-        announcer: audio.options.announcer,
-      },
+      audio: { music: audio.options.music, sfx: audio.options.sfx, announcer: audio.options.announcer },
       optionsOpen: optionsOverlay.isOpen(),
       championship: {
-        driver: champ.driver.name,
-        money: champ.money,
-        score: champ.score,
-        raceNumber: champ.raceNumber,
-        planet: champ.planet,
-        division: champ.division,
+        driver: champ.driver.name, money: champ.money, score: champ.score,
+        raceNumber: champ.raceNumber, planet: champ.planet, division: champ.division,
         screen: screenManager.getScreen(),
       },
     };
   },
-  setScreen(name: string) {
-    screenManager.setScreen(name as ScreenName);
-  },
+  setScreen(name: string) { screenManager.setScreen(name as ScreenName); },
   setAudioOptions(opts) {
     if (opts.music !== undefined) audio.setMusic(opts.music);
     if (opts.sfx !== undefined) audio.setSfx(opts.sfx);
     if (opts.announcer !== undefined) audio.setAnnouncer(opts.announcer);
   },
-  toggleOptions() {
-    optionsOverlay.toggle();
-  },
-  togglePhotoMode(focusPos, focusZ) {
-    return photoMode.toggle(focusPos, focusZ);
-  },
+  toggleOptions() { optionsOverlay.toggle(); },
+  togglePhotoMode(focusPos, focusZ) { return photoMode.toggle(focusPos, focusZ); },
   setCarArmor(carIndex, armor) {
-    if (cars[carIndex]) cars[carIndex]!.armor = armor;
+    const c = cars[carIndex];
+    if (c) {
+      const prev = c.armor;
+      c.armor = armor;
+      if (prev > 100 && armor > 0 && armor <= 100) {
+        combat.events.push({ type: 'about_to_blow', carIndex });
+      }
+    }
+  },
+  triggerExplosion(pos, z = 6) {
+    combat.explosions.push({ pos: { x: pos.x, y: pos.y }, z, time: 1.0 });
+    particles.emitExplosion(pos, z);
+    renderer.iso.addTrauma(0.7);
+  },
+  spawnMine(pos, z = 6) {
+    combat.mines.push({ id: combat.nextId++, ownerIndex: 0, pos: { x: pos.x, y: pos.y }, z, damage: 90, life: 20 });
+  },
+  fireWeapon(carIndex) {
+    const c = cars[carIndex];
+    if (c) {
+      particles.emitMuzzleFlash(c.pos, c.z, c.heading);
+      const fwd = { x: Math.cos(c.heading), y: Math.sin(c.heading) };
+      combat.projectiles.push({
+        id: combat.nextId++,
+        ownerIndex: carIndex,
+        pos: { x: c.pos.x + fwd.x * 2.5, y: c.pos.y + fwd.y * 2.5 },
+        vel: { x: fwd.x * 70, y: fwd.y * 70 },
+        z: c.z + 0.4,
+        damage: 40,
+        life: 1.2,
+      });
+      combat.events.push({ type: 'weapon_fire', carIndex });
+    }
   },
   setBloom(enabled) {
     renderer.setBloom(enabled);

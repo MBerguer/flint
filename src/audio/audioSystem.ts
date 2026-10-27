@@ -85,6 +85,7 @@ export class AudioSystem {
         const isPriority =
           ev.type === 'finished' ||
           ev.type === 'player_destroyed' ||
+          ev.type === 'about_to_blow' ||
           ev.type === 'last_lap';
         this.announcer.speak(phrase, isPriority);
       }

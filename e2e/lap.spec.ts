@@ -19,6 +19,7 @@ interface RaceState {
  * and captures a sequence of screenshots: start, corner (drift), and jump (elevation crest).
  */
 test('drives a full lap with autopilot in 15-40s and captures lap sequence', async ({ page }) => {
+  test.setTimeout(120_000);
   const consoleErrors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text());

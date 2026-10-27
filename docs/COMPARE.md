@@ -133,3 +133,22 @@ Replace the legacy box plateau (`plateauMesh.ts`) across all 6 planets with the 
 - [x] `latest-atmosphere.png` shows smooth atmospheric depth fog receding into the planet sky on Inferno.
 - [x] All Playwright smoke tests and Vitest tests pass.
 - [x] No first-second differences remain for V04.
+
+---
+
+## V05: Combat Feel like the Reference
+
+### Visual Objectives
+- Multi-shaded grey and dark soot smoke billowing behind damaged cars, expanding heavily when armor drops to <= 100 hp (1 sphere left).
+- Explosions rendered with an incandescent fireball core, expanding shockwave ring along the ground, tumbling metallic debris fragments subject to heavy gravity, and glowing sparks shower.
+- Firing weapon creates a visible muzzle flash at the front weapon mount with forward-spraying spark cone and plasma bolt.
+- Mines rendered as spiked floating disks with perimeter cones, hazard yellow-orange rim, floating bobbing animation, and a flashing red LED beacon dome.
+- Oil puddles rendered with viscous petroleum body, dark iridescent sheen ring with petrol violet/cyan reflection, and organic secondary spill lobes.
+- Larry "Supermouth" Huffman calls `"<Driver> is about to blow!"` with priority when a car's armor drops to <= 100 hp.
+- Verified in `.run/shots/latest-ref-action.png` matching `docs/reference/snes-race-hd.webp` in action, smoke, mine, explosion, and ranking.
+
+### Comparison Outcome
+- [x] `latest-ref-action.png` captures billowing damage smoke, expanding explosion core and shockwave ring, tumbling debris, forward plasma fire, and floating spiked mine.
+- [x] Mines and oil puddles read clearly from the isometric camera angle.
+- [x] Larry calls "about to blow" when armor <= 100.
+- [x] Verified by `tests/combat.test.ts` and `e2e/refChem6.spec.ts`.

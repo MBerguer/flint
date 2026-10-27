@@ -142,17 +142,34 @@ Last updated: Milestone V04 complete (Glow and atmosphere with UnrealBloomPass a
   - Legacy `plateauMesh.ts` completely eliminated.
   - Probe tests and screenshots in `e2e/trackKit.spec.ts` for all 6 planets (`latest-kit-<planet>.png`).
   - `docs/COMPARE.md` updated with visual specifications and verification results.
+- **All 36 Tracks (V03):**
+  - Encoded all 36 original tracks across the 6 planets with machine-precision closure (`closureError < 0.05`, `headingError < 1e-4`).
+  - Track registry and season order in `src/data/tracks/allTracks.ts` guaranteeing each track is visited twice per season.
+  - Verified by `tests/tracks.test.ts`.
+- **Glow and Atmosphere (V04):**
+  - Integrated `UnrealBloomPass` postprocessing for emissive studs, column lights, vehicle headlights, weapon projectiles, and turbo arrows.
+  - Subtle atmospheric depth haze on distant ground using `THREE.Fog(skyColor, 420, 650)`.
+  - Captured in `.run/shots/latest-glow.png` and `.run/shots/latest-atmosphere.png`.
+- **Combat Feel like Reference (V05):**
+  - Billowing multi-shaded grey/soot damage smoke expanding when car armor <= 100.
+  - Multi-tier dynamic explosions with expanding fireball core, shockwave ring along track, tumbling metallic debris fragments subject to gravity, and sparks shower.
+  - Forward weapon firing with visible muzzle flash and forward spark cone.
+  - Spiked floating disk mines with perimeter spikes, hazard rim, and flashing red LED beacon.
+  - Oil puddles with dark iridescent petrol sheen and secondary spill lobes.
+  - Larry "Supermouth" Huffman calls `"<Driver> is about to blow!"` when armor drops to <= 100 hp.
+  - Captured in `.run/shots/latest-ref-action.png` matching `docs/reference/snes-race-hd.webp`.
+  - Tested in `tests/combat.test.ts` and `e2e/refChem6.spec.ts`.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
-  - Vitest unit tests (11 test suites, 54 tests pass)
+  - Vitest unit tests (13 test suites, 61 tests pass)
   - Production build (`vite build`)
-  - Playwright E2E tests (27 tests pass across all planets)
+  - Playwright E2E tests (28 tests pass across all planets)
 
 ## What is Broken / Unpolished on Screen
 
-- None of the core gameplay systems are broken. All 6 planets now use the authentic modular track kit.
+- None of the core gameplay systems or combat FX are broken. All 6 planets now use authentic modular track kits, 36 tracks, bloom glow, and authentic combat feel.
 
 ## Next Milestone
 
-- **V03: All 36 tracks** (Encode all missing tracks from RESEARCH.md 2.4 to 2.8, wire them into the championship season order, verify track closure and tests).
+- **V06: Menus and screens in the original's style** (Title, players, difficulty, driver select with portraits, Fast Eddie's dealer, 5-icon hub, Gordo's shop, Bay 2, results with trophies, planet travel, password).

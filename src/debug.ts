@@ -33,6 +33,12 @@ export interface DebugApi {
   togglePhotoMode?(focusPos?: { x: number; y: number }, focusZ?: number): boolean;
   /** set car armor for testing damage smoke */
   setCarArmor?(carIndex: number, armor: number): void;
+  /** trigger explosion at pos for visual testing */
+  triggerExplosion?(pos: { x: number; y: number }, z?: number): void;
+  /** spawn mine at pos for visual testing */
+  spawnMine?(pos: { x: number; y: number }, z?: number): void;
+  /** fire forward weapon from car index */
+  fireWeapon?(carIndex: number): void;
   /** toggle bloom postprocessing pass */
   setBloom?(enabled: boolean): void;
   /** photo mode status query */
