@@ -17,7 +17,7 @@ import { toThree } from './render/coords';
 import { carSpeed, type CarState } from './sim/car';
 import { NO_INPUT, type InputState } from './sim/types';
 import { createRace, createStartGrid, stepRace, placeOf, type RacePhase, type RaceState } from './sim/race';
-import { pixelStats, probePixels, measureFrameTimes, type DebugApi } from './debug';
+import { pixelStats, probePixels, measureFrameTimes, buildDebugApi, type DebugApi } from './debug';
 import { createMinimap, drawMinimap } from './ui/minimap';
 import { createResultsOverlay } from './ui/results';
 import { createCombatState, stepCombat, type CombatState } from './sim/combat';
@@ -181,11 +181,24 @@ function renderFrame(dt: number, draw = true): void {
     api.ready = true;
     return;
   }
+  const isRacing = screenManager.getScreen() === 'race';
+  if (!isRacing && !isShowroom) {
+    renderer.gl.domElement.style.display = 'none';
+    hud.container.style.display = 'none';
+    minimap.style.display = 'none';
+    if (minimapP2) minimapP2.style.display = 'none';
+    if (!api.ready) {
+      api.ready = true;
+      const loadEl = document.getElementById('loading');
+      if (loadEl) { loadEl.style.opacity = '0'; setTimeout(() => loadEl.remove(), 350); }
+    }
+    return;
+  }
+  renderer.gl.domElement.style.display = 'block';
   if (planetProps) {
     planetProps.update(performance.now() / 1000, dt);
   }
   hazardsFx.update(performance.now() / 1000);
-  const isRacing = screenManager.getScreen() === 'race';
   hud.container.style.display = isRacing ? 'flex' : 'none';
   minimap.style.display = isRacing ? 'block' : 'none';
   if (minimapP2) minimapP2.style.display = isRacing ? 'block' : 'none';
@@ -227,6 +240,15 @@ function renderFrame(dt: number, draw = true): void {
 const loop = new FixedLoop({
   step(dt: number) {
     if (photoMode.isActive()) return;
+    const isRacing = screenManager.getScreen() === 'race';
+    if (!isRacing) {
+      if (!api.ready) {
+        api.ready = true;
+        const loadEl = document.getElementById('loading');
+        if (loadEl) { loadEl.style.opacity = '0'; setTimeout(() => loadEl.remove(), 350); }
+      }
+      return;
+    }
     tick++;
     const phase = race.phase;
     const inputs: InputState[] = [];
@@ -286,107 +308,46 @@ const loop = new FixedLoop({
   },
 });
 
-const api: DebugApi = {
-  ready: false,
+const api: DebugApi = buildDebugApi({
   errors,
-  setManual(manual) {
-    loop.manual = manual;
-    // manual stepping means a script is driving the game: keep it quiet
-    if (manual) audio.setSilent(true);
-  },
-  setAutopilot(enabled) {
-    autopilotEnabled = enabled;
-  },
-  step(n) {
-    loop.stepN(n);
-    // no draw here: software WebGL makes every frame expensive, so scripted stepping only updates state
-    renderFrame(n * (1 / 60), false);
-  },
-  setInput(player: number, value) {
-    input.setOverride(player, value);
-  },
-  pixelStats() {
-    if (needsDraw) drawScene();
-    return pixelStats(renderer.gl.domElement);
-  },
+  loop,
+  audio,
+  setAutopilot: (e) => { autopilotEnabled = e; },
+  renderFrame,
+  setInputOverride: (p, v) => input.setOverride(p, v),
+  drawScene,
+  getNeedsDraw: () => needsDraw,
   minimap,
-  minimapStats() {
-    return pixelStats(minimap);
-  },
-  snapshot() {
-    return {
-      tick,
-      showroom: isShowroom,
-      isSplit,
-      track: { id: track.def.id, length: track.length, samples: track.samples },
-      player: { x: player.pos.x, y: player.pos.y, z: player.z, heading: player.heading, speed: carSpeed(player), lap: player.lap.lap },
-      cars: cars.map((c) => ({ x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, speed: carSpeed(c), lap: c.lap.lap })),
-      race: { phase: race.phase, lap: race.lap, position: race.position, laps: race.laps, results: race.results },
-      combat: {
-        kills: cars.map((c) => c.kills), armor: cars.map((c) => c.armor), charges: cars.map((c) => c.charges),
-        projectiles: combat.projectiles.length, mines: combat.mines.length, hazards: hazards.length,
-      },
-      planet: activePlanet,
-      audio: { music: audio.options.music, sfx: audio.options.sfx, announcer: audio.options.announcer },
-      optionsOpen: optionsOverlay.isOpen(),
-      championship: {
-        driver: champ.driver.name, money: champ.money, score: champ.score,
-        raceNumber: champ.raceNumber, planet: champ.planet, division: champ.division,
-        screen: screenManager.getScreen(),
-      },
-    };
-  },
-  setScreen(name: string) { screenManager.setScreen(name as ScreenName); },
-  setAudioOptions(opts) {
-    if (opts.music !== undefined) audio.setMusic(opts.music);
-    if (opts.sfx !== undefined) audio.setSfx(opts.sfx);
-    if (opts.announcer !== undefined) audio.setAnnouncer(opts.announcer);
-  },
-  toggleOptions() { optionsOverlay.toggle(); },
-  togglePhotoMode(focusPos, focusZ) { return photoMode.toggle(focusPos, focusZ); },
-  setCarArmor(carIndex, armor) {
-    const c = cars[carIndex];
-    if (c) {
-      const prev = c.armor;
-      c.armor = armor;
-      if (prev > 100 && armor > 0 && armor <= 100) {
-        combat.events.push({ type: 'about_to_blow', carIndex });
-      }
-    }
-  },
-  triggerExplosion(pos, z = 6) {
-    combat.explosions.push({ pos: { x: pos.x, y: pos.y }, z, time: 1.0 });
-    particles.emitExplosion(pos, z);
-    renderer.iso.addTrauma(0.7);
-  },
-  spawnMine(pos, z = 6) {
-    combat.mines.push({ id: combat.nextId++, ownerIndex: 0, pos: { x: pos.x, y: pos.y }, z, damage: 90, life: 20 });
-  },
-  fireWeapon(carIndex) {
-    const c = cars[carIndex];
-    if (c) {
-      particles.emitMuzzleFlash(c.pos, c.z, c.heading);
-      const fwd = { x: Math.cos(c.heading), y: Math.sin(c.heading) };
-      combat.projectiles.push({
-        id: combat.nextId++, ownerIndex: carIndex, pos: { x: c.pos.x + fwd.x * 2.5, y: c.pos.y + fwd.y * 2.5 },
-        vel: { x: fwd.x * 70, y: fwd.y * 70 }, z: c.z + 0.4, damage: 40, life: 1.2,
-      });
-      combat.events.push({ type: 'weapon_fire', carIndex });
-    }
-  },
-  setBloom(enabled) {
-    renderer.setBloom(enabled);
-  },
-  photoMode: {
-    isActive: () => photoMode.isActive(),
-    getSamples: () => photoMode.getSamples(),
-  },
-  measurePerformance: measureFrameTimes,
-  probe(points) {
-    drawScene();
-    return probePixels(renderer.gl.domElement, points, (p) => toThree(p.x, p.y, p.z).project(renderer.iso.camera));
-  },
-};
+  getSnapshot: () => ({
+    tick,
+    showroom: isShowroom,
+    isSplit,
+    track: { id: track.def.id, length: track.length, samples: track.samples },
+    player: { x: player.pos.x, y: player.pos.y, z: player.z, heading: player.heading, speed: carSpeed(player), lap: player.lap.lap },
+    cars: cars.map((c) => ({ x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, speed: carSpeed(c), lap: c.lap.lap })),
+    race: { phase: race.phase, lap: race.lap, position: race.position, laps: race.laps, results: race.results },
+    combat: {
+      kills: cars.map((c) => c.kills), armor: cars.map((c) => c.armor), charges: cars.map((c) => c.charges),
+      projectiles: combat.projectiles.length, mines: combat.mines.length, hazards: hazards.length,
+    },
+    planet: activePlanet,
+    audio: { music: audio.options.music, sfx: audio.options.sfx, announcer: audio.options.announcer },
+    optionsOpen: optionsOverlay.isOpen(),
+    championship: {
+      driver: champ.driver.name, money: champ.money, score: champ.score,
+      raceNumber: champ.raceNumber, planet: champ.planet, division: champ.division,
+      screen: screenManager.getScreen(),
+    },
+  }),
+  setScreen: (name) => screenManager.setScreen(name as ScreenName),
+  optionsOverlay,
+  photoMode,
+  cars,
+  combat,
+  particles,
+  renderer,
+  toThree,
+});
 window.__game = api;
 loop.start();
 

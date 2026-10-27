@@ -1,6 +1,25 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
+async function assertScreenCoversRaceAndPaused(page: any) {
+  const tick1 = ((await page.evaluate(() => window.__game!.snapshot())) as any).tick;
+  await page.waitForTimeout(1000);
+  const tick2 = ((await page.evaluate(() => window.__game!.snapshot())) as any).tick;
+  expect(tick2).toBe(tick1);
+
+  const canvasHiddenOrCovered = await page.evaluate(() => {
+    const canvas = document.querySelector('#app canvas') as HTMLElement | null;
+    if (!canvas) return true;
+    const canvasStyle = window.getComputedStyle(canvas);
+    if (canvasStyle.display === 'none' || canvasStyle.visibility === 'hidden') return true;
+    const flow = document.getElementById('flow-container');
+    if (!flow) return false;
+    const flowStyle = window.getComputedStyle(flow);
+    return flowStyle.display !== 'none' && flowStyle.position === 'fixed' && flowStyle.opacity !== '0';
+  });
+  expect(canvasHiddenOrCovered).toBe(true);
+}
+
 test('walks through every screen and captures pixel-faithful shots per RESEARCH 7.4', async ({ page }) => {
   test.setTimeout(120_000);
   const consoleErrors: string[] = [];
@@ -15,44 +34,54 @@ test('walks through every screen and captures pixel-faithful shots per RESEARCH 
   await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 20_000 });
 
   // 1. Title Screen
+  await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-title.png' });
 
   // 2. Players Screen
   await page.locator('#flow-container button', { hasText: 'NEW GAME' }).click();
+  await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-players.png' });
 
   // 3. Difficulty Screen
   await page.locator('#flow-container button', { hasText: 'ONE PLAYER' }).click();
+  await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-difficulty.png' });
 
   // 4. Driver Select Screen (Hero selection with portraits)
   await page.locator('#flow-container button', { hasText: 'ROOKIE' }).click();
+  await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-driver.png' });
 
   // 5. Dealer Screen (Fast Eddie's with Eddie portrait and turntable)
   await page.locator('#flow-container button', { hasText: 'CHOOSE DRIVER' }).click();
+  await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-dealer.png' });
 
   // 6. Hub Screen (5 original icons, dual portraits, championship stats)
   await page.locator('#flow-container button', { hasText: 'PURCHASE VEHICLE' }).click();
+  await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-hub.png' });
 
   // 7. Shop Screen (Gordo the Saurion's gift shop with Gordo portrait)
   await page.locator('#flow-container button', { hasText: 'SHOP' }).click();
+  await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-shop.png' });
   await page.locator('#flow-container button', { hasText: 'RETURN TO HUB' }).click();
 
   // 8. Bay 2 Screen (Captain Braddock with Braddock portrait and password)
   await page.locator('#flow-container button', { hasText: 'BAY 2' }).click();
+  await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-bay2.png' });
   await page.locator('#flow-container button', { hasText: 'RETURN TO HUB' }).click();
 
   // 9. Space Travel Screen
   await page.evaluate(() => window.__game!.setScreen?.('travel'));
+  await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-travel.png' });
 
   // 10. Password Screen
   await page.evaluate(() => window.__game!.setScreen?.('password'));
+  await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-password.png' });
 
   // 11. Results Overlay with trophy icons and podium places

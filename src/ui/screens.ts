@@ -21,12 +21,21 @@ export class ScreenManager {
     this.overlay = document.createElement('div');
     this.overlay.id = 'flow-container';
     this.overlay.style.cssText = `
-      position: absolute;
+      position: fixed;
       inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at center, #0a1122 0%, #03060c 100%);
       pointer-events: auto;
       font-family: 'Press Start 2P', monospace;
       user-select: none;
       z-index: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      padding: 16px;
     `;
     this.container.appendChild(this.overlay);
     this.render();
@@ -66,25 +75,28 @@ export class ScreenManager {
     }
   }
 
-  private createCard(title: string, width = '480px'): { box: HTMLElement; body: HTMLElement } {
+  private createCard(title: string, width = '520px'): { box: HTMLElement; body: HTMLElement } {
     const box = document.createElement('div');
     box.style.cssText = `
-      background: #080e1c;
+      background: rgba(8, 14, 28, 0.98);
       border: 4px solid #3b5998;
-      border-radius: 6px;
-      box-shadow: 0 0 24px rgba(0, 140, 255, 0.45);
-      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 32px rgba(0, 140, 255, 0.5);
+      padding: 24px;
       width: ${width};
-      max-width: 90vw;
+      max-width: 95vw;
+      max-height: 90vh;
+      overflow-y: auto;
       color: #fff;
       display: flex;
       flex-direction: column;
       gap: 14px;
       text-align: center;
+      box-sizing: border-box;
     `;
     const h = document.createElement('div');
     h.innerText = title;
-    h.style.cssText = 'font-size: 14px; font-weight: bold; color: #facc15; letter-spacing: 1px;';
+    h.style.cssText = 'font-size: 13px; font-weight: bold; color: #facc15; letter-spacing: 1px;';
     box.appendChild(h);
 
     const body = document.createElement('div');

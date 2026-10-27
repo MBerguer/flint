@@ -1,9 +1,20 @@
 # State of Flint Racer
 
-Last updated: Milestone W01 complete (Data fidelity verified against docs/RESEARCH.md with tests/fidelity.test.ts).
+Last updated: Milestone W02 complete (Menu screens are full screens, race canvas hidden, simulation paused on menus).
 
 ## What Works
 
+- **Screens are Full Screens (W02):**
+  - All 11 menu screens from `docs/RESEARCH.md 7.4` now occupy the full viewport with an opaque 16-bit retro background (`background: radial-gradient(circle at center, #0a1122 0%, #03060c 100%)`).
+  - The 3D race canvas is hidden (`renderer.gl.domElement.style.display = 'none'`) while any menu screen is active, and the simulation loop does not step or advance `tick`.
+  - Verified by `npx playwright test e2e/screens.spec.ts`:
+    ```
+    Running 1 test using 1 worker
+
+    [1/1] …s through every screen and captures pixel-faithful shots per RESEARCH 7.4
+      1 passed (25.2s)
+    ```
+    Every menu screen confirms `snapshot().tick` does not change over 1 second and the game canvas is completely hidden or covered.
 - **Data Fidelity (W01):**
   - Drivers, AI opponents, bosses, cars, armaments, parts upgrades, points, prize money, and planet requirements verified strictly against `docs/RESEARCH.md` with explicit line citations in comments.
   - Driver skills now affect car physics via `src/sim/stats.ts` (`computeCarPhysics`), altering top speed, acceleration, cornering rate, and landing speed retention.

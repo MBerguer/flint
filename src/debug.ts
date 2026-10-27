@@ -1,4 +1,9 @@
 import type { InputState } from './sim/types';
+import type { CarState } from './sim/car';
+import type { CombatState } from './sim/combat';
+import type { ParticlesHandle } from './render/particles';
+import type { Renderer } from './render/renderer';
+import type * as THREE from 'three';
 
 /**
  * Test hooks exposed as `window.__game`. The e2e tests and the agent use these to drive the game
@@ -157,4 +162,119 @@ export function measureFrameTimes(durationSec = 10): Promise<{ avgFps: number; m
     }
     requestAnimationFrame(frame);
   });
+}
+
+export interface DebugApiContext {
+  errors: string[];
+  loop: { manual: boolean; stepN(n: number): void };
+  audio: {
+    setSilent(s: boolean): void;
+    setMusic(m: boolean): void;
+    setSfx(s: boolean): void;
+    setAnnouncer(a: boolean): void;
+    options: { music: boolean; sfx: boolean; announcer: boolean };
+  };
+  setAutopilot(enabled: boolean): void;
+  renderFrame(dt: number, draw?: boolean): void;
+  setInputOverride(player: number, value: InputState | null): void;
+  drawScene(): void;
+  getNeedsDraw(): boolean;
+  minimap: HTMLCanvasElement;
+  getSnapshot(): Record<string, unknown>;
+  setScreen(name: string): void;
+  optionsOverlay: { isOpen(): boolean; toggle(): void };
+  photoMode: { isActive(): boolean; getSamples(): number; toggle(pos?: { x: number; y: number }, z?: number): boolean };
+  cars: CarState[];
+  combat: CombatState;
+  particles: ParticlesHandle;
+  renderer: Renderer;
+  toThree(x: number, y: number, z: number): THREE.Vector3;
+}
+
+export function buildDebugApi(ctx: DebugApiContext): DebugApi {
+  return {
+    ready: false,
+    errors: ctx.errors,
+    setManual(manual) {
+      ctx.loop.manual = manual;
+      if (manual) ctx.audio.setSilent(true);
+    },
+    setAutopilot(enabled) {
+      ctx.setAutopilot(enabled);
+    },
+    step(n) {
+      ctx.loop.stepN(n);
+      ctx.renderFrame(n * (1 / 60), false);
+    },
+    setInput(player, value) {
+      ctx.setInputOverride(player, value);
+    },
+    pixelStats() {
+      if (ctx.getNeedsDraw()) ctx.drawScene();
+      return pixelStats(ctx.renderer.gl.domElement);
+    },
+    minimap: ctx.minimap,
+    minimapStats() {
+      return pixelStats(ctx.minimap);
+    },
+    snapshot() {
+      return ctx.getSnapshot();
+    },
+    setScreen(name) {
+      ctx.setScreen(name);
+    },
+    setAudioOptions(opts) {
+      if (opts.music !== undefined) ctx.audio.setMusic(opts.music);
+      if (opts.sfx !== undefined) ctx.audio.setSfx(opts.sfx);
+      if (opts.announcer !== undefined) ctx.audio.setAnnouncer(opts.announcer);
+    },
+    toggleOptions() {
+      ctx.optionsOverlay.toggle();
+    },
+    togglePhotoMode(focusPos, focusZ) {
+      return ctx.photoMode.toggle(focusPos, focusZ);
+    },
+    setCarArmor(carIndex, armor) {
+      const c = ctx.cars[carIndex];
+      if (c) {
+        const prev = c.armor;
+        c.armor = armor;
+        if (prev > 100 && armor > 0 && armor <= 100) {
+          ctx.combat.events.push({ type: 'about_to_blow', carIndex });
+        }
+      }
+    },
+    triggerExplosion(pos, z = 6) {
+      ctx.combat.explosions.push({ pos: { x: pos.x, y: pos.y }, z, time: 1.0 });
+      ctx.particles.emitExplosion(pos, z);
+      ctx.renderer.iso.addTrauma(0.7);
+    },
+    spawnMine(pos, z = 6) {
+      ctx.combat.mines.push({ id: ctx.combat.nextId++, ownerIndex: 0, pos: { x: pos.x, y: pos.y }, z, damage: 90, life: 20 });
+    },
+    fireWeapon(carIndex) {
+      const c = ctx.cars[carIndex];
+      if (c) {
+        ctx.particles.emitMuzzleFlash(c.pos, c.z, c.heading);
+        const fwd = { x: Math.cos(c.heading), y: Math.sin(c.heading) };
+        ctx.combat.projectiles.push({
+          id: ctx.combat.nextId++, ownerIndex: carIndex, pos: { x: c.pos.x + fwd.x * 2.5, y: c.pos.y + fwd.y * 2.5 },
+          vel: { x: fwd.x * 70, y: fwd.y * 70 }, z: c.z + 0.4, damage: 40, life: 1.2,
+        });
+        ctx.combat.events.push({ type: 'weapon_fire', carIndex });
+      }
+    },
+    setBloom(enabled) {
+      ctx.renderer.setBloom(enabled);
+    },
+    photoMode: {
+      isActive: () => ctx.photoMode.isActive(),
+      getSamples: () => ctx.photoMode.getSamples(),
+    },
+    measurePerformance: measureFrameTimes,
+    probe(points) {
+      ctx.drawScene();
+      return probePixels(ctx.renderer.gl.domElement, points, (p) => ctx.toThree(p.x, p.y, p.z).project(ctx.renderer.iso.camera));
+    },
+  };
 }

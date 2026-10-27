@@ -136,7 +136,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
     drivers with different skills get different physics.
   Done when: `npx vitest run tests/fidelity.test.ts` passes and no value in src/ disagrees with RESEARCH.md.
 
-- [ ] W02 Screens are full screens
+- [x] W02 Screens are full screens
   - Each screen of RESEARCH.md 7.4 fills the window with its own background and art; nothing of the race is
     visible behind it. The race scene is not rendered and the sim does not step while a menu screen is shown.
   - E2E: on each menu screen, `snapshot().tick` does not change over 1 s and the game canvas is hidden or covered.
