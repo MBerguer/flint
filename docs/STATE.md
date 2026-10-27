@@ -1,9 +1,27 @@
 # State of Flint Racer
 
-Last updated: Milestone M16 complete (Antigravity run). All 16 milestones completed!
+Last updated: Milestone V03 complete (All 36 tracks built, closed, and wired into championship season order).
 
 ## What Works
 
+- **All 36 Tracks (V03):**
+  - All 36 tracks across the 6 planets encoded faithfully from RESEARCH.md 2.3–2.8 into `src/data/tracks/`.
+  - Machine-precision closure on all tracks (`closureError < 0.05`, `headingError < 1e-4`).
+  - S-bend jogs, waist transitions, chamfered diagonals, figure-8 crossings, and jump chasms verified.
+  - Centralized track catalog `src/data/tracks/allTracks.ts` mapping each planet and season race index.
+  - Championship season visits each track twice (`PLANET_RACES_COUNT[planet] == 2 * numTracks`).
+  - Automated test coverage in `tests/tracks.test.ts`.
+- **The Track Kit on Every Planet (V02):**
+  - Full modular track kit (`trackKit.ts`) running across all 6 planets with authentic styles in `src/render/trackStyles.ts`.
+  - Removed legacy box plateau (`plateauMesh.ts`).
+  - Road textures, curbs, studs, lights, wall columns, and ground props tailored per planet.
+- **Reference Look & Polish Pass (V01):**
+  - Ruby red studs and lights (`0xd90015`).
+  - Corner gun turrets with dual barrels and sensor eyes (`src/render/trackDecorations.ts`).
+  - Wall canisters with procedural red up-arrow sign plaques (`↑`).
+  - Dynamic damage smoke puffs trailing damaged vehicles (`src/render/particles.ts`).
+  - 2P split-screen dual viewports with independent minimaps (`#minimap-p1`) and adjusted HUD.
+  - Chem VI industrial ground props (silos, saddle tanks with hazard bands, pipe manifolds).
 - **Simulation & Determinism:** Pure sim layer (`src/sim`) running at fixed 60 Hz with seeded RNG. Deterministic physics, height elevation, slopes, and sim events.
 - **Driving Feel & Slopes (M02):**
   - Responsive acceleration, braking, and steering.

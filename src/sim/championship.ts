@@ -131,6 +131,15 @@ export const PLANET_RACES_COUNT: Record<PlanetType, number> = {
   inferno: 14,
 };
 
+export const PLANET_TRACK_COUNTS: Record<PlanetType, number> = {
+  chem6: 4,
+  drakonis: 5,
+  bogmire: 6,
+  newMojave: 7,
+  nho: 7,
+  inferno: 7,
+};
+
 export const DIFFICULTY_MAX_PLANET: Record<DifficultyType, PlanetType> = {
   rookie: 'bogmire',
   veteran: 'nho',

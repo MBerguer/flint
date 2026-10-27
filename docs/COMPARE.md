@@ -93,3 +93,26 @@ Replace the legacy box plateau (`plateauMesh.ts`) across all 6 planets with the 
 - [x] Probe tests in `e2e/trackKit.spec.ts` verify color and luminance on road and walls across all 6 planets.
 - [x] Screenshots captured and visually inspected in `.run/shots/latest-kit-<planet>.png`.
 - [x] No first-second differences remain for V02.
+
+---
+
+## V03: All 36 Tracks
+
+### Visual & Architectural Objectives
+- Encode all 36 tracks across the 6 planets per RESEARCH.md 2.3–2.8.
+- Resolve extraction artifacts from the SNES maps (e.g. S-bend jogs, waist transitions, diagonal chamfers, and gap alignments).
+- Ensure all 36 tracks build with machine-precision closure (`closureError < 0.05` and `headingError < 1e-4`).
+- Group tracks by planet:
+  - Chem VI: 4 tracks (`chem6-1.ts` to `chem6-4.ts`)
+  - Drakonis: 5 tracks (`drakonis-1.ts` to `drakonis-5.ts`)
+  - Bogmire: 6 tracks (`bogmire-1.ts` to `bogmire-6.ts`)
+  - New Mojave: 7 tracks (`newMojave-1.ts` to `newMojave-7.ts`)
+  - Nho: 7 tracks (`nho-1.ts` to `nho-7.ts`)
+  - Inferno: 7 tracks (`inferno-1.ts` to `inferno-7.ts`)
+- Wire all tracks into championship season order (`src/data/tracks/allTracks.ts`), ensuring every track is visited exactly twice per season (`PLANET_RACES_COUNT[planet] == 2 * numTracks`).
+- Provide automated verification in `tests/tracks.test.ts`.
+
+### Comparison Outcome
+- [x] All 36 tracks built with zero closure error.
+- [x] Season order visits each track twice per planet.
+- [x] `tests/tracks.test.ts` passes with 100% green coverage.

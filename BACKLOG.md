@@ -92,7 +92,7 @@ Use the V0x prefix in commits. How to compare (every V milestone):
   - Each planet gets an e2e shot `latest-kit-<planet>.png` and a probe test like `e2e/trackKit.spec.ts`.
   Done when: all six planets use the kit, each shot reads as its planet from RESEARCH.md, verify passes.
 
-- [ ] V03 All 36 tracks
+- [x] V03 All 36 tracks
   - Encode the missing tracks from RESEARCH.md 2.4 to 2.8 (Drakonis 2-5, Bogmire 2-6, New Mojave 2-7, Nho 2-7,
     Inferno 2-7), fixing the extraction artifacts the notes mention, and wire them into the season order.
   Done when: `tests/tracks.test.ts` builds and closes all 36 and the championship visits each track twice per

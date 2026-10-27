@@ -1,12 +1,7 @@
 import * as THREE from 'three';
 import type { TrackGeometry } from '../sim/track';
-import { buildTrackFromSpec } from '../sim/trackGrid';
-import { CHEM6_1 } from '../data/tracks/chem6-1';
-import { buildDrakonisTrack1, createDrakonis1Hazards } from '../data/tracks/drakonis-1';
-import { buildBogmireTrack1, createBogmire1Hazards } from '../data/tracks/bogmire-1';
-import { buildNewMojaveTrack1, createNewMojave1Hazards } from '../data/tracks/newMojave-1';
-import { buildNhoTrack1, createNho1Hazards } from '../data/tracks/nho-1';
-import { buildInfernoTrack1, createInferno1Hazards } from '../data/tracks/inferno-1';
+import { getTrackForRace, getTrackIndexForRace, getHazardsForTrack } from '../data/tracks/allTracks';
+import type { PlanetType } from '../sim/championship';
 import { type SurfaceHazard } from '../sim/hazards';
 import type { CarModelType } from './carMesh';
 
@@ -45,54 +40,55 @@ export interface PlanetSetup {
   props?: { group: THREE.Group; update(time: number, dt: number): void };
 }
 
-export function getPlanetSetup(search: string): PlanetSetup {
+export function getPlanetSetup(search: string, raceNumberOverride?: number): PlanetSetup {
   const isInferno = search.includes('planet=inferno');
   const isNho = search.includes('planet=nho');
   const isMojave = search.includes('planet=mojave') || search.includes('planet=new-mojave');
   const isBogmire = search.includes('planet=bogmire');
   const isDrakonis = search.includes('planet=drakonis');
 
-  let activePlanet = 'chem6';
-  let track: TrackGeometry = buildTrackFromSpec(CHEM6_1);
-  let hazards: SurfaceHazard[] = [];
+  let activePlanet: PlanetType = 'chem6';
   let carModels: CarModelType[] = ['dirtDevil', 'dirtDevil', 'dirtDevil', 'marauder'];
   let palette = CHEM6_PALETTE;
-  let props: { group: THREE.Group; update(time: number, dt: number): void } | undefined;
 
   if (isInferno) {
     activePlanet = 'inferno';
-    track = buildInfernoTrack1();
-    hazards = createInferno1Hazards(track);
     carModels = ['havac', 'havac', 'havac', 'havac'];
     palette = INFERNO_PALETTE;
-    props = buildInfernoProps(track);
   } else if (isNho) {
     activePlanet = 'nho';
-    track = buildNhoTrack1();
-    hazards = createNho1Hazards(track);
     carModels = ['havac', 'havac', 'battleTrak', 'airBlade'];
     palette = NHO_PALETTE;
-    props = buildNhoProps(track);
   } else if (isMojave) {
     activePlanet = 'newMojave';
-    track = buildNewMojaveTrack1();
-    hazards = createNewMojave1Hazards(track);
     carModels = ['battleTrak', 'battleTrak', 'airBlade', 'marauder'];
     palette = NEW_MOJAVE_PALETTE;
-    props = buildNewMojaveProps(track);
   } else if (isBogmire) {
     activePlanet = 'bogmire';
-    track = buildBogmireTrack1();
-    hazards = createBogmire1Hazards(track);
     carModels = ['battleTrak', 'battleTrak', 'dirtDevil', 'marauder'];
     palette = BOGMIRE_PALETTE;
-    props = buildBogmireProps(track);
   } else if (isDrakonis) {
     activePlanet = 'drakonis';
-    track = buildDrakonisTrack1();
-    hazards = createDrakonis1Hazards(track);
     carModels = ['airBlade', 'airBlade', 'dirtDevil', 'marauder'];
     palette = DRAKONIS_PALETTE;
+  }
+
+  const raceMatch = search.match(/(?:race|track)=(\d+)/);
+  const raceNumber = raceNumberOverride ?? (raceMatch ? parseInt(raceMatch[1]!, 10) : 1);
+  const track: TrackGeometry = getTrackForRace(activePlanet, raceNumber);
+  const trackIdx = getTrackIndexForRace(activePlanet, raceNumber);
+  const hazards: SurfaceHazard[] = getHazardsForTrack(activePlanet, trackIdx, track);
+
+  let props: { group: THREE.Group; update(time: number, dt: number): void } | undefined;
+  if (activePlanet === 'inferno') {
+    props = buildInfernoProps(track);
+  } else if (activePlanet === 'nho') {
+    props = buildNhoProps(track);
+  } else if (activePlanet === 'newMojave') {
+    props = buildNewMojaveProps(track);
+  } else if (activePlanet === 'bogmire') {
+    props = buildBogmireProps(track);
+  } else if (activePlanet === 'drakonis') {
     props = buildDrakonisProps(track);
   } else {
     props = buildChem6Props(track);
