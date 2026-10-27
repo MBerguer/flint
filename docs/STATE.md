@@ -1,8 +1,53 @@
 # State of Flint Racer
 
-Last updated: Milestone W03 complete (Readable combat with trailing damage smoke, layered fireball explosion, and deconflicted position labels).
+Last updated: Milestone W04 complete (Measured performance script and benchmark on GPU-backed Chrome at 1920x1080).
 
 ## What Works
+
+- **Measured Performance (W04):**
+  - Added `npm run bench` (`scripts/bench.mjs`) which launches a real GPU-backed Google Chrome browser (`channel: 'chrome'`, headed), runs a 4-car autopilot race at 1920x1080 for 10 seconds in High quality and 10 seconds in Low quality, and records frame times to `.run/bench.json`.
+  - Command: `npm run bench`
+    ```
+    > flint-racer@0.2.0 bench
+    > node scripts/bench.mjs
+
+    Starting preview server on port 5198...
+    Launching headed Chrome for GPU-backed performance benchmark at 1920x1080...
+
+    --- Benchmarking HIGH Quality (10 s) ---
+    HIGH Quality: 68 fps (avg), p95=9.3 ms, p99=9.7 ms, 696 frames
+
+    --- Benchmarking LOW Quality (10 s) ---
+    LOW Quality: 118 fps (avg), p95=9.3 ms, p99=9.8 ms, 1176 frames
+
+    Benchmark successfully written to .run/bench.json
+    ```
+  - Saved in `.run/bench.json`:
+    ```json
+    {
+      "timestamp": "2026-10-27T20:23:43.680Z",
+      "resolution": "1920x1080",
+      "browser": "Google Chrome (headed, GPU)",
+      "highQuality": {
+        "avgFps": 68,
+        "minFps": 1,
+        "p95Ms": 9.3,
+        "p99Ms": 9.7,
+        "frameCount": 696
+      },
+      "lowQuality": {
+        "avgFps": 118,
+        "minFps": 15,
+        "p95Ms": 9.3,
+        "p99Ms": 9.8,
+        "frameCount": 1176
+      },
+      "avgFps": 68,
+      "p95Ms": 9.3,
+      "p99Ms": 9.7
+    }
+    ```
+  - Captured live performance screenshot: `.run/shots/latest-perf-1080p.png`.
 
 - **Readable Combat (W03):**
   - Damage smoke relocated behind and above damaged vehicles (`backDist = 2.4`, `y + 0.9`), thinned out into gentle rising puffs that never obscure vehicle bodies or hoods.

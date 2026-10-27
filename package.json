@@ -11,6 +11,7 @@
     "test": "vitest run",
     "smoke": "playwright test",
     "guards": "bash scripts/guards.sh",
+    "bench": "node scripts/bench.mjs",
     "verify": "npm run guards && npm run typecheck && npm run test && npm run build && npm run smoke"
   },
   "devDependencies": {

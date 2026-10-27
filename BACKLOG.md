@@ -152,7 +152,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   Done when: `npx playwright test e2e/refChem6.spec.ts` passes with those checks and `latest-ref-action.png`
     reads as clearly as `docs/reference/snes-race-hd.webp`.
 
-- [ ] W04 Measured performance
+- [x] W04 Measured performance
   - Add `npm run bench`: it opens the game in a real GPU-backed Chrome (Playwright `channel: 'chrome'`, headed),
     runs a 4-car autopilot race at 1920x1080 for 10 s, and writes average fps, p95 and p99 frame time to
     `.run/bench.json`. Also report the same for the Low quality setting.
