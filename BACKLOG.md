@@ -76,7 +76,7 @@ Use the V0x prefix in commits. How to compare (every V milestone):
 4. Fix them in that order. Re-shoot, re-compare, update the list. Done when the list has no item that a player
    would notice in the first second.
 
-- [ ] V01 Chem VI side by side, three situations
+- [x] V01 Chem VI side by side, three situations
   - Add e2e shots that frame the same situations as the three references: `latest-ref-start.png` (start grid,
     cars lined up at the checkered line), `latest-ref-action.png` (two cars side by side mid-race, one damaged and
     smoking, label visible), `latest-ref-2p.png` (2P split: P1 top, P2 bottom, each with its own HUD and minimap).

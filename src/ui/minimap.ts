@@ -55,12 +55,13 @@ export function minimapPoint(track: TrackGeometry, x: number, y: number): { x: n
   return { x: f.ox + p.u * f.scale, y: f.oy + p.v * f.scale };
 }
 
-export function createMinimap(parent: HTMLElement): HTMLCanvasElement {
+export function createMinimap(parent: HTMLElement, playerId = 0): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.id = 'minimap';
+  canvas.id = playerId === 0 ? 'minimap' : `minimap-p${playerId}`;
   canvas.width = MINIMAP_SIZE;
   canvas.height = MINIMAP_SIZE;
-  canvas.style.cssText = `position:absolute;top:8px;left:8px;width:${MINIMAP_SIZE}px;height:${MINIMAP_SIZE}px;`;
+  const topPos = playerId === 1 ? 'calc(50% + 8px)' : '8px';
+  canvas.style.cssText = `position:absolute;top:${topPos};left:8px;width:${MINIMAP_SIZE}px;height:${MINIMAP_SIZE}px;`;
   parent.appendChild(canvas);
   return canvas;
 }

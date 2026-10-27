@@ -98,17 +98,27 @@ Last updated: Milestone M16 complete (Antigravity run). All 16 milestones comple
   - Progressively accumulates path traced light bounces (3 bounces) with real ground and vehicle reflections, soft shadows, and global illumination.
   - Live HUD badge showing sample count and exit instructions.
   - Graceful perspective rendering fallback in restricted headless WebGL environments.
+- **Production Pass Chem VI Reference Fidelity (V01):**
+  - Side-by-side visual parity against SNES benchmarks in `docs/reference/` documented in `docs/COMPARE.md`.
+  - Re-tuned curb stud and canister column light colors to saturated crimson ruby (`0xd90015`) to prevent ACESFilmic tone mapping shifts.
+  - Armored corner gun turrets (`src/render/trackDecorations.ts`) overlooking outer turns and the start straight.
+  - Red up-arrow sign plaques (`↑`) positioned along wall canisters.
+  - Billowing volumetric grey damage smoke trails (`src/render/particles.ts`) emitted continuously behind damaged vehicles.
+  - Dual independent minimaps and HUD layout for 2P vertical split-screen mode.
+  - Industrial ground plane installations (`src/render/planets/chem6.ts`): silos, horizontal tanks with warning stripes, and ground pipe networks.
+  - E2E visual verification test [`e2e/refChem6.spec.ts`](file:///Users/mberguer/src/flint-racer-antigravity/e2e/refChem6.spec.ts) capturing `.run/shots/latest-ref-start.png`, `.run/shots/latest-ref-action.png`, and `.run/shots/latest-ref-2p.png`.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
-  - Vitest unit tests (11 test suites, 52 tests pass including `photoMode.test.ts`)
+  - Vitest unit tests (11 test suites, 54 tests pass)
   - Production build (`vite build`)
-  - Playwright E2E tests (22 tests pass including `photoMode.spec.ts`)
+  - Playwright E2E tests (22 tests pass including `refChem6.spec.ts`)
 
 ## What is Broken / Unpolished on Screen
 
-- None of the core gameplay systems are broken. All 16 milestones are complete, robustly tested, and fully functional.
+- Chem VI is now at production fidelity against the SNES reference.
+- The five other planets (Drakonis, Bogmire, New Mojave, Nho, Inferno) still use the legacy box plateau and need the track kit (V02).
 
-## Backlog Status
+## Next Milestone
 
-- **All Milestones M01 through M16 are complete!**
+- **V02: The track kit on every planet** (TrackKitStyle per planet from RESEARCH.md, replace buildPlateau, per-planet props and probe tests).

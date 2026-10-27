@@ -14,6 +14,7 @@ export interface Particle {
 export interface ParticlesHandle {
   group: THREE.Group;
   emitExhaust(pos: Vec2, z: number, heading: number, isBoost: boolean): void;
+  emitDamageSmoke(pos: Vec2, z: number, heading: number, severity: number): void;
   emitExplosion(pos: Vec2, z: number): void;
   emitSparks(pos: Vec2, z: number): void;
   update(dt: number): void;
@@ -36,7 +37,9 @@ export function createParticlesSystem(): ParticlesHandle {
 
   const instMesh = new THREE.InstancedMesh(geom, mat, MAX_PARTICLES);
   instMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  instMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3);
   instMesh.count = 0;
+  instMesh.frustumCulled = false;
   group.add(instMesh);
 
   const dummy = new THREE.Object3D();
@@ -88,6 +91,32 @@ export function createParticlesSystem(): ParticlesHandle {
           isBoost ? 0.35 : 0.25,
           isBoost ? 0.45 : 0.3,
           color,
+        );
+      }
+    },
+
+    emitDamageSmoke(pos: Vec2, z: number, heading: number, severity: number) {
+      const tPos = toThree(pos.x, pos.y, z + 0.6);
+      const backX = -Math.cos(heading) * 1.5;
+      const backY = -Math.sin(heading) * 1.5;
+      const tBack = toThree(backX, backY, 0);
+
+      const count = severity > 0.5 ? 4 : 2;
+      for (let i = 0; i < count; i++) {
+        const spreadX = (Math.random() - 0.5) * 0.8;
+        const spreadZ = (Math.random() - 0.5) * 0.8;
+        const shade = Math.floor(190 + Math.random() * 50);
+        const greyHex = (shade << 16) | (shade << 8) | shade;
+        spawn(
+          tPos.x + tBack.x + spreadX,
+          tPos.y + 0.6 + Math.random() * 0.4,
+          tPos.z + tBack.z + spreadZ,
+          tBack.x * 0.5 + (Math.random() - 0.5) * 0.4,
+          1.8 + Math.random() * 1.2,
+          tBack.z * 0.5 + (Math.random() - 0.5) * 0.4,
+          0.85 + Math.random() * 0.4,
+          1.6 + severity * 1.0,
+          greyHex,
         );
       }
     },

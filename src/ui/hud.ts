@@ -36,7 +36,7 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
   container.style.cssText = `
     position: absolute; top: ${topPos}; left: 0; right: 0;
     display: flex; justify-content: space-between; align-items: flex-start;
-    padding: 0 22px 0 ${playerId === 0 ? 190 : 22}px;
+    padding: 0 22px 0 190px;
     font-family: ${FONT}; color: #fff; text-shadow: ${SHADOW};
     user-select: none; pointer-events: none;
   `;

@@ -223,7 +223,7 @@ function buildStudsAndSpikes(track: TrackGeometry, style: TrackKitStyle): THREE.
     }
   });
   const g = new THREE.Group();
-  const studMat = new THREE.MeshStandardMaterial({ color: 0x220000, emissive: style.stud, emissiveIntensity: 2, roughness: 0.3 });
+  const studMat = new THREE.MeshStandardMaterial({ color: 0x660000, emissive: style.stud, emissiveIntensity: 1.1, roughness: 0.35 });
   const spikeMat = new THREE.MeshStandardMaterial({ color: style.spike, roughness: 0.2, metalness: 1 });
   g.add(instanced(new THREE.OctahedronGeometry(0.19, 1), studMat, studs));
   g.add(instanced(new THREE.ConeGeometry(0.24, 1.0, 6), spikeMat, spikes));
@@ -262,7 +262,7 @@ function buildColumns(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
   const g = new THREE.Group();
   const canMat = new THREE.MeshStandardMaterial({ color: style.column, roughness: 0.25, metalness: 0.9 });
   const capMat = new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.5, metalness: 0.8 });
-  const lightMat = new THREE.MeshStandardMaterial({ color: 0x220000, emissive: style.columnLight, emissiveIntensity: 2.4 });
+  const lightMat = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: style.columnLight, emissiveIntensity: 1.2 });
   const pillarMat = new THREE.MeshStandardMaterial({ color: style.pillar, roughness: 0.7, metalness: 0.2 });
   g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS, COLUMN_RADIUS, TIER_HEIGHT - 0.5, 10), canMat, cans));
   g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS * 1.05, COLUMN_RADIUS * 1.05, 0.35, 10, 1, true), capMat, caps));
@@ -303,10 +303,10 @@ export const CHEM6_KIT: TrackKitStyle = {
   gridLine: 0x7a0d12,
   gridSpacing: 3,
   curb: 0x8c8f96,
-  stud: 0xff0000,
+  stud: 0xd90015,
   spike: 0xe6e6ea,
   wall: 0x1a1a1f,
   column: 0xb9bcc4,
-  columnLight: 0xff0000,
+  columnLight: 0xd90015,
   pillar: 0x8a6a1c,
 };

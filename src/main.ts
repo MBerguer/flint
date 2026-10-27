@@ -5,6 +5,7 @@ import { CHEM6_1 } from './data/tracks/chem6-1';
 import { Renderer } from './render/renderer';
 import { buildPlateau, buildGround, type PlateauStyle } from './render/plateauMesh';
 import { buildTrackKit, CHEM6_KIT } from './render/trackKit';
+import { buildTrackDecorations } from './render/trackDecorations';
 import { buildTrackMesh } from './render/trackMesh';
 import { CAR_COLORS, buildCar, updateCar, type CarMeshHandle, type CarModelType } from './render/carMesh';
 import { buildShowroom, type ShowroomHandle } from './render/showroom';
@@ -83,6 +84,7 @@ const combatFx: CombatFxHandle = buildCombatFx();
 const particles: ParticlesHandle = createParticlesSystem();
 const isSplit = window.location.search.includes('split=1') || window.location.search.includes('players=2');
 let hudP2: HudHandle | undefined;
+let minimapP2: HTMLCanvasElement | undefined;
 let splitDivider: HTMLElement | undefined;
 if (isSplit) {
   splitDivider = document.createElement('div');
@@ -90,6 +92,7 @@ if (isSplit) {
   splitDivider.style.cssText = 'position: absolute; left: 0; right: 0; top: 50%; height: 3px; background: #000; box-shadow: 0 0 8px #4a68aa; z-index: 10; pointer-events: none;';
   document.getElementById('ui')!.appendChild(splitDivider);
   hudP2 = createHud(document.getElementById('ui')!, 1);
+  minimapP2 = createMinimap(document.getElementById('ui')!, 1);
 }
 const hud: HudHandle = createHud(document.getElementById('ui')!, 0);
 const audio = new AudioSystem();
@@ -130,7 +133,12 @@ if (isShowroom) {
 } else {
   renderer.scene.background = new THREE.Color(sky);
   renderer.scene.add(buildGround(ground));
-  renderer.scene.add(activePlanet === 'chem6' ? buildTrackKit(track, CHEM6_KIT) : buildPlateau(track, plateau));
+  if (activePlanet === 'chem6') {
+    renderer.scene.add(buildTrackKit(track, CHEM6_KIT));
+    renderer.scene.add(buildTrackDecorations(track));
+  } else {
+    renderer.scene.add(buildPlateau(track, plateau));
+  }
   if (planetProps) {
     renderer.scene.add(planetProps.group);
   }
@@ -173,6 +181,7 @@ function renderFrame(dt: number, draw = true): void {
   const isRacing = screenManager.getScreen() === 'race';
   hud.container.style.display = isRacing ? 'flex' : 'none';
   minimap.style.display = isRacing ? 'block' : 'none';
+  if (minimapP2) minimapP2.style.display = isRacing ? 'block' : 'none';
 
   combatFx.update(combat, dt);
   particles.update(dt);
@@ -195,6 +204,7 @@ function renderFrame(dt: number, draw = true): void {
   if (draw) drawScene();
   else needsDraw = true;
   drawMinimap(minimap, track, cars);
+  if (minimapP2) drawMinimap(minimapP2, track, cars);
   if (race.phase !== lastPhase) {
     lastPhase = race.phase;
     results.setVisible(race.phase === 'finished');
@@ -234,8 +244,13 @@ const loop = new FixedLoop({
       }
     }
     for (const c of cars) {
-      if (c.grounded && (c.boostTimer > 0 || Math.hypot(c.vel.x, c.vel.y) > 18)) {
-        particles.emitExhaust(c.pos, c.z, c.heading, c.boostTimer > 0);
+      if (c.grounded) {
+        if (c.boostTimer > 0 || Math.hypot(c.vel.x, c.vel.y) > 18) {
+          particles.emitExhaust(c.pos, c.z, c.heading, c.boostTimer > 0);
+        }
+        if (c.armor < 300) {
+          particles.emitDamageSmoke(c.pos, c.z, c.heading, (300 - c.armor) / 300);
+        }
       }
     }
     if (hazards.length > 0) {
@@ -332,6 +347,9 @@ const api: DebugApi = {
   },
   togglePhotoMode(focusPos, focusZ) {
     return photoMode.toggle(focusPos, focusZ);
+  },
+  setCarArmor(carIndex, armor) {
+    if (cars[carIndex]) cars[carIndex]!.armor = armor;
   },
   photoMode: {
     isActive: () => photoMode.isActive(),
