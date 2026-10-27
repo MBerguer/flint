@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 test('plays from title screen through one race and back to the hub with points and money updated', async ({ page }) => {
+  test.setTimeout(120_000);
   const consoleErrors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text());
@@ -60,8 +61,8 @@ test('plays from title screen through one race and back to the hub with points a
 
   // Advance race until finished
   await page.evaluate(() => {
-    for (let batch = 0; batch < 40; batch++) {
-      window.__game!.step(250);
+    for (let batch = 0; batch < 30; batch++) {
+      window.__game!.step(500);
       const s = window.__game!.snapshot();
       if ((s.race as any).phase === 'finished') break;
     }

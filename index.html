@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%2338bdf8'/></svg>" />
     <title>Flint Racer</title>
     <style>
       html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
@@ -12,6 +13,13 @@
     </style>
   </head>
   <body>
+    <div id="loading" style="position:fixed;inset:0;background:#050814;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Press Start 2P',monospace;color:#facc15;z-index:9999;transition:opacity 0.35s ease;">
+      <div style="font-size:20px;color:#38bdf8;margin-bottom:14px;letter-spacing:2px;">FLINT RACER</div>
+      <div style="font-size:9px;color:#94a3b8;margin-bottom:16px;">LOADING ENGINES & ASSETS...</div>
+      <div style="width:200px;height:10px;background:#0f172a;border:2px solid #38bdf8;border-radius:4px;overflow:hidden;padding:1px;">
+        <div style="width:100%;height:100%;background:#facc15;"></div>
+      </div>
+    </div>
     <div id="app"></div>
     <div id="ui"></div>
     <script type="module" src="/src/main.ts"></script>

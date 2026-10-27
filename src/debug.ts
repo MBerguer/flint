@@ -45,6 +45,8 @@ export interface DebugApi {
   photoMode?: { isActive: () => boolean; getSamples: () => number };
   /** set screen name for championship flow */
   setScreen?(name: string): void;
+  /** measure performance and frame times for durationSec */
+  measurePerformance?(durationSec?: number): Promise<{ avgFps: number; minFps: number; p95Ms: number; p99Ms: number; frameCount: number }>;
   /**
    * Reads the rendered colour at sim-world points (x, y, z). This is how you "look" at the screen: probe a car's
    * position to see its paint, the road centerline to check the road shading, a point beside the plateau to check
@@ -124,4 +126,35 @@ export function pixelStats(canvas: HTMLCanvasElement): { mean: number; std: numb
   const n = w * h;
   const mean = sum / n;
   return { mean, std: Math.sqrt(Math.max(0, sq / n - mean * mean)), buckets: seen.size };
+}
+
+export function measureFrameTimes(durationSec = 10): Promise<{ avgFps: number; minFps: number; p95Ms: number; p99Ms: number; frameCount: number }> {
+  return new Promise((resolve) => {
+    const times: number[] = [];
+    let last = performance.now();
+    const end = last + durationSec * 1000;
+    function frame() {
+      const now = performance.now();
+      times.push(now - last);
+      last = now;
+      if (now < end) {
+        requestAnimationFrame(frame);
+      } else {
+        times.sort((a, b) => a - b);
+        const sum = times.reduce((a, b) => a + b, 0);
+        const avgMs = sum / times.length;
+        const p95Ms = times[Math.floor(times.length * 0.95)] ?? avgMs;
+        const p99Ms = times[Math.floor(times.length * 0.99)] ?? avgMs;
+        const maxMs = times[times.length - 1] ?? avgMs;
+        resolve({
+          avgFps: Math.round(1000 / avgMs),
+          minFps: Math.round(1000 / maxMs),
+          p95Ms: Math.round(p95Ms * 100) / 100,
+          p99Ms: Math.round(p99Ms * 100) / 100,
+          frameCount: times.length,
+        });
+      }
+    }
+    requestAnimationFrame(frame);
+  });
 }

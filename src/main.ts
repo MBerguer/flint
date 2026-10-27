@@ -17,7 +17,7 @@ import { toThree } from './render/coords';
 import { carSpeed, type CarState } from './sim/car';
 import { NO_INPUT, type InputState } from './sim/types';
 import { createRace, createStartGrid, stepRace, placeOf, type RacePhase, type RaceState } from './sim/race';
-import { pixelStats, probePixels, type DebugApi } from './debug';
+import { pixelStats, probePixels, measureFrameTimes, type DebugApi } from './debug';
 import { createMinimap, drawMinimap } from './ui/minimap';
 import { createResultsOverlay } from './ui/results';
 import { createCombatState, stepCombat, type CombatState } from './sim/combat';
@@ -31,6 +31,7 @@ import { createParticlesSystem, type ParticlesHandle } from './render/particles'
 import { createPhotoMode, type PhotoModeHandle } from './render/photoMode';
 import { createChampionship, applyRaceFinishing, type ChampionshipState } from './sim/championship';
 import { ScreenManager, type ScreenName } from './ui/screens';
+import { loadChampionshipProgress, saveChampionshipProgress } from './core/storage';
 
 const errors: string[] = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));
@@ -63,12 +64,15 @@ const carMeshes: CarMeshHandle[] = cars.map((_, i) =>
 const race: RaceState = createRace();
 const minimap = createMinimap(document.getElementById('ui')!);
 const champ: ChampionshipState = createChampionship();
+const savedProgress = loadChampionshipProgress();
+if (savedProgress) Object.assign(champ, savedProgress);
 const isFlow = window.location.search.includes('flow=1');
 
 const results = createResultsOverlay(document.getElementById('ui')!, () => {
   const place = placeOf(cars, 0);
   const prize = [10000, 7000, 4000, 0][place - 1] ?? 0;
   applyRaceFinishing(champ, place, prize);
+  saveChampionshipProgress(champ);
   screenManager.setScreen('hub');
 });
 const positionNumbers: PositionNumberHandle = buildPositionNumbers(cars);
@@ -98,7 +102,10 @@ const hud: HudHandle = createHud(document.getElementById('ui')!, 0);
 const audio = new AudioSystem();
 // automated runs (Playwright sets navigator.webdriver) and `?mute=1` never make sound
 if (navigator.webdriver || window.location.search.includes('mute=1')) audio.setSilent(true);
-const optionsOverlay: OptionsHandle = createOptionsOverlay(document.getElementById('ui')!, audio);
+const optionsOverlay: OptionsHandle = createOptionsOverlay(document.getElementById('ui')!, audio, (q) => {
+  renderer.setBloom(q !== 'low');
+  renderer.gl.setPixelRatio(q === 'low' ? 1.0 : window.devicePixelRatio);
+});
 const photoMode: PhotoModeHandle = createPhotoMode(renderer, document.getElementById('ui')!, () => ({
   pos: player.pos,
   z: player.z,
@@ -208,7 +215,11 @@ function renderFrame(dt: number, draw = true): void {
     results.setVisible(race.phase === 'finished');
     if (race.phase === 'finished') results.draw(race.results);
   }
-  api.ready = true;
+  if (!api.ready) {
+    api.ready = true;
+    const loadEl = document.getElementById('loading');
+    if (loadEl) { loadEl.style.opacity = '0'; setTimeout(() => loadEl.remove(), 350); }
+  }
 }
 
 const loop = new FixedLoop({
@@ -355,13 +366,8 @@ const api: DebugApi = {
       particles.emitMuzzleFlash(c.pos, c.z, c.heading);
       const fwd = { x: Math.cos(c.heading), y: Math.sin(c.heading) };
       combat.projectiles.push({
-        id: combat.nextId++,
-        ownerIndex: carIndex,
-        pos: { x: c.pos.x + fwd.x * 2.5, y: c.pos.y + fwd.y * 2.5 },
-        vel: { x: fwd.x * 70, y: fwd.y * 70 },
-        z: c.z + 0.4,
-        damage: 40,
-        life: 1.2,
+        id: combat.nextId++, ownerIndex: carIndex, pos: { x: c.pos.x + fwd.x * 2.5, y: c.pos.y + fwd.y * 2.5 },
+        vel: { x: fwd.x * 70, y: fwd.y * 70 }, z: c.z + 0.4, damage: 40, life: 1.2,
       });
       combat.events.push({ type: 'weapon_fire', carIndex });
     }
@@ -373,6 +379,7 @@ const api: DebugApi = {
     isActive: () => photoMode.isActive(),
     getSamples: () => photoMode.getSamples(),
   },
+  measurePerformance: measureFrameTimes,
   probe(points) {
     drawScene();
     return probePixels(renderer.gl.domElement, points, (p) => toThree(p.x, p.y, p.z).project(renderer.iso.camera));

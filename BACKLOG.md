@@ -116,7 +116,7 @@ Use the V0x prefix in commits. How to compare (every V milestone):
   Done when: an e2e walk through every screen saves a shot of each and each one is recognisable next to the
     original's layout description.
 
-- [ ] V07 Production readiness
+- [x] V07 Production readiness
   - 60 fps on a real GPU at 1080p in a race (measure with the preview: log frame times for 10 s), quality setting
     for low-end machines, settings and progress saved in localStorage, gamepad, no console errors anywhere,
     loading screen, `README.md` with how to run and play.
