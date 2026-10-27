@@ -34,6 +34,9 @@ import { computeCarPhysics } from './sim/stats';
 import { ScreenManager, type ScreenName } from './ui/screens';
 import { loadChampionshipProgress, saveChampionshipProgress } from './core/storage';
 
+const bootStartTime = typeof performance !== 'undefined' ? performance.now() : 0;
+let bootDurationMs = 0;
+
 const errors: string[] = [];
 window.addEventListener('error', (e) => errors.push(String(e.message)));
 window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
@@ -167,18 +170,28 @@ function drawScene(): void {
   else renderer.render();
   needsDraw = false;
 }
+function markReady(): void {
+  if (!api.ready) {
+    api.ready = true;
+    bootDurationMs = Math.round(performance.now() - bootStartTime);
+    console.log(`[BOOT] Ready in ${bootDurationMs} ms`);
+    const loadEl = document.getElementById('loading');
+    if (loadEl) { loadEl.style.opacity = '0'; setTimeout(() => loadEl.remove(), 350); }
+  }
+}
+
 /** Updates everything that follows the sim (meshes, camera, HUD); draws the frame only when `draw` is true. */
 function renderFrame(dt: number, draw = true): void {
   if (photoMode.isActive()) {
     photoMode.update();
-    api.ready = true;
+    markReady();
     return;
   }
   if (isShowroom && showroom) {
     showroom.update(dt);
     renderer.iso.follow(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), true);
     renderer.render();
-    api.ready = true;
+    markReady();
     return;
   }
   const isRacing = screenManager.getScreen() === 'race';
@@ -187,11 +200,7 @@ function renderFrame(dt: number, draw = true): void {
     hud.container.style.display = 'none';
     minimap.style.display = 'none';
     if (minimapP2) minimapP2.style.display = 'none';
-    if (!api.ready) {
-      api.ready = true;
-      const loadEl = document.getElementById('loading');
-      if (loadEl) { loadEl.style.opacity = '0'; setTimeout(() => loadEl.remove(), 350); }
-    }
+    markReady();
     return;
   }
   renderer.gl.domElement.style.display = 'block';
@@ -230,11 +239,7 @@ function renderFrame(dt: number, draw = true): void {
     results.setVisible(race.phase === 'finished');
     if (race.phase === 'finished') results.draw(race.results);
   }
-  if (!api.ready) {
-    api.ready = true;
-    const loadEl = document.getElementById('loading');
-    if (loadEl) { loadEl.style.opacity = '0'; setTimeout(() => loadEl.remove(), 350); }
-  }
+  markReady();
 }
 
 const loop = new FixedLoop({
@@ -242,11 +247,7 @@ const loop = new FixedLoop({
     if (photoMode.isActive()) return;
     const isRacing = screenManager.getScreen() === 'race';
     if (!isRacing) {
-      if (!api.ready) {
-        api.ready = true;
-        const loadEl = document.getElementById('loading');
-        if (loadEl) { loadEl.style.opacity = '0'; setTimeout(() => loadEl.remove(), 350); }
-      }
+      markReady();
       return;
     }
     tick++;
@@ -320,6 +321,7 @@ const api: DebugApi = buildDebugApi({
   minimap,
   getSnapshot: () => ({
     tick,
+    bootTimeMs: bootDurationMs,
     showroom: isShowroom,
     isSplit,
     track: { id: track.def.id, length: track.length, samples: track.samples },

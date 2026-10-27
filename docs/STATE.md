@@ -1,8 +1,23 @@
 # State of Flint Racer
 
-Last updated: Milestone W04 complete (Measured performance script and benchmark on GPU-backed Chrome at 1920x1080).
+Last updated: Milestone W05 complete (Fast, reliable boot in 3.4s with lazy path tracer, deferred bloom composer, and verification passing twice in a row).
 
 ## What Works
+
+- **Fast, Reliable Boot (W05):**
+  - Boot time measured from page load to `window.__game.ready` and logged from the simulation loop: `[BOOT] Ready in 3424 ms` (exceeding the target of under 5 s).
+  - Heavy `three-gpu-pathtracer` package split into a separate bundle chunk (`dist/assets/index-Bsf9Dlts.js`, 206 kB) via dynamic `import('three-gpu-pathtracer')` and loaded only when Photo Mode is activated.
+  - Main bundle size reduced from 913 kB to 709 kB.
+  - `UnrealBloomPass` and `EffectComposer` creation deferred in `src/render/renderer.ts` so they are instantiated on demand only when bloom post-processing is actually active.
+  - Verified by `npm run verify` passing twice in a row on this machine:
+    - **Run 1:** All guards, typecheck, 15 Vitest test files (73 unit tests), production build, and all 29 Playwright smoke tests passed in 2.6m.
+    - **Run 2:** All guards, typecheck, 15 Vitest test files (73 unit tests), production build, and all 29 Playwright smoke tests passed in 2.4m.
+  - Proved by measurement command:
+    ```
+    node -e "..."
+    TIMING: [BOOT] Ready in 3424 ms
+    TOTAL BOOT TIME: 5184 ms, INTERNAL BOOT TIME: 3424 ms
+    ```
 
 - **Measured Performance (W04):**
   - Added `npm run bench` (`scripts/bench.mjs`) which launches a real GPU-backed Google Chrome browser (`channel: 'chrome'`, headed), runs a 4-car autopilot race at 1920x1080 for 10 seconds in High quality and 10 seconds in Low quality, and records frame times to `.run/bench.json`.

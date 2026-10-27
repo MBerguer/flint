@@ -1,8 +1,15 @@
 import * as THREE from 'three';
-import { WebGLPathTracer } from 'three-gpu-pathtracer';
 import type { Renderer } from './renderer';
 import type { Vec2 } from '../sim/types';
 import { toThree } from './coords';
+
+interface PathTracerInstance {
+  bounces: number;
+  samples: number;
+  setScene(scene: THREE.Scene, camera: THREE.Camera): void;
+  reset(): void;
+  renderSample(): void;
+}
 
 export interface PhotoModeHandle {
   isActive(): boolean;
@@ -17,7 +24,8 @@ export function createPhotoMode(
   getFocusTarget?: () => { pos: Vec2; z: number },
 ): PhotoModeHandle {
   let active = false;
-  let pathTracer: WebGLPathTracer | null = null;
+  let pathTracer: PathTracerInstance | null = null;
+  let pathTracerLoading = false;
   let photoCamera: THREE.PerspectiveCamera | null = null;
   let samples = 0;
 
@@ -69,18 +77,30 @@ export function createPhotoMode(
     photoCamera.position.set(target.x - 6, target.y + 4, target.z + 7);
     photoCamera.lookAt(target);
 
-    try {
-      if (!pathTracer && renderer?.gl) {
-        pathTracer = new WebGLPathTracer(renderer.gl);
-        pathTracer.bounces = 3;
-      }
-      if (pathTracer && renderer?.scene) {
+    if (!pathTracer && renderer?.gl && !pathTracerLoading) {
+      pathTracerLoading = true;
+      void import('three-gpu-pathtracer')
+        .then(({ WebGLPathTracer }) => {
+          pathTracerLoading = false;
+          const pt = new WebGLPathTracer(renderer.gl);
+          pathTracer = pt as PathTracerInstance;
+          pathTracer.bounces = 3;
+          if (renderer?.scene && photoCamera) {
+            pathTracer.setScene(renderer.scene, photoCamera);
+            pathTracer.reset();
+          }
+        })
+        .catch(() => {
+          pathTracerLoading = false;
+          pathTracer = null;
+        });
+    } else if (pathTracer && renderer?.scene && photoCamera) {
+      try {
         pathTracer.setScene(renderer.scene, photoCamera);
         pathTracer.reset();
+      } catch {
+        pathTracer = null;
       }
-    } catch {
-      // In environments with restricted WebGL extensions, fallback gracefully
-      pathTracer = null;
     }
   }
 

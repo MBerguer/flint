@@ -158,7 +158,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
     `.run/bench.json`. Also report the same for the Low quality setting.
   Done when: `npm run bench` runs, `.run/bench.json` exists, and STATE.md quotes it.
 
-- [ ] W05 Fast, reliable boot
+- [x] W05 Fast, reliable boot
   - Measure boot time (page load to `window.__game.ready`) and log it from the smoke test. Cut it: load the path
     tracer only when photo mode starts (dynamic import), create the bloom composer only when bloom is on, avoid
     work at module load.

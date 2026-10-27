@@ -55,10 +55,6 @@ export class Renderer {
     const isAutomated = typeof navigator !== 'undefined' && navigator.webdriver;
     this.bloomActive = (!isAutomated || hasBloomParam);
 
-    if (this.bloomActive) {
-      this.initComposer(container.clientWidth, container.clientHeight);
-    }
-
     window.addEventListener('resize', () => {
       const w = container.clientWidth;
       const h = container.clientHeight;
@@ -88,10 +84,16 @@ export class Renderer {
     this.composer.addPass(this.bloomPass);
   }
 
+  private ensureComposer(): void {
+    if (!this.composer) {
+      this.initComposer(this.gl.domElement.clientWidth, this.gl.domElement.clientHeight);
+    }
+  }
+
   setBloom(enabled: boolean): void {
     this.bloomActive = enabled;
-    if (enabled && !this.composer) {
-      this.initComposer(this.gl.domElement.clientWidth, this.gl.domElement.clientHeight);
+    if (enabled) {
+      this.ensureComposer();
     }
   }
 
@@ -106,8 +108,9 @@ export class Renderer {
     const h = this.gl.domElement.clientHeight;
     this.gl.setViewport(0, 0, w, h);
     this.gl.setScissorTest(false);
-    if (this.bloomActive && this.composer) {
-      this.composer.render();
+    if (this.bloomActive) {
+      this.ensureComposer();
+      this.composer?.render();
     } else {
       this.gl.render(this.scene, this.iso.camera);
     }
