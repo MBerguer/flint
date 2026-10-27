@@ -85,7 +85,7 @@ Use the V0x prefix in commits. How to compare (every V milestone):
     cars; the minimap in 2P must sit at the top left of each half.
   Done when: `docs/COMPARE.md` V01 list is empty of first-second differences and verify passes.
 
-- [ ] V02 The track kit on every planet
+- [x] V02 The track kit on every planet
   - Give `trackKit.ts` a `TrackKitStyle` per planet from RESEARCH.md 2.4 to 2.8 (road, grid or texture, curb,
     stud, spike, wall column shape, light colour, pillar, ground) and props per planet. Replace `buildPlateau` for
     all planets; delete `plateauMesh.ts` when nothing uses it.

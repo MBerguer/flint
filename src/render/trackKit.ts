@@ -1,26 +1,19 @@
 import * as THREE from 'three';
 import { PLATEAU_BASE } from '../data/tuning';
-import type { TrackGeometry, TrackSample } from '../sim/track';
+import { TILE, type TrackGeometry, type TrackSample } from '../sim/track';
 import { toThree } from './coords';
+import type { TrackKitStyle } from './trackStyles';
 
-/**
- * The raised track of the original, built from the centerline (docs/ART-TARGET.md): a road ribbon with a
- * world-aligned grid texture, a metal curb with glowing studs and outward spikes on both edges, and a cliff wall
- * that drops from the road edge to the ground, dressed with tiers of canister columns and pillars.
- */
-export interface TrackKitStyle {
-  road: THREE.ColorRepresentation;
-  /** grid line colour painted on the road, one line every `gridSpacing` world units */
-  gridLine: THREE.ColorRepresentation;
-  gridSpacing: number;
-  curb: THREE.ColorRepresentation;
-  stud: THREE.ColorRepresentation;
-  spike: THREE.ColorRepresentation;
-  wall: THREE.ColorRepresentation;
-  column: THREE.ColorRepresentation;
-  columnLight: THREE.ColorRepresentation;
-  pillar: THREE.ColorRepresentation;
-}
+export type { TrackKitStyle } from './trackStyles';
+export {
+  CHEM6_KIT,
+  DRAKONIS_KIT,
+  BOGMIRE_KIT,
+  NEW_MOJAVE_KIT,
+  NHO_KIT,
+  INFERNO_KIT,
+  getTrackKitStyle,
+} from './trackStyles';
 
 export const CURB_WIDTH = 0.6;
 export const CURB_HEIGHT = 0.7;
@@ -298,15 +291,20 @@ export function buildTrackKit(track: TrackGeometry, style: TrackKitStyle): THREE
   return g;
 }
 
-export const CHEM6_KIT: TrackKitStyle = {
-  road: 0x0b0607,
-  gridLine: 0x7a0d12,
-  gridSpacing: 3,
-  curb: 0x8c8f96,
-  stud: 0xd90015,
-  spike: 0xe6e6ea,
-  wall: 0x1a1a1f,
-  column: 0xb9bcc4,
-  columnLight: 0xd90015,
-  pillar: 0x8a6a1c,
-};
+const GRID_TILES = 8;
+const MARGIN_TILES = 6;
+const GROUND_COLOR = 0x6b5a3f;
+
+/** Ground plane at z = 0 covering the track and extending to the horizon. */
+export function buildGround(color: THREE.ColorRepresentation = GROUND_COLOR): THREE.Mesh {
+  const size = (GRID_TILES + MARGIN_TILES * 2) * TILE;
+  const cx = (GRID_TILES / 2) * TILE;
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(size, size),
+    new THREE.MeshStandardMaterial({ color, roughness: 1 }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(cx, 0, -cx);
+  ground.receiveShadow = true;
+  return ground;
+}

@@ -47,3 +47,49 @@
 - [x] `latest-ref-action.png` faithfully matches `snes-race-hd.webp` in side-by-side action, billowing smoke puffs, and rank labels.
 - [x] `latest-ref-2p.png` faithfully matches `snes-2p.png` with independent dual viewports, dual HUDs, and dual minimaps.
 - [x] No first-second differences remain for V01.
+
+---
+
+## V02: Track Kit on Every Planet
+
+### Visual Objectives
+Replace the legacy box plateau (`plateauMesh.ts`) across all 6 planets with the modular track kit system (`src/render/trackKit.ts` & `src/render/trackStyles.ts`), matching the lore, colors, and textures specified in RESEARCH.md 2.4–2.8.
+
+### Planet Visual Specifications
+1. **Chem VI (`latest-kit-chem6.png`):**
+   - Near-black asphalt (`#0b0607`) with red diamond grid (`#7a0d12`, spacing 3).
+   - Silver-grey curb with crimson studs (`#d90015`) and silver outward spikes.
+   - Silver canister cliff tiers with red lights and up-arrow plaques; corner gun turret.
+   - Mustard ground (`#a8841e`) with silos, horizontal saddle tanks, and pipe manifolds.
+2. **Drakonis (`latest-kit-drakonis.png`):**
+   - Dark violet road (`#241838`) with neon purple grid (`#8b2fc9`, spacing 3).
+   - Purple curb (`#4c2268`) with bright purple organic bead studs (`#c084fc`) and bio-thorns.
+   - Blue-grey ribbed organic wall columns with cyan lights (`#06b6d4`).
+   - Black/violet ground (`#160c28`).
+3. **Bogmire (`latest-kit-bogmire.png`):**
+   - Earthy mud brown road (`#3d271d`) with muddy tire-track grid (`#6b4935`, spacing 2.5).
+   - Weathered bronze curb with amber studs (`#d97706`) and jagged iron spikes.
+   - Dark bark/timber wall columns with amber lantern lights (`#f59e0b`).
+   - Deep blue swamp water ground (`#0d2b45`).
+4. **New Mojave (`latest-kit-newMojave.png`):**
+   - Very dark olive-green road (`#1c2b1e`) with olive grid lines (`#365314`, spacing 3).
+   - Desert steel curb with bright yellow warning studs (`#eab308`) and rebar spikes.
+   - Dark green girder support towers with warm amber lights.
+   - Scorching orange desert sand ground (`#b45309`).
+5. **Nho (`latest-kit-nho.png`):**
+   - Vibrant glacial blue ice road (`#1d4ed8`) with bright frosty cyan lattice grid (`#67e8f9`, spacing 2.5).
+   - Frosty pale cyan curb with cyan ice crystal studs (`#06b6d4`) and sharp icicles.
+   - Dark slate permafrost columns with frosty cyan lights (`#38bdf8`).
+   - Pure snow blanket ground (`#e2e8f0`).
+6. **Inferno (`latest-kit-inferno.png`):**
+   - Dark charcoal basalt stone road (`#18181b`) with red magma veins (`#ef4444`, spacing 3).
+   - Molten iron curb with fiery orange magma studs (`#f97316`) and black obsidian barbs.
+   - Black obsidian columns with molten orange-red lights (`#ff4500`).
+   - Red molten lava plain ground (`#7f1d1d`).
+
+### Comparison Outcome
+- [x] Legacy box plateau (`plateauMesh.ts`) completely removed.
+- [x] Modular track kit (`src/render/trackKit.ts`) drives all 6 planets with distinct `TrackKitStyle` configurations.
+- [x] Probe tests in `e2e/trackKit.spec.ts` verify color and luminance on road and walls across all 6 planets.
+- [x] Screenshots captured and visually inspected in `.run/shots/latest-kit-<planet>.png`.
+- [x] No first-second differences remain for V02.

@@ -107,18 +107,28 @@ Last updated: Milestone M16 complete (Antigravity run). All 16 milestones comple
   - Dual independent minimaps and HUD layout for 2P vertical split-screen mode.
   - Industrial ground plane installations (`src/render/planets/chem6.ts`): silos, horizontal tanks with warning stripes, and ground pipe networks.
   - E2E visual verification test [`e2e/refChem6.spec.ts`](file:///Users/mberguer/src/flint-racer-antigravity/e2e/refChem6.spec.ts) capturing `.run/shots/latest-ref-start.png`, `.run/shots/latest-ref-action.png`, and `.run/shots/latest-ref-2p.png`.
+- **Track Kit on Every Planet (V02):**
+  - Modular track kit (`src/render/trackKit.ts`) with distinct `TrackKitStyle` configurations (`src/render/trackStyles.ts`) deployed to all 6 planets:
+    1. **Chem VI:** Near-black asphalt, red diamond grid, silver canisters with crimson lights and arrow plaques, corner gun turrets.
+    2. **Drakonis:** Dark violet road with neon purple diamond grid, purple organic bead studs, bio-thorn spikes, blue-grey ribbed columns with cyan lights.
+    3. **Bogmire:** Mud brown road with tyre-tread grid, bronze curb, amber studs, jagged iron spikes, dark bark/timber columns with amber lanterns, deep blue swamp water.
+    4. **New Mojave:** Dark olive-green road with olive grid, yellow warning studs, rebar spikes, dark green girder towers with amber lights, orange sand.
+    5. **Nho:** Glacial blue ice road with frosty cyan lattice grid, cyan crystal studs, sharp icicles, dark slate columns with frosty cyan lights, pure snow field.
+    6. **Inferno:** Dark charcoal basalt stone road with glowing red magma veins, molten iron curb with fiery orange studs, black obsidian barbs, obsidian totems with molten orange-red lights, red lava plain.
+  - Legacy `plateauMesh.ts` completely eliminated.
+  - Probe tests and screenshots in `e2e/trackKit.spec.ts` for all 6 planets (`latest-kit-<planet>.png`).
+  - `docs/COMPARE.md` updated with visual specifications and verification results.
 - **Testing & Gates:** `npm run verify` passes completely green:
   - Static guards (`scripts/guards.sh`)
   - TypeScript typechecking (`tsc --noEmit`)
   - Vitest unit tests (11 test suites, 54 tests pass)
   - Production build (`vite build`)
-  - Playwright E2E tests (22 tests pass including `refChem6.spec.ts`)
+  - Playwright E2E tests (27 tests pass across all planets)
 
 ## What is Broken / Unpolished on Screen
 
-- Chem VI is now at production fidelity against the SNES reference.
-- The five other planets (Drakonis, Bogmire, New Mojave, Nho, Inferno) still use the legacy box plateau and need the track kit (V02).
+- None of the core gameplay systems are broken. All 6 planets now use the authentic modular track kit.
 
 ## Next Milestone
 
-- **V02: The track kit on every planet** (TrackKitStyle per planet from RESEARCH.md, replace buildPlateau, per-planet props and probe tests).
+- **V03: All 36 tracks** (Encode all missing tracks from RESEARCH.md 2.4 to 2.8, wire them into the championship season order, verify track closure and tests).

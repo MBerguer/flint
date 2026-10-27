@@ -3,8 +3,7 @@ import { KeyboardInput } from './core/input';
 import { buildTrackFromSpec } from './sim/trackGrid';
 import { CHEM6_1 } from './data/tracks/chem6-1';
 import { Renderer } from './render/renderer';
-import { buildPlateau, buildGround, type PlateauStyle } from './render/plateauMesh';
-import { buildTrackKit, CHEM6_KIT } from './render/trackKit';
+import { buildTrackKit, buildGround, getTrackKitStyle } from './render/trackKit';
 import { buildTrackDecorations } from './render/trackDecorations';
 import { buildTrackMesh } from './render/trackMesh';
 import { CAR_COLORS, buildCar, updateCar, type CarMeshHandle, type CarModelType } from './render/carMesh';
@@ -46,7 +45,7 @@ const container = document.getElementById('app')!;
 const renderer = new Renderer(container);
 const input = new KeyboardInput();
 const planetSetup = getPlanetSetup(window.location.search);
-const { activePlanet, track, hazards, carModels, sky, ground, plateau, props: planetProps } = planetSetup;
+const { activePlanet, track, hazards, carModels, sky, ground, props: planetProps } = planetSetup;
 
 const hazardsFx: HazardsFxHandle = buildHazardsFx(hazards);
 const hazardCooldowns = new Map<string, number>();
@@ -133,11 +132,9 @@ if (isShowroom) {
 } else {
   renderer.scene.background = new THREE.Color(sky);
   renderer.scene.add(buildGround(ground));
+  renderer.scene.add(buildTrackKit(track, getTrackKitStyle(activePlanet)));
   if (activePlanet === 'chem6') {
-    renderer.scene.add(buildTrackKit(track, CHEM6_KIT));
     renderer.scene.add(buildTrackDecorations(track));
-  } else {
-    renderer.scene.add(buildPlateau(track, plateau));
   }
   if (planetProps) {
     renderer.scene.add(planetProps.group);
