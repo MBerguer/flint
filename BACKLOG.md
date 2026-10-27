@@ -121,3 +121,46 @@ Use the V0x prefix in commits. How to compare (every V milestone):
     for low-end machines, settings and progress saved in localStorage, gamepad, no console errors anywhere,
     loading screen, `README.md` with how to run and play.
   Done when: all of the above is true and written in STATE.md with the measured numbers.
+
+## Hardening pass (Review 3): true data, real screens, evidence
+
+Use the W0x prefix in commits. Every "Done when" names a command; paste its last lines into docs/STATE.md.
+
+- [ ] W01 Data fidelity
+  - Check every game data table in `src/` against RESEARCH.md and fix it: drivers (3.1, lines 361-384), AI
+    opponents and bosses (3.2 and 1.2), cars and where they are sold (4.1), armaments and prices (4.2), parts and
+    prices (4.3), points and prize money (1.4), planets, races per division and points to advance (1.2).
+  - Add `tests/fidelity.test.ts` that asserts each row against the values in RESEARCH.md, with the RESEARCH line
+    number in a comment next to each expected value.
+  - Driver skills must change the car through `src/sim/stats.ts` (or wherever stats live); add a test that two
+    drivers with different skills get different physics.
+  Done when: `npx vitest run tests/fidelity.test.ts` passes and no value in src/ disagrees with RESEARCH.md.
+
+- [ ] W02 Screens are full screens
+  - Each screen of RESEARCH.md 7.4 fills the window with its own background and art; nothing of the race is
+    visible behind it. The race scene is not rendered and the sim does not step while a menu screen is shown.
+  - E2E: on each menu screen, `snapshot().tick` does not change over 1 s and the game canvas is hidden or covered.
+  Done when: `npx playwright test e2e/screens.spec.ts` passes with those checks and each screen shot shows no
+    race behind it.
+
+- [ ] W03 Readable combat
+  - Damage smoke stays behind and above the car and thins out, so the car body stays visible. The explosion has
+    a layered fireball (core, flame, dark smoke) with a short light flash. Position labels never overlap: offset
+    or stack them by screen position.
+  - E2E: with a car at one armor sphere and smoking, `probe()` on its hood still reads its paint colour; label
+    screen boxes do not intersect.
+  Done when: `npx playwright test e2e/refChem6.spec.ts` passes with those checks and `latest-ref-action.png`
+    reads as clearly as `docs/reference/snes-race-hd.webp`.
+
+- [ ] W04 Measured performance
+  - Add `npm run bench`: it opens the game in a real GPU-backed Chrome (Playwright `channel: 'chrome'`, headed),
+    runs a 4-car autopilot race at 1920x1080 for 10 s, and writes average fps, p95 and p99 frame time to
+    `.run/bench.json`. Also report the same for the Low quality setting.
+  Done when: `npm run bench` runs, `.run/bench.json` exists, and STATE.md quotes it.
+
+- [ ] W05 Fast, reliable boot
+  - Measure boot time (page load to `window.__game.ready`) and log it from the smoke test. Cut it: load the path
+    tracer only when photo mode starts (dynamic import), create the bloom composer only when bloom is on, avoid
+    work at module load.
+  - Target: ready in under 5 s in the headless test browser on an idle machine.
+  Done when: `npm run verify` passes twice in a row on this machine and the logged boot time is under 5 s.

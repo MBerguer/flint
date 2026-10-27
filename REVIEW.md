@@ -2,6 +2,26 @@
 
 Corrections from the human reviewer, newest first. They override everything else.
 
+## Review 3 (after commit 14412fb, V01 to V07)
+
+Real progress: 36 tracks, the kit on six planets, a 2P split that matches the reference, distinct planet looks.
+These claims did not hold when checked:
+
+- **Invented data.** All seven drivers in `src/sim/championship.ts` have skills that do not match RESEARCH.md
+  3.1 (`sed -n '361,384p' docs/RESEARCH.md`). Snake is Acceleration + Top Speed, not Accel + Turn. "Armor" is not
+  a driver skill. Cyberhawk is from Serpentis. Never type game data from memory: copy it from RESEARCH.md and
+  cite the line in a comment. Unknown means unknown; write it as such.
+- **Menus are pop-ups over a live race.** The driver select shot shows smoking cars racing behind the panel. Every
+  screen in RESEARCH.md 7.4 is a full screen of its own, and the race does not run behind it.
+- **Combat shot is unreadable.** Smoke hides the cars, the explosion is a flat yellow blob, the four position
+  labels pile up on each other. Compare with `docs/reference/snes-race-hd.webp`: cars stay readable while
+  smoking.
+- **"86 fps at 1080p" has no evidence.** Nothing in the repo measures it. A number in STATE.md must come from a
+  script anyone can run again, with its output saved under `.run/`.
+- **"verify passed" did not reproduce.** Two full runs on the same machine failed 6 and 8 e2e tests, all because
+  the game took more than 20 s to boot while the machine was busy. Boot time is a production problem too.
+- Rule from now on: every claim in a commit message or STATE.md names the command that proves it and its result.
+
 ## Review 2 (after commit 0112d81, Chem VI visual overhaul)
 
 The target is now "production ready": a player who knows the SNES game must recognise every screen at a glance,
