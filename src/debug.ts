@@ -2,6 +2,8 @@ import type { InputState } from './sim/types';
 import type { CarState } from './sim/car';
 import type { CombatState } from './sim/combat';
 import type { ParticlesHandle } from './render/particles';
+import type { PositionNumberHandle } from './render/positionNumbers';
+import { placeOf } from './sim/race';
 import type { Renderer } from './render/renderer';
 import type * as THREE from 'three';
 
@@ -48,6 +50,8 @@ export interface DebugApi {
   setBloom?(enabled: boolean): void;
   /** photo mode status query */
   photoMode?: { isActive: () => boolean; getSamples: () => number };
+  /** screen bounding boxes of the 4 position badges for checking overlap */
+  getPositionLabelBoxes?(): { carIndex: number; place: number; box: { x: number; y: number; width: number; height: number } }[];
   /** set screen name for championship flow */
   setScreen?(name: string): void;
   /** measure performance and frame times for durationSec */
@@ -187,6 +191,7 @@ export interface DebugApiContext {
   cars: CarState[];
   combat: CombatState;
   particles: ParticlesHandle;
+  positionNumbers: PositionNumberHandle;
   renderer: Renderer;
   toThree(x: number, y: number, z: number): THREE.Vector3;
 }
@@ -222,6 +227,13 @@ export function buildDebugApi(ctx: DebugApiContext): DebugApi {
     },
     setScreen(name) {
       ctx.setScreen(name);
+    },
+    getPositionLabelBoxes() {
+      return ctx.positionNumbers.boxes.map((box, i) => ({
+        carIndex: i,
+        place: placeOf(ctx.cars, i),
+        box: { ...box },
+      }));
     },
     setAudioOptions(opts) {
       if (opts.music !== undefined) ctx.audio.setMusic(opts.music);

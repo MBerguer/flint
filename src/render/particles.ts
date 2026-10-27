@@ -103,32 +103,38 @@ export function createParticlesSystem(): ParticlesHandle {
     },
 
     emitDamageSmoke(pos: Vec2, z: number, heading: number, severity: number) {
+      // Offset behind the car so it doesn't obscure the car body or front hood
+      const backDist = 2.4;
+      const backX = -Math.cos(heading) * backDist;
+      const backY = -Math.sin(heading) * backDist;
       const tPos = toThree(pos.x, pos.y, z + 0.6);
-      const backX = -Math.cos(heading) * 1.5;
-      const backY = -Math.sin(heading) * 1.5;
       const tBack = toThree(backX, backY, 0);
 
-      // Billow heavily when near death (severity > 0.65, armor <= 100)
-      const count = severity > 0.65 ? 6 : severity > 0.35 ? 3 : 1;
+      // Thinned out: 1-2 particles per frame, rising upward and away from the car
+      const count = severity > 0.65 ? 2 : 1;
       for (let i = 0; i < count; i++) {
-        const spreadX = (Math.random() - 0.5) * (severity > 0.65 ? 1.2 : 0.8);
-        const spreadZ = (Math.random() - 0.5) * (severity > 0.65 ? 1.2 : 0.8);
+        const spreadSide = (Math.random() - 0.5) * 0.4;
+        const sideX = -Math.sin(heading) * spreadSide;
+        const sideY = Math.cos(heading) * spreadSide;
+        const tSide = toThree(sideX, sideY, 0);
+
         const baseShade = severity > 0.65
-          ? Math.floor(40 + Math.random() * 80)
-          : Math.floor(140 + Math.random() * 90);
+          ? Math.floor(45 + Math.random() * 45) // dark grey
+          : Math.floor(120 + Math.random() * 50); // mid grey
         const greyHex = (baseShade << 16) | (baseShade << 8) | baseShade;
+
         spawn(
-          tPos.x + tBack.x + spreadX,
-          tPos.y + 0.5 + Math.random() * 0.4,
-          tPos.z + tBack.z + spreadZ,
-          tBack.x * 0.4 + (Math.random() - 0.5) * 0.5,
-          1.8 + Math.random() * 1.8,
-          tBack.z * 0.4 + (Math.random() - 0.5) * 0.5,
-          0.85 + Math.random() * 0.5,
-          severity > 0.65 ? 2.5 + Math.random() * 1.2 : 1.3 + severity * 0.9,
+          tPos.x + tBack.x + tSide.x,
+          tPos.y + 0.9 + Math.random() * 0.3, // stays above car roof
+          tPos.z + tBack.z + tSide.z,
+          tBack.x * 0.8 + (Math.random() - 0.5) * 0.3, // drifts further back
+          2.2 + Math.random() * 1.2, // rises upward
+          tBack.z * 0.8 + (Math.random() - 0.5) * 0.3,
+          0.7 + Math.random() * 0.3,
+          0.55 + severity * 0.35, // starts compact behind car
           greyHex,
-          -1.0, // slight upward float
-          severity > 0.65 ? 1.6 : 0.8, // smoke expands as it billows
+          -1.5, // gentle buoyant rise
+          0.7, // gently thins out and expands as it rises away
         );
       }
     },
@@ -136,45 +142,66 @@ export function createParticlesSystem(): ParticlesHandle {
     emitExplosion(pos: Vec2, z: number) {
       const tPos = toThree(pos.x, pos.y, z + 0.6);
 
-      // 1. Fireball core: incandescent white-hot plasma expanding fast
-      const coreColors = [0xffffff, 0xffea00, 0xff7700, 0xff2200];
-      for (let i = 0; i < 28; i++) {
+      // 1. Incandescent white-hot core burst
+      const coreColors = [0xffffff, 0xfff6c0, 0xffea70];
+      for (let i = 0; i < 18; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 4 + Math.random() * 8;
+        const speed = 4 + Math.random() * 6;
         const color = coreColors[Math.floor(Math.random() * coreColors.length)]!;
         spawn(
-          tPos.x + (Math.random() - 0.5) * 0.5,
-          tPos.y + Math.random() * 0.6,
-          tPos.z + (Math.random() - 0.5) * 0.5,
+          tPos.x + (Math.random() - 0.5) * 0.3,
+          tPos.y + Math.random() * 0.4,
+          tPos.z + (Math.random() - 0.5) * 0.3,
           Math.cos(angle) * speed,
-          3 + Math.random() * 7,
+          2 + Math.random() * 5,
           Math.sin(angle) * speed,
-          0.35 + Math.random() * 0.25,
-          1.8 + Math.random() * 0.8,
+          0.22 + Math.random() * 0.15,
+          1.1 + Math.random() * 0.5,
           color,
-          3.0,
-          0.8,
+          2.0,
+          0.4,
         );
       }
 
-      // 2. Expanding smoke ring: dark shockwave soot radiating horizontally
-      for (let i = 0; i < 24; i++) {
-        const angle = (i / 24) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
-        const speed = 7 + Math.random() * 5;
-        const shade = Math.floor(25 + Math.random() * 40);
+      // 2. Fiery flame layer (rich orange / red petals)
+      const flameColors = [0xff3b00, 0xff5500, 0xff7700];
+      for (let i = 0; i < 22; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 6;
+        const color = flameColors[Math.floor(Math.random() * flameColors.length)]!;
+        spawn(
+          tPos.x + (Math.random() - 0.5) * 0.4,
+          tPos.y + 0.2 + Math.random() * 0.5,
+          tPos.z + (Math.random() - 0.5) * 0.4,
+          Math.cos(angle) * speed,
+          2 + Math.random() * 5,
+          Math.sin(angle) * speed,
+          0.4 + Math.random() * 0.25,
+          1.6 + Math.random() * 0.7,
+          color,
+          1.0,
+          1.1,
+        );
+      }
+
+      // 3. Dark soot / charcoal billowing smoke rim
+      for (let i = 0; i < 22; i++) {
+        const angle = (i / 22) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+        const speed = 5 + Math.random() * 5;
+        const shade = Math.floor(20 + Math.random() * 35);
         const smokeHex = (shade << 16) | (shade << 8) | shade;
         spawn(
           tPos.x,
           tPos.y + 0.2 + Math.random() * 0.4,
           tPos.z,
           Math.cos(angle) * speed,
-          0.4 + Math.random() * 1.0,
+          0.5 + Math.random() * 1.2,
           Math.sin(angle) * speed,
-          0.9 + Math.random() * 0.4,
-          2.6 + Math.random() * 1.2,
+          0.85 + Math.random() * 0.4,
+          2.0 + Math.random() * 1.0,
           smokeHex,
-          0.0,
-          2.0, // smoke ring expands substantially
+          -0.5,
+          1.8, // outer soot smoke rim expands substantially
         );
       }
 

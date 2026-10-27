@@ -47,8 +47,10 @@ export function buildCombatFx(): CombatFxHandle {
     roughness: 0.3,
   });
 
-  // Explosions: fireball core + expanding shockwave ring
-  const explosionCoreGeo = new THREE.SphereGeometry(2.4, 16, 16);
+  // Explosions: layered fireball (core, flame, dark smoke) + shockwave ring + light flash
+  const explosionCoreGeo = new THREE.SphereGeometry(1.1, 14, 14);
+  const explosionFlameGeo = new THREE.SphereGeometry(1.9, 14, 14);
+  const explosionSmokeGeo = new THREE.SphereGeometry(2.7, 14, 14);
   const explosionRingGeo = new THREE.RingGeometry(1.0, 1.8, 24);
 
   // Dynamic mesh pools
@@ -91,26 +93,63 @@ export function buildCombatFx(): CombatFxHandle {
 
   function createExplosionMesh(): THREE.Group {
     const g = new THREE.Group();
+
+    // 1. Incandescent white-hot core
     const coreMat = new THREE.MeshBasicMaterial({
-      color: 0xffea00,
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.95,
       blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
     const core = new THREE.Mesh(explosionCoreGeo, coreMat);
     core.name = 'core';
+    core.renderOrder = 8;
     g.add(core);
 
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xff8800,
+    // 2. Fiery orange/red flame layer
+    const flameMat = new THREE.MeshBasicMaterial({
+      color: 0xff4800,
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const flame = new THREE.Mesh(explosionFlameGeo, flameMat);
+    flame.name = 'flame';
+    flame.renderOrder = 7;
+    g.add(flame);
+
+    // 3. Dark soot / charcoal billowing smoke rim
+    const smokeMat = new THREE.MeshBasicMaterial({
+      color: 0x18181c,
       transparent: true,
       opacity: 0.75,
+      depthWrite: false,
+    });
+    const smoke = new THREE.Mesh(explosionSmokeGeo, smokeMat);
+    smoke.name = 'smoke';
+    smoke.renderOrder = 6;
+    g.add(smoke);
+
+    // 4. Expanding ground shockwave ring
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xff9900,
+      transparent: true,
+      opacity: 0.7,
       side: THREE.DoubleSide,
+      depthWrite: false,
     });
     const ring = new THREE.Mesh(explosionRingGeo, ringMat);
     ring.name = 'ring';
     ring.rotation.x = -Math.PI / 2;
+    ring.renderOrder = 5;
     g.add(ring);
+
+    // 5. Short intense light flash
+    const light = new THREE.PointLight(0xffaa44, 8.0, 24, 2);
+    light.name = 'light';
+    g.add(light);
 
     return g;
   }
@@ -192,18 +231,45 @@ export function buildCombatFx(): CombatFxHandle {
           g.position.set(tPos.x, tPos.y + 0.8, tPos.z);
 
           const core = g.getObjectByName('core') as THREE.Mesh;
+          const flame = g.getObjectByName('flame') as THREE.Mesh;
+          const smoke = g.getObjectByName('smoke') as THREE.Mesh;
           const ring = g.getObjectByName('ring') as THREE.Mesh;
+          const light = g.getObjectByName('light') as THREE.PointLight;
 
           const progress = 1.0 - exp.time; // 0 (start) to 1 (end)
+
           if (core) {
-            const coreScale = 0.8 + progress * 2.5;
+            const coreScale = 0.8 + progress * 1.8;
             core.scale.setScalar(coreScale);
-            (core.material as THREE.MeshBasicMaterial).opacity = Math.max(0, exp.time * 0.5);
+            const coreMat = core.material as THREE.MeshBasicMaterial;
+            coreMat.opacity = Math.max(0, (1 - progress / 0.45) * 0.95);
           }
+
+          if (flame) {
+            const flameScale = 1.0 + progress * 2.4;
+            flame.scale.setScalar(flameScale);
+            const flameMat = flame.material as THREE.MeshBasicMaterial;
+            flameMat.opacity = Math.max(0, (1 - progress / 0.7) * 0.9);
+          }
+
+          if (smoke) {
+            const smokeScale = 1.1 + progress * 3.2;
+            smoke.scale.setScalar(smokeScale);
+            smoke.position.y = progress * 1.2;
+            const smokeMat = smoke.material as THREE.MeshBasicMaterial;
+            const fadeIn = Math.min(1.0, progress * 4.0);
+            smokeMat.opacity = fadeIn * Math.max(0, exp.time * 0.7);
+          }
+
           if (ring) {
-            const ringScale = 0.6 + progress * 4.8;
+            const ringScale = 0.6 + progress * 4.2;
             ring.scale.setScalar(ringScale);
-            (ring.material as THREE.MeshBasicMaterial).opacity = Math.max(0, exp.time * 0.7);
+            const ringMat = ring.material as THREE.MeshBasicMaterial;
+            ringMat.opacity = Math.max(0, exp.time * 0.65);
+          }
+
+          if (light) {
+            light.intensity = progress < 0.22 ? 8.0 * (1 - progress / 0.22) : 0;
           }
         } else {
           g.visible = false;

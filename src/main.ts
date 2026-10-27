@@ -214,7 +214,7 @@ function renderFrame(dt: number, draw = true): void {
   for (let i = 0; i < cars.length; i++) {
     updateCar(carMeshes[i]!, cars[i]!, dt);
   }
-  updatePositionNumbers(positionNumbers, cars);
+  updatePositionNumbers(positionNumbers, cars, renderer.iso.camera);
   if (isSplit) {
     renderer.iso.follow(toThree(cars[0]!.pos.x, cars[0]!.pos.y, cars[0]!.z), toThree(cars[0]!.vel.x, cars[0]!.vel.y, cars[0]!.vz));
     renderer.iso2.follow(toThree(cars[1]!.pos.x, cars[1]!.pos.y, cars[1]!.z), toThree(cars[1]!.vel.x, cars[1]!.vel.y, cars[1]!.vz));
@@ -345,6 +345,7 @@ const api: DebugApi = buildDebugApi({
   cars,
   combat,
   particles,
+  positionNumbers,
   renderer,
   toThree,
 });

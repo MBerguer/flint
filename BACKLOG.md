@@ -143,7 +143,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   Done when: `npx playwright test e2e/screens.spec.ts` passes with those checks and each screen shot shows no
     race behind it.
 
-- [ ] W03 Readable combat
+- [x] W03 Readable combat
   - Damage smoke stays behind and above the car and thins out, so the car body stays visible. The explosion has
     a layered fireball (core, flame, dark smoke) with a short light flash. Position labels never overlap: offset
     or stack them by screen position.

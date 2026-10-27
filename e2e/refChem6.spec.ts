@@ -40,7 +40,7 @@ test('captures three Chem VI reference situations matching the SNES benchmark', 
     // Spawn spiked floating mine with flashing LED beacon ahead on track
     window.__game!.spawnMine?.({ x: leadCar.x + 8, y: -179.5 }, leadCar.z);
     // Trigger dynamic combat explosion in frame on open track
-    window.__game!.triggerExplosion?.({ x: leadCar.x + 2.5, y: -181.8 }, leadCar.z);
+    window.__game!.triggerExplosion?.({ x: leadCar.x + 3.8, y: -181.2 }, leadCar.z);
     // Advance 4 frames for the explosion core, shockwave ring, and tumbling debris to expand
     for (let i = 0; i < 4; i++) {
       window.__game!.step(1);
@@ -48,6 +48,36 @@ test('captures three Chem VI reference situations matching the SNES benchmark', 
     window.__game!.pixelStats();
   });
   await page.screenshot({ path: '.run/shots/latest-ref-action.png' });
+
+  // Verify readable combat: hood paint remains clearly visible while smoking
+  const [carHood] = await page.evaluate(() => {
+    const g = window.__game!;
+    const snap = g.snapshot() as any;
+    const c0 = snap.cars[0];
+    return g.probe([
+      {
+        x: c0.x + Math.cos(c0.heading) * 1.3,
+        y: c0.y + Math.sin(c0.heading) * 1.3,
+        z: c0.z + 1.5,
+      },
+    ]);
+  });
+  expect(carHood!.onScreen).toBe(true);
+  expect(carHood!.r, 'car 0 hood must read red paint even while smoking').toBeGreaterThan(carHood!.g + 30);
+
+  // Verify position labels never overlap on screen
+  const labelBoxes = await page.evaluate(() => {
+    return window.__game!.getPositionLabelBoxes?.() ?? [];
+  });
+  expect(labelBoxes.length).toBe(4);
+  for (let i = 0; i < labelBoxes.length; i++) {
+    for (let j = i + 1; j < labelBoxes.length; j++) {
+      const a = labelBoxes[i]!.box;
+      const b = labelBoxes[j]!.box;
+      const intersect = a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+      expect(intersect, `labels for cars ${i} and ${j} must not intersect`).toBe(false);
+    }
+  }
 
   // 3. Situation 3: 2P vertical split-screen with dual HUDs and dual minimaps (latest-ref-2p.png)
   await page.goto('/?split=1');

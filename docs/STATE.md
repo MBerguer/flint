@@ -1,8 +1,24 @@
 # State of Flint Racer
 
-Last updated: Milestone W02 complete (Menu screens are full screens, race canvas hidden, simulation paused on menus).
+Last updated: Milestone W03 complete (Readable combat with trailing damage smoke, layered fireball explosion, and deconflicted position labels).
 
 ## What Works
+
+- **Readable Combat (W03):**
+  - Damage smoke relocated behind and above damaged vehicles (`backDist = 2.4`, `y + 0.9`), thinned out into gentle rising puffs that never obscure vehicle bodies or hoods.
+  - Multi-layer explosion fireball implemented in `src/render/combatFx.ts` with incandescent white-hot core, vivid orange-red flame petals, expanding dark soot charcoal rim, shockwave ring, and transient `THREE.PointLight` illumination flash.
+  - Screen-space position label deconfliction implemented in `src/render/positionNumbers.ts`: labels project to screen/NDC and dynamically stack vertically above overlapping vehicles, guaranteeing zero bounding-box intersections.
+  - Verified by `npx playwright test e2e/refChem6.spec.ts`:
+    ```
+    Running 1 test using 1 worker
+
+    [1/1] …› captures three Chem VI reference situations matching the SNES benchmark
+      1 passed (24.7s)
+    ```
+    Confirming:
+    - Car 0 with 80 armor (one armor sphere) smoking for 19 frames: `probe()` on its front hood reads red paint (`r > g + 30`).
+    - All 4 position label screen bounding boxes have zero intersections (`doBoxesIntersect == false`).
+    - Visual rendering verified in `.run/shots/latest-ref-action.png` matching reference readability in `docs/reference/snes-race-hd.webp`.
 
 - **Screens are Full Screens (W02):**
   - All 11 menu screens from `docs/RESEARCH.md 7.4` now occupy the full viewport with an opaque 16-bit retro background (`background: radial-gradient(circle at center, #0a1122 0%, #03060c 100%)`).
