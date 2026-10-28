@@ -79,18 +79,18 @@ describe('Driver skills, landingSpeedRetention, and Gordo shop fidelity', () => 
     expect(cars[0]!.stats!.accel).toBeGreaterThan(0);
     expect(cars[0]!.maxArmor).toBe(300); // 3 spheres * 100
 
-    // AI Opponents have authentic stats (not undefined!)
-    // Rip (Twin) has +1 Accel
+    // AI Opponents have sourced stats: skills 0, level 0 parts, armor matching player
     expect(cars[1]!.stats).toBeDefined();
-    expect(cars[1]!.stats!.accel).toBeGreaterThan(0);
+    expect(cars[1]!.stats!.landingSpeedRetention).toBeCloseTo(0.92, 4);
+    expect(cars[1]!.maxArmor).toBe(300);
 
-    // Shred (Twin) has +1 Top Speed
     expect(cars[2]!.stats).toBeDefined();
-    expect(cars[2]!.stats!.vmax).toBeGreaterThan(0);
+    expect(cars[2]!.stats!.landingSpeedRetention).toBeCloseTo(0.92, 4);
+    expect(cars[2]!.maxArmor).toBe(300);
 
-    // Local Boss has all +1 skills
     expect(cars[3]!.stats).toBeDefined();
-    expect(cars[3]!.stats!.landingSpeedRetention).toBeCloseTo(0.97, 4); // 0.92 + 0.03 (jumping) + 0.02 (shocks lv 1)
+    expect(cars[3]!.stats!.landingSpeedRetention).toBeCloseTo(0.92, 4);
+    expect(cars[3]!.maxArmor).toBe(300);
 
     // Dynamic update test: Player selects Katarina Lyons (+1 Cornering, +1 Jumping)
     const katarina = DRIVERS.find((d) => d.id === 'katarina')!;
@@ -100,11 +100,16 @@ describe('Driver skills, landingSpeedRetention, and Gordo shop fidelity', () => 
     expect(cars[0]!.stats!.landingSpeedRetention).toBeCloseTo(0.95, 4);
 
     // Dynamic update test: Player purchases Rhino Skin Armor upgrade (Lv 1)
+    // docs/RESEARCH.md line 403: Opponents upgrade their armor ("Body") when you do.
     champ.upgrades.armor = 1;
     applyCarStats(cars, champ);
 
     expect(cars[0]!.maxArmor).toBe(400); // 4 spheres * 100
     expect(cars[0]!.armor).toBe(400);
+    // Every AI car upgrades to armor level 1 (400)
+    expect(cars[1]!.maxArmor).toBe(400);
+    expect(cars[2]!.maxArmor).toBe(400);
+    expect(cars[3]!.maxArmor).toBe(400);
 
     // Dynamic update test: Player purchases Hydrosprings Shocks (Lv 1)
     champ.upgrades.shocks = 1;

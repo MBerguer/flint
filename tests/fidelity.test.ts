@@ -1,4 +1,6 @@
 // tests/fidelity.test.ts - Verifies game data fidelity against docs/RESEARCH.md
+import * as fs from 'fs';
+import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 import {
   DRIVERS,
@@ -23,6 +25,7 @@ import {
 } from '../src/sim/championship';
 import { computeCarPhysics } from '../src/sim/stats';
 import { createCar, stepCar, carSpeed } from '../src/sim/car';
+import { applyCarStats } from '../src/sim/carStats';
 import { buildTrack, type TrackDef } from '../src/sim/track';
 import { SIM_DT } from '../src/core/loop';
 
@@ -36,69 +39,21 @@ const STRAIGHT_TRACK = buildTrack({
 describe('game data fidelity against docs/RESEARCH.md', () => {
   it('3.1 Playable drivers match docs/RESEARCH.md lines 365-374', () => {
     expect(DRIVERS.length).toBe(7);
-
-    // docs/RESEARCH.md line 367: Snake Sanders | Terra | Accel +1 | Top Speed +1
-    const snake = DRIVERS.find((d) => d.id === 'snake')!;
-    expect(snake.name).toBe('Snake Sanders'); // line 367
-    expect(snake.planet).toBe('Terra'); // line 367
-    expect(snake.skills.accel).toBe(1); // line 367
-    expect(snake.skills.topSpeed).toBe(1); // line 367
-    expect(snake.skills.cornering).toBe(0); // line 367
-    expect(snake.skills.jumping).toBe(0); // line 367
-
-    // docs/RESEARCH.md line 368: Cyberhawk | Serpentis | Accel +1 | Jumping +1
-    const cyberhawk = DRIVERS.find((d) => d.id === 'cyberhawk')!;
-    expect(cyberhawk.name).toBe('Cyberhawk'); // line 368
-    expect(cyberhawk.planet).toBe('Serpentis'); // line 368
-    expect(cyberhawk.skills.accel).toBe(1); // line 368
-    expect(cyberhawk.skills.topSpeed).toBe(0); // line 368
-    expect(cyberhawk.skills.cornering).toBe(0); // line 368
-    expect(cyberhawk.skills.jumping).toBe(1); // line 368
-
-    // docs/RESEARCH.md line 369: Ivanzypher | Fleagull | Top Speed +1 | Jumping +1
-    const ivanzypher = DRIVERS.find((d) => d.id === 'ivanzypher')!;
-    expect(ivanzypher.name).toBe('Ivanzypher'); // line 369
-    expect(ivanzypher.planet).toBe('Fleagull'); // line 369
-    expect(ivanzypher.skills.accel).toBe(0); // line 369
-    expect(ivanzypher.skills.topSpeed).toBe(1); // line 369
-    expect(ivanzypher.skills.cornering).toBe(0); // line 369
-    expect(ivanzypher.skills.jumping).toBe(1); // line 369
-
-    // docs/RESEARCH.md line 370: Katarina Lyons | Panteros V | Cornering +1 | Jumping +1
-    const katarina = DRIVERS.find((d) => d.id === 'katarina')!;
-    expect(katarina.name).toBe('Katarina Lyons'); // line 370
-    expect(katarina.planet).toBe('Panteros V'); // line 370
-    expect(katarina.skills.accel).toBe(0); // line 370
-    expect(katarina.skills.topSpeed).toBe(0); // line 370
-    expect(katarina.skills.cornering).toBe(1); // line 370
-    expect(katarina.skills.jumping).toBe(1); // line 370
-
-    // docs/RESEARCH.md line 371: Jake Badlands | Xeno Prime | Accel +1 | Cornering +1
-    const jake = DRIVERS.find((d) => d.id === 'jake')!;
-    expect(jake.name).toBe('Jake Badlands'); // line 371
-    expect(jake.planet).toBe('Xeno Prime'); // line 371
-    expect(jake.skills.accel).toBe(1); // line 371
-    expect(jake.skills.topSpeed).toBe(0); // line 371
-    expect(jake.skills.cornering).toBe(1); // line 371
-    expect(jake.skills.jumping).toBe(0); // line 371
-
-    // docs/RESEARCH.md line 372: Tarquinn | Aurora | Top Speed +1 | Cornering +1
-    const tarquinn = DRIVERS.find((d) => d.id === 'tarquinn')!;
-    expect(tarquinn.name).toBe('Tarquinn'); // line 372
-    expect(tarquinn.planet).toBe('Aurora'); // line 372
-    expect(tarquinn.skills.accel).toBe(0); // line 372
-    expect(tarquinn.skills.topSpeed).toBe(1); // line 372
-    expect(tarquinn.skills.cornering).toBe(1); // line 372
-    expect(tarquinn.skills.jumping).toBe(0); // line 372
-
-    // docs/RESEARCH.md line 373: Olaf (secret) | Valhalla | +1 on all four skills
-    const olaf = DRIVERS.find((d) => d.id === 'olaf')!;
-    expect(olaf.name).toBe('Olaf'); // line 373
-    expect(olaf.planet).toBe('Valhalla'); // line 373
-    expect(olaf.skills.accel).toBe(1); // line 373
-    expect(olaf.skills.topSpeed).toBe(1); // line 373
-    expect(olaf.skills.cornering).toBe(1); // line 373
-    expect(olaf.skills.jumping).toBe(1); // line 373
+    const expected = [
+      { id: 'snake', name: 'Snake Sanders', planet: 'Terra', skills: { accel: 1, topSpeed: 1, cornering: 0, jumping: 0 } }, // line 367
+      { id: 'cyberhawk', name: 'Cyberhawk', planet: 'Serpentis', skills: { accel: 1, topSpeed: 0, cornering: 0, jumping: 1 } }, // line 368
+      { id: 'ivanzypher', name: 'Ivanzypher', planet: 'Fleagull', skills: { accel: 0, topSpeed: 1, cornering: 0, jumping: 1 } }, // line 369
+      { id: 'katarina', name: 'Katarina Lyons', planet: 'Panteros V', skills: { accel: 0, topSpeed: 0, cornering: 1, jumping: 1 } }, // line 370
+      { id: 'jake', name: 'Jake Badlands', planet: 'Xeno Prime', skills: { accel: 1, topSpeed: 0, cornering: 1, jumping: 0 } }, // line 371
+      { id: 'tarquinn', name: 'Tarquinn', planet: 'Aurora', skills: { accel: 0, topSpeed: 1, cornering: 1, jumping: 0 } }, // line 372
+      { id: 'olaf', name: 'Olaf', planet: 'Valhalla', skills: { accel: 1, topSpeed: 1, cornering: 1, jumping: 1 } }, // line 373
+    ];
+    for (const exp of expected) {
+      const d = DRIVERS.find((x) => x.id === exp.id)!;
+      expect(d.name).toBe(exp.name);
+      expect(d.planet).toBe(exp.planet);
+      expect(d.skills).toEqual(exp.skills);
+    }
   });
 
   it('3.2 AI opponents & 1.2 local bosses match docs/RESEARCH.md lines 27-35 & 390-395', () => {
@@ -111,29 +66,45 @@ describe('game data fidelity against docs/RESEARCH.md', () => {
     expect(TWIN_OPPONENTS.shred.carColor).toBe(0x7a4a21); // line 393
 
     // Local bosses per planet (lines 27-35 & line 394: car painted deep purple 0x6a2d8f)
-    expect(PLANET_BOSSES.chem6.name).toBe('Viper MacKay'); // line 29
-    expect(PLANET_BOSSES.chem6.carModel).toBe('marauder'); // line 29
-    expect(PLANET_BOSSES.chem6.carColor).toBe(0x6a2d8f); // line 394
+    const expectedBosses = [
+      { planet: 'chem6', name: 'Viper MacKay', carModel: 'marauder' }, // line 29
+      { planet: 'drakonis', name: 'Grinder X19', carModel: 'airBlade' }, // line 30
+      { planet: 'bogmire', name: 'Ragewortt', carModel: 'battleTrak' }, // line 31
+      { planet: 'newMojave', name: 'Roadkill Kelly', carModel: 'battleTrak' }, // line 32
+      { planet: 'nho', name: 'Butcher Icebone', carModel: 'havac' }, // line 33
+      { planet: 'inferno', name: 'J.B. Slash', carModel: 'havac' }, // line 34
+    ] as const;
+    for (const b of expectedBosses) {
+      expect(PLANET_BOSSES[b.planet].name).toBe(b.name);
+      expect(PLANET_BOSSES[b.planet].carModel).toBe(b.carModel);
+      expect(PLANET_BOSSES[b.planet].carColor).toBe(0x6a2d8f); // line 394
+    }
 
-    expect(PLANET_BOSSES.drakonis.name).toBe('Grinder X19'); // line 30
-    expect(PLANET_BOSSES.drakonis.carModel).toBe('airBlade'); // line 30
-    expect(PLANET_BOSSES.drakonis.carColor).toBe(0x6a2d8f); // line 394
+    // AI skills are all zero; after player buys Rhino Skin, every AI car has armor level 1; before, level 0
+    const champ = createChampionship();
+    const cars = [
+      createCar({ pos: { x: 0, y: 0 }, z: 6, heading: 0 }, 'dirtDevil'),
+      createCar({ pos: { x: 0, y: 5 }, z: 6, heading: 0 }, 'dirtDevil'),
+      createCar({ pos: { x: 0, y: 10 }, z: 6, heading: 0 }, 'dirtDevil'),
+      createCar({ pos: { x: 0, y: 15 }, z: 6, heading: 0 }, 'dirtDevil'),
+    ];
+    applyCarStats(cars, champ);
 
-    expect(PLANET_BOSSES.bogmire.name).toBe('Ragewortt'); // line 31
-    expect(PLANET_BOSSES.bogmire.carModel).toBe('battleTrak'); // line 31
-    expect(PLANET_BOSSES.bogmire.carColor).toBe(0x6a2d8f); // line 394
+    // Initial state: Level 0 armor (300 hp / 3 spheres), 0 skills (landing retention = 0.92 default)
+    expect(cars[1]!.maxArmor).toBe(300);
+    expect(cars[1]!.stats!.landingSpeedRetention).toBe(0.92);
+    expect(cars[2]!.maxArmor).toBe(300);
+    expect(cars[2]!.stats!.landingSpeedRetention).toBe(0.92);
+    expect(cars[3]!.maxArmor).toBe(300);
+    expect(cars[3]!.stats!.landingSpeedRetention).toBe(0.92);
 
-    expect(PLANET_BOSSES.newMojave.name).toBe('Roadkill Kelly'); // line 32
-    expect(PLANET_BOSSES.newMojave.carModel).toBe('battleTrak'); // line 32
-    expect(PLANET_BOSSES.newMojave.carColor).toBe(0x6a2d8f); // line 394
-
-    expect(PLANET_BOSSES.nho.name).toBe('Butcher Icebone'); // line 33
-    expect(PLANET_BOSSES.nho.carModel).toBe('havac'); // line 33
-    expect(PLANET_BOSSES.nho.carColor).toBe(0x6a2d8f); // line 394
-
-    expect(PLANET_BOSSES.inferno.name).toBe('J.B. Slash'); // line 34
-    expect(PLANET_BOSSES.inferno.carModel).toBe('havac'); // line 34
-    expect(PLANET_BOSSES.inferno.carColor).toBe(0x6a2d8f); // line 394
+    // Player buys Rhino Skin (armor level 1 per line 471)
+    // docs/RESEARCH.md line 403: Opponents upgrade their armor ("Body") when you do.
+    champ.upgrades.armor = 1;
+    applyCarStats(cars, champ);
+    expect(cars[1]!.maxArmor).toBe(400); // 4 spheres * 100
+    expect(cars[2]!.maxArmor).toBe(400);
+    expect(cars[3]!.maxArmor).toBe(400);
   });
 
   it('4.1 Cars and availability match docs/RESEARCH.md lines 423-442', () => {
@@ -371,5 +342,46 @@ describe('game data fidelity against docs/RESEARCH.md', () => {
 
     // Snake with +1 Accel skill reaches higher speed over the first 60 ticks
     expect(carSpeed(carSnake)).toBeGreaterThan(carSpeed(carTarquinn));
+  });
+
+  it('every docs/RESEARCH.md line citation in src/sim/ points at a valid line with cited content', () => {
+    const research = fs.readFileSync('docs/RESEARCH.md', 'utf-8').split('\n');
+    const dir = 'src/sim';
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.ts'));
+
+    const getTokens = (str: string) =>
+      str
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .toLowerCase()
+        .replace(/[,$\'\"\(\)\[\]\{\}_:\/\\=><;?.]/g, ' ')
+        .split(/\s+/)
+        .filter((t) => t.length > 1 && !['const', 'export', 'readonly', 'line', 'lines', 'docs', 'research', 'md', 'as', 'type', 'number', 'string'].includes(t));
+
+    let citationsCount = 0;
+    for (const file of files) {
+      const content = fs.readFileSync(path.join(dir, file), 'utf-8');
+      const lines = content.split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i]!;
+        const match = line.match(/docs\/RESEARCH\.md lines?\s+(\d+)(?:\s*(?:-|to)\s*(\d+))?/i);
+        if (match) {
+          citationsCount++;
+          const startLine = parseInt(match[1]!, 10);
+          const endLine = match[2] ? parseInt(match[2]!, 10) : startLine;
+          expect(startLine).toBeGreaterThan(0);
+          expect(startLine).toBeLessThanOrEqual(research.length);
+          const citedText = research.slice(startLine - 1, endLine).join(' ').toLowerCase();
+          expect(citedText.length).toBeGreaterThan(0);
+
+          const nextLine = lines[i + 1] || '';
+          const combined = line + ' ' + nextLine;
+          const cleanText = combined.replace(/docs\/RESEARCH\.md lines?\s+\d+(?:\s*(?:-|to)\s*\d+)?/gi, '');
+          const tokens = getTokens(cleanText);
+          const matches = tokens.some((k) => citedText.includes(k) || citedText.replace(/[,$\s]/g, '').includes(k));
+          expect(matches, `${file}:${i + 1} line ${startLine} not matching tokens: ${tokens.join(', ')} in "${citedText}"`).toBe(true);
+        }
+      }
+    }
+    expect(citationsCount).toBeGreaterThan(20);
   });
 });

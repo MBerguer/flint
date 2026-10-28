@@ -195,7 +195,7 @@ export const FINISHING_POINTS = [
   0,   // 4th: docs/RESEARCH.md line 61
 ] as const;
 
-// docs/RESEARCH.md lines 56-62
+// docs/RESEARCH.md lines 56-62: Finishing prizes ($10,000, $7,000, $4,000, $0)
 export const FINISHING_PRIZES = [
   10000, // 1st: $10,000, Gemini Gold Trophy, docs/RESEARCH.md line 58
   7000,  // 2nd: $7,000, Silver Atlas Trophy, docs/RESEARCH.md line 59

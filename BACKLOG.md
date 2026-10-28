@@ -167,7 +167,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
 
 ## Truth pass (Review 4): sourced AI, no stalls
 
-- [ ] X01 AI cars use sourced data only
+- [x] X01 AI cars use sourced data only
   - Remove every AI skill and parts value that RESEARCH.md does not state. Rip, Shred and the boss get zero
     skills and level 0 parts, with the comment `// unknown: RESEARCH has no data`.
   - Keep what is sourced: the boss car model per planet (lines 29 to 34), deep purple paint (line 394), and

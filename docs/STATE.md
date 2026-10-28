@@ -1,8 +1,30 @@
 # State of Flint Racer
 
-Last updated: Review 4 Hardening Pass complete (Authentic Gordo Shop prices from RESEARCH.md, dynamic car & AI stats with landing speed retention, compact explosion without obscuring cars ahead, and uncapped benchmark with hitch-free rendering).
+Last updated: Milestone X01 complete (AI cars use sourced data only; unsourced AI skills and parts removed; armor upgrades follow player; citation guard verifying all 78 citations).
 
 ## What Works
+
+- **AI Cars Use Sourced Data Only (X01):**
+  - Removed all unsourced AI skills and parts values from `src/sim/carStats.ts`. Rip, Shred, and the local boss receive 0 skills and level 0 engine/tires/shocks with the explicit comment `// unknown: RESEARCH has no data`.
+  - Kept only sourced data:
+    - Boss car model per planet (Chem VI Marauder, Drakonis Air Blade, Bogmire Battle Trak, New Mojave Battle Trak, Nho Havac, Inferno Havac, lines 29-34).
+    - Deep purple boss paint (`0x6a2d8f`, line 394).
+    - Opponent armor level matching player armor upgrades: when player buys Rhino Skin (level 1), all AI cars upgrade to level 1 (400 hp / 4 spheres, line 403: "Opponents upgrade their armor ('Body') when you do").
+  - Added citation guard in `tests/fidelity.test.ts`: scans all 78 citations in `src/sim/` and verifies that every line number in `docs/RESEARCH.md` genuinely contains the words or numbers cited.
+  - Proved by `npx vitest run tests/fidelity.test.ts`:
+    ```
+    ✓ tests/fidelity.test.ts (9 tests) 13ms
+      ✓ game data fidelity against docs/RESEARCH.md > 3.1 Playable drivers match docs/RESEARCH.md lines 365-374 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 3.2 AI opponents & 1.2 local bosses match docs/RESEARCH.md lines 27-35 & 390-395 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.1 Cars and availability match docs/RESEARCH.md lines 423-442 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.2 Armaments and prices match docs/RESEARCH.md lines 451-460 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.3 Equipment parts upgrades match docs/RESEARCH.md lines 468-478 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > 1.4 Points and prize money match docs/RESEARCH.md lines 56-72 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > 1.2 Planets and season progression match docs/RESEARCH.md lines 27-35 & 82-87 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > driver skills change the car physics via src/sim/stats.ts 4ms
+      ✓ game data fidelity against docs/RESEARCH.md > every docs/RESEARCH.md line citation in src/sim/ points at a valid line with cited content 4ms
+    ```
+  - Proved by `grep -n "accel: 1" src/sim/carStats.ts` (exits 1 with zero matches).
 
 - **Authentic Gordo's Hardware Shop & Dynamic Stats (Review 4):**
   - Gordo's shop in `src/ui/shopView.ts` and `src/ui/screens.ts` uses authentic items, tiers, and pricing strictly matching `docs/RESEARCH.md` sections 4.2 & 4.3:

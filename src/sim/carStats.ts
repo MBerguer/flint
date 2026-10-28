@@ -20,52 +20,51 @@ export function applyCarStats(cars: CarState[], champ: ChampionshipState): void 
   // Authentic AI stats: Rip (Twin), Shred (Twin), and Local Planet Boss per RESEARCH.md
   // docs/RESEARCH.md line 392: Rip | Twin, races on every planet; grey car
   if (cars[1]) {
-    const ripSkills = { accel: 1, topSpeed: 0, cornering: 0, jumping: 0 };
+    const ripSkills = { accel: 0, topSpeed: 0, cornering: 0, jumping: 0 }; // unknown: RESEARCH has no data
     cars[1].stats = computeCarPhysics(ripSkills, cars[1].model, {
-      armor: champ.division === 'A' ? 1 : 0,
-      engine: champ.division === 'A' ? 1 : 0,
-      tires: 0,
-      shocks: 0,
-      forward: 2,
-      drop: 2,
-      boost: 2,
+      armor: champ.upgrades.armor, // docs/RESEARCH.md line 403: Opponents upgrade their armor ("Body") when you do.
+      engine: 0, // unknown: RESEARCH has no data
+      tires: 0, // unknown: RESEARCH has no data
+      shocks: 0, // unknown: RESEARCH has no data
+      forward: 1, // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+      drop: 1, // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+      boost: 1, // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
     });
-    cars[1].maxArmor = getArmorSpheres(champ.division === 'A' ? 1 : 0) * 100;
+    cars[1].maxArmor = getArmorSpheres(champ.upgrades.armor) * 100;
     cars[1].armor = cars[1].maxArmor;
   }
 
   // docs/RESEARCH.md line 393: Shred | Twin, races on every planet; brown car
   if (cars[2]) {
-    const shredSkills = { accel: 0, topSpeed: 1, cornering: 0, jumping: 0 };
+    const shredSkills = { accel: 0, topSpeed: 0, cornering: 0, jumping: 0 }; // unknown: RESEARCH has no data
     cars[2].stats = computeCarPhysics(shredSkills, cars[2].model, {
-      armor: champ.division === 'A' ? 1 : 0,
-      engine: champ.division === 'A' ? 1 : 0,
-      tires: 0,
-      shocks: 0,
-      forward: 2,
-      drop: 2,
-      boost: 2,
+      armor: champ.upgrades.armor, // docs/RESEARCH.md line 403: Opponents upgrade their armor ("Body") when you do.
+      engine: 0, // unknown: RESEARCH has no data
+      tires: 0, // unknown: RESEARCH has no data
+      shocks: 0, // unknown: RESEARCH has no data
+      forward: 1, // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+      drop: 1, // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+      boost: 1, // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
     });
-    cars[2].maxArmor = getArmorSpheres(champ.division === 'A' ? 1 : 0) * 100;
+    cars[2].maxArmor = getArmorSpheres(champ.upgrades.armor) * 100;
     cars[2].armor = cars[2].maxArmor;
   }
 
-  // docs/RESEARCH.md lines 27-35 & line 394: Planet Boss (Local Driver)
+  // docs/RESEARCH.md line 394: Local driver | One per planet (table in 1.2); car painted deep purple
   if (cars[3]) {
     const bossDef = PLANET_BOSSES[champ.planet];
-    const bossSkills = { accel: 1, topSpeed: 1, cornering: 1, jumping: 1 };
-    const bossUpgrades = {
-      armor: champ.division === 'A' ? 2 : 1,
-      engine: champ.division === 'A' ? 2 : 1,
-      tires: 1,
-      shocks: 1,
-      forward: 3,
-      drop: 3,
-      boost: 3,
-    };
-    if (bossDef?.carModel) cars[3].model = bossDef.carModel;
-    cars[3].stats = computeCarPhysics(bossSkills, cars[3].model, bossUpgrades);
-    cars[3].maxArmor = getArmorSpheres(bossUpgrades.armor) * 100;
+    const bossSkills = { accel: 0, topSpeed: 0, cornering: 0, jumping: 0 }; // unknown: RESEARCH has no data
+    if (bossDef?.carModel) cars[3].model = bossDef.carModel; // docs/RESEARCH.md lines 29-34: Marauder, Air Blade, Battle Trak, Havac boss cars
+    cars[3].stats = computeCarPhysics(bossSkills, cars[3].model, {
+      armor: champ.upgrades.armor, // docs/RESEARCH.md line 403: Opponents upgrade their armor ("Body") when you do.
+      engine: 0, // unknown: RESEARCH has no data
+      tires: 0, // unknown: RESEARCH has no data
+      shocks: 0, // unknown: RESEARCH has no data
+      forward: 1, // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+      drop: 1, // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+      boost: 1, // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    });
+    cars[3].maxArmor = getArmorSpheres(champ.upgrades.armor) * 100;
     cars[3].armor = cars[3].maxArmor;
   }
 }
