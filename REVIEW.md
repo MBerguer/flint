@@ -2,6 +2,23 @@
 
 Corrections from the human reviewer, newest first. They override everything else.
 
+## Review 5 (after commit a1dfe66, X01 to X03)
+
+Checked on this machine: `npm run verify` passed (29 e2e). The AI now uses sourced data only, the "AI skills are
+zero" test holds it there, and commit names match their content. Good work. Two gaps:
+
+- **The citation guard does not catch the case it was written for.** I put the Review 4 version of
+  `src/sim/carStats.ts` back (`git show 6f8be7f:src/sim/carStats.ts`) and the citation test passed. It takes its
+  tokens from the comment itself, so a comment that quotes the RESEARCH line always matches, even when the value
+  on the next line is invented. The guard must compare the cited line with the VALUE, not with the comment.
+- **The bench measures a quiet race.** `slowFrames: []` comes from 10 s with almost no combat. With forced
+  combat (`scripts/bench-combat.mjs`, one explosion, one shot and one mine every 400 ms) I measured frames of
+  1280 ms and 996 ms. With explosions only every 400 ms: 88 ms. One explosion every 2 s: 15.6 ms. So the stall
+  appears when many effects pile up (pool exhaustion, wrecks, respawns or particle growth).
+- **Slow-frame logs do not name a cause.** Each slow frame lists "exhaust, damage smoke, ..." for every particle
+  emitted. It must list the gameplay events of that frame: explosion N, shot, mine, wreck, respawn, pool grow,
+  new material.
+
 ## Review 4 (after commit 6f8be7f)
 
 Checked on this machine: `npm run verify` passed (29 e2e in 1.9 min). The shop now sells the real catalog, the

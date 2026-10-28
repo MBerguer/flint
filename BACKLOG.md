@@ -193,3 +193,30 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   - Each commit names the milestone it closes (`X01: ...`). Review follow-up work without a milestone uses
     `Review N: ...`.
   Done when: `git log --oneline` after this pass shows X01, X02 and X03 commits with matching content.
+
+## Stress pass (Review 5): guards that bite, frames that hold under combat
+
+- [ ] Y01 Citation guard checks the value
+  - Rewrite the citation test in `tests/fidelity.test.ts`: for each `docs/RESEARCH.md line N` comment, take the
+    tokens from the CODE on that line or the next code line (numbers, quoted strings, identifiers on the value
+    side of `:` or `=`), never from the comment text. At least one value token must appear in the cited line.
+  - A value of `0` with `// unknown: RESEARCH has no data` needs no citation and is skipped.
+  - Add a negative test: run the same checker on the Review 4 file (`git show 6f8be7f:src/sim/carStats.ts`,
+    saved as `tests/fixtures/carStats.invented.ts`) and expect it to report Rip, Shred and boss values as
+    unsourced.
+  Done when: `npx vitest run tests/fidelity.test.ts` passes, and the negative test proves the old file fails.
+
+- [ ] Y02 No frame over 50 ms under heavy combat
+  - Add `npm run bench:combat`, based on `scripts/bench-combat.mjs`: a 10 s autopilot race at 1920x1080 with an
+    explosion, a shot and a mine every 400 ms. It writes `.run/bench-combat.json` with `maxFrameMs`, `p99Ms` and
+    `slowFrames`.
+  - Make the slow-frame log name gameplay events of that frame: explosions started, shots, mines, wrecks,
+    respawns, pool growth, materials or lights added to the scene. Drop the per-particle names.
+  - Find and fix the cause. Pools must never grow during a race: size them for the worst case, or reuse the
+    oldest item when full. Wrecks and respawns reuse meshes. Nothing compiles a shader after `renderer.compile()`;
+    count programs with `renderer.gl.info.programs.length` before and after the run and save both numbers.
+  Done when: `npm run bench:combat` writes `maxFrameMs` under 50 and `slowFrames: []`, the program count does not
+    change during the run, `npm run bench` still writes `slowFrames: []`, and STATE.md quotes both files.
+
+- [ ] Y03 Verify stays green
+  Done when: `npm run verify` passes twice in a row, and STATE.md quotes the last lines of both runs.
