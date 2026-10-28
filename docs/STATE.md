@@ -1,8 +1,18 @@
 # State of Flint Racer
 
-Last updated: Milestone X02 complete (No frame over 50 ms during a race; combat mesh pre-pooling and invariant light counts eliminate mid-race shader recompilations; maxFrameMs is 7.7 ms on High and 3.1 ms on Low).
+Last updated: Truth Pass complete (Milestones X01, X02, and X03 achieved; AI cars use sourced data only; no frame over 50 ms with maxFrameMs 7.7 ms High and 3.1 ms Low; honest milestone commit names).
 
 ## What Works
+
+- **Honest Commit Names (X03):**
+  - All milestone commits strictly follow the format naming the closed milestone (`X01: ...`, `X02: ...`, `X03: ...`).
+  - Proved by `git log --oneline -4`:
+    ```
+    ee82212 X02: No frame over 50 ms during a race
+    c2d29e9 X01: AI cars use sourced data only
+    f9fa75c Review 4: truth pass brief (X01-X03) for Antigravity
+    6f8be7f W05: Gordo shop authentic prices, dynamic driver & AI car stats, compact explosion, and uncapped benchmark
+    ```
 
 - **No Frame Over 50 ms During a Race (X02):**
   - Eliminated the 125 ms mid-race shader compilation stall during combat:

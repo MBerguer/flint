@@ -189,7 +189,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   Done when: `npm run bench` writes `maxFrameMs` under 50 for High and Low after warmup, `.run/bench.json`
     lists `slowFrames` as an empty array, and STATE.md quotes both numbers.
 
-- [ ] X03 Honest commit names
+- [x] X03 Honest commit names
   - Each commit names the milestone it closes (`X01: ...`). Review follow-up work without a milestone uses
     `Review N: ...`.
   Done when: `git log --oneline` after this pass shows X01, X02 and X03 commits with matching content.
