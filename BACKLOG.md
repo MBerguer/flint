@@ -218,5 +218,5 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   Done when: `npm run bench:combat` writes `maxFrameMs` under 50 and `slowFrames: []`, the program count does not
     change during the run, `npm run bench` still writes `slowFrames: []`, and STATE.md quotes both files.
 
-- [ ] Y03 Verify stays green
+- [x] Y03 Verify stays green
   Done when: `npm run verify` passes twice in a row, and STATE.md quotes the last lines of both runs.

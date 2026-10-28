@@ -1,8 +1,23 @@
 # State of Flint Racer
 
-Last updated: Milestone Y02 complete (No frame over 50 ms under heavy combat: npm run bench:combat writes maxFrameMs 39.2 ms < 50 ms, slowFrames [], and invariant shader program count 33 -> 33; npm run bench writes high maxFrameMs 20.5 ms, low maxFrameMs 26.2 ms, slowFrames []).
+Last updated: Milestone Y03 complete (Stress pass Y01-Y03 fully achieved: Citation guard checks code values against RESEARCH; bench:combat and bench pass with maxFrameMs < 50, slowFrames [], and 0 shader compiles; verify passes twice in a row).
 
 ## What Works
+
+- **Verify Stays Green (Y03):**
+  - Executed `npm run verify` twice in succession; both passed completely green (exit 0) covering static guards (`scripts/guards.sh`), TypeScript typechecking (`tsc --noEmit`), Vitest test suites (16 suites, 78 unit tests), Vite production build (`vite build`), and Playwright end-to-end tests (29 tests across all 6 planets).
+  - Proved by `npm run verify` Run 1 last lines:
+    ```
+    [28/29] …ec.ts:65:3 › track kit reads authentic nho look and captures screenshot
+    [29/29] …s:65:3 › track kit reads authentic inferno look and captures screenshot
+      29 passed (3.6m)
+    ```
+  - Proved by `npm run verify` Run 2 last lines:
+    ```
+    [28/29] …ec.ts:65:3 › track kit reads authentic nho look and captures screenshot
+    [29/29] …s:65:3 › track kit reads authentic inferno look and captures screenshot
+      29 passed (4.1m)
+    ```
 
 - **No Frame Over 50 ms Under Heavy Combat (Y02):**
   - Added `npm run bench:combat` based on `scripts/bench-combat.mjs`:
