@@ -164,3 +164,32 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
     work at module load.
   - Target: ready in under 5 s in the headless test browser on an idle machine.
   Done when: `npm run verify` passes twice in a row on this machine and the logged boot time is under 5 s.
+
+## Truth pass (Review 4): sourced AI, no stalls
+
+- [ ] X01 AI cars use sourced data only
+  - Remove every AI skill and parts value that RESEARCH.md does not state. Rip, Shred and the boss get zero
+    skills and level 0 parts, with the comment `// unknown: RESEARCH has no data`.
+  - Keep what is sourced: the boss car model per planet (lines 29 to 34), deep purple paint (line 394), and
+    line 403: when the player buys an armor level, each AI car gets the same armor level.
+  - Test in `tests/fidelity.test.ts`: AI skills are all zero; after the player buys Rhino Skin, every AI car has
+    armor level 1; before, level 0.
+  - Add a guard to `tests/fidelity.test.ts`: every `docs/RESEARCH.md line N` comment in `src/sim/` points at a
+    line that contains at least one word or number from the value next to it. Read the cited line in the test.
+  Done when: `npx vitest run tests/fidelity.test.ts` passes and `grep -n "accel: 1" src/sim/carStats.ts` prints
+    nothing.
+
+- [ ] X02 No frame over 50 ms during a race
+  - Find the 125 ms frame. Log every frame over 50 ms during `npm run bench` with the game time and what
+    happened in that frame (first explosion, first shot, first mine, lap change, new particle type).
+  - Fix the cause. If it is shader compile, warm up every material and light at load with
+    `renderer.compile(scene, camera)` after all pooled effects are in the scene.
+  - Ignore the first 2 s after the race starts in the measurement only if that window is reported on its own
+    line in `.run/bench.json` (`warmupMaxMs`).
+  Done when: `npm run bench` writes `maxFrameMs` under 50 for High and Low after warmup, `.run/bench.json`
+    lists `slowFrames` as an empty array, and STATE.md quotes both numbers.
+
+- [ ] X03 Honest commit names
+  - Each commit names the milestone it closes (`X01: ...`). Review follow-up work without a milestone uses
+    `Review N: ...`.
+  Done when: `git log --oneline` after this pass shows X01, X02 and X03 commits with matching content.

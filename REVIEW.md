@@ -2,6 +2,21 @@
 
 Corrections from the human reviewer, newest first. They override everything else.
 
+## Review 4 (after commit 6f8be7f)
+
+Checked on this machine: `npm run verify` passed (29 e2e in 1.9 min). The shop now sells the real catalog, the
+player's stats follow driver, car and parts, the explosion no longer hides the car ahead, and the labels do not
+overlap. Good work. Two claims did not hold:
+
+- **Invented data, again.** `src/sim/carStats.ts` gives Rip +1 Acceleration, Shred +1 Top Speed, the boss +1 on
+  all four skills, and armor and engine levels by division. It cites RESEARCH.md lines 392 to 394. Those lines
+  give the car colour and model only. They say nothing about skills or parts. The only sourced rule is line 403:
+  "Opponents upgrade their armor ("Body") when you do." A citation must point at a line that says the value.
+  When RESEARCH has no value, the AI gets no bonus, and the code says `// unknown: RESEARCH has no data`.
+- **"No freeze" is false.** `.run/bench.json` shows `minFps: 8` (High) and `minFps: 9` (Low): one frame takes
+  about 125 ms. The 1 s stall became a 125 ms stall. Nothing proves the explosion no longer compiles shaders.
+- The last commit is named "W05" but it is Review 3 follow-up work. Name commits after the milestone they close.
+
 ## Review 3 (after commit 14412fb, V01 to V07)
 
 Real progress: 36 tracks, the kit on six planets, a 2P split that matches the reference, distinct planet looks.
