@@ -2,6 +2,7 @@ import { COLLIDE, DRIVE, JUMP, PLATEAU_BASE, WEAPON } from '../data/tuning';
 import { projectOnTrack, type TrackGeometry } from './track';
 import { createLapData, type LapData, type InputState, type Vec2 } from './types';
 import type { CarPhysicsStats } from './stats';
+import type { CarModelType } from '../render/carMesh';
 
 export interface CarState {
   pos: Vec2;
@@ -11,6 +12,7 @@ export interface CarState {
   heading: number;
   grounded: boolean;
   armor: number;
+  maxArmor?: number;
   charges: number;
   forwardCharges: number;
   dropCharges: number;
@@ -21,7 +23,7 @@ export interface CarState {
   respawnTimer: number;
   kills: number;
   money: number;
-  model?: string;
+  model?: CarModelType;
   stats?: CarPhysicsStats;
   /** Lap bookkeeping: completed laps, progress along the centerline, wrong-way flag (DESIGN.md D6). */
   lap: LapData;
@@ -33,7 +35,7 @@ export interface CarSpawn {
   heading: number;
 }
 
-export function createCar(spawn: CarSpawn, model?: string, stats?: CarPhysicsStats): CarState {
+export function createCar(spawn: CarSpawn, model?: CarModelType, stats?: CarPhysicsStats): CarState {
   return {
     pos: { x: spawn.pos.x, y: spawn.pos.y },
     vel: { x: 0, y: 0 },
@@ -42,6 +44,7 @@ export function createCar(spawn: CarSpawn, model?: string, stats?: CarPhysicsSta
     heading: spawn.heading,
     grounded: true,
     armor: 300,
+    maxArmor: 300,
     charges: 7,
     forwardCharges: 7,
     dropCharges: 7,
@@ -128,7 +131,9 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   const roadZ = PLATEAU_BASE + proj.z;
 
   if (car.grounded) {
-    if (proj.gap) {
+    if (car.vz > 0) {
+      car.grounded = false;
+    } else if (proj.gap) {
       car.grounded = false;
       car.vz = 0;
     } else {

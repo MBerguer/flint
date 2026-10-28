@@ -140,10 +140,14 @@ export function pixelStats(canvas: HTMLCanvasElement): { mean: number; std: numb
 export function measureFrameTimes(durationSec = 10): Promise<{ avgFps: number; minFps: number; p95Ms: number; p99Ms: number; frameCount: number }> {
   return new Promise((resolve) => {
     const times: number[] = [];
-    let last = performance.now();
-    const end = last + durationSec * 1000;
-    function frame() {
-      const now = performance.now();
+    let last = 0;
+    const end = performance.now() + durationSec * 1000;
+    function frame(now: number) {
+      if (last === 0) {
+        last = now;
+        requestAnimationFrame(frame);
+        return;
+      }
       times.push(now - last);
       last = now;
       if (now < end) {

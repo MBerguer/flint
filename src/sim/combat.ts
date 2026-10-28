@@ -1,4 +1,4 @@
-import { WEAPON, RACE, COLLIDE } from '../data/tuning';
+import { WEAPON, RACE, COLLIDE, JUMP } from '../data/tuning';
 import type { Vec2, InputState } from './types';
 import type { CarState } from './car';
 import { carSpeed } from './car';
@@ -138,19 +138,26 @@ export function stepCombat(
       combat.events.push({ type: 'mine_drop', carIndex: i });
     }
 
-    // Boost (Nitro)
-    if (input.boost && (car as any).boostCharges > 0 && ((car as any).boostTimer ?? 0) <= 0) {
-      (car as any).boostCharges--;
-      (car as any).boostTimer = 1.2;
-      combat.events.push({ type: 'nitro_boost', carIndex: i });
+    // Boost (Nitro or Jump Jets per RESEARCH.md lines 459-460)
+    if (input.boost && car.boostCharges > 0 && car.boostTimer <= 0) {
+      car.boostCharges--;
+      car.boostTimer = JUMP.NITRO_DURATION;
+      if (car.model === 'dirtDevil' || car.model === 'marauder') {
+        car.vz = JUMP.JET_VY;
+        car.grounded = false;
+        combat.events.push({ type: 'jump', carIndex: i });
+      } else {
+        combat.events.push({ type: 'nitro_boost', carIndex: i });
+      }
     }
 
     // Apply active boost
-    if (((car as any).boostTimer ?? 0) > 0) {
-      (car as any).boostTimer -= dt;
+    if (car.boostTimer > 0) {
+      car.boostTimer -= dt;
       const fwd = { x: Math.cos(car.heading), y: Math.sin(car.heading) };
-      car.vel.x += fwd.x * 40 * dt;
-      car.vel.y += fwd.y * 40 * dt;
+      const boostAccel = (car.model === 'dirtDevil' || car.model === 'marauder') ? 25 : 40;
+      car.vel.x += fwd.x * boostAccel * dt;
+      car.vel.y += fwd.y * boostAccel * dt;
     }
   }
 

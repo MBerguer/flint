@@ -2,6 +2,7 @@ import { DRIVERS, CAR_CATALOG, type ChampionshipState, canAdvance, advanceChampi
 import { encodePassword, decodePassword } from '../sim/password';
 import type { ScreenName, ScreenManagerCallbacks } from './screenTypes';
 import { createPixelCanvas, drawDriverPortrait, drawNpcPortrait, drawHubIcon } from './portraits';
+import { renderShopView } from './shopView';
 
 export { type ScreenName, type ScreenManagerCallbacks } from './screenTypes';
 
@@ -187,6 +188,7 @@ export class ScreenManager {
 
     body.appendChild(this.createBtn('CHOOSE DRIVER', () => {
       this.champ.driver = d;
+      this.callbacks.onChampionshipUpdated?.();
       this.setScreen('dealer');
     }, '#16a34a'));
   }
@@ -224,6 +226,7 @@ export class ScreenManager {
 
     body.appendChild(this.createBtn('PURCHASE VEHICLE', () => {
       this.champ.carModel = item.id;
+      this.callbacks.onChampionshipUpdated?.();
       this.setScreen('hub');
     }, '#dc2626'));
   }
@@ -288,39 +291,15 @@ export class ScreenManager {
   }
 
   private renderShop(): void {
-    const { body } = this.createCard("GORDO'S GIFT SHOP", '480px');
-    const c = this.champ;
-
-    const row = document.createElement('div');
-    row.style.cssText = 'display: flex; gap: 12px; align-items: center; background: #0f172a; padding: 8px; border-radius: 4px;';
-    const { canvas, ctx } = createPixelCanvas(64, 64);
-    canvas.style.width = '64px'; canvas.style.height = '64px';
-    drawNpcPortrait(ctx, 'gordo');
-    row.appendChild(canvas);
-
-    const txt = document.createElement('div');
-    txt.style.cssText = 'font-size: 8px; color: #4ade80; text-align: left; line-height: 1.4;';
-    txt.innerText = `"Gordo got prime racing hardware! What you buying?"`;
-    row.appendChild(txt);
-    body.appendChild(row);
-
-    const balance = document.createElement('div');
-    balance.style.cssText = 'color: #facc15; font-size: 10px; margin: 4px 0;';
-    balance.innerText = `CASH: $${c.money.toLocaleString()}`;
-    body.appendChild(balance);
-
-    const makeRow = (name: string, cost: number, onBuy: () => void) => {
-      const r = document.createElement('div');
-      r.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #090e1a; padding: 8px; font-size: 9px;';
-      r.append(Object.assign(document.createElement('span'), { innerText: `${name} ($${cost})` }), this.createBtn('BUY', onBuy, c.money >= cost ? '#16a34a' : '#475569'));
-      return r;
-    };
-
-    body.append(
-      makeRow('ARMOR +1', 2000, () => { if (c.money >= 2000) { c.money -= 2000; c.upgrades.armor += 1; this.render(); } }),
-      makeRow('ENGINE +1', 2500, () => { if (c.money >= 2500) { c.money -= 2500; c.upgrades.engine += 1; this.render(); } }),
-      makeRow('AMMO PACK', 1000, () => { if (c.money >= 1000) { c.money -= 1000; c.upgrades.forward += 2; this.render(); } }),
-      this.createBtn('RETURN TO HUB', () => this.setScreen('hub'), '#dc2626')
+    const { body } = this.createCard("GORDO'S HARDWARE", '520px');
+    renderShopView(
+      body,
+      this.champ,
+      () => {
+        this.callbacks.onChampionshipUpdated?.();
+        this.render();
+      },
+      () => this.setScreen('hub'),
     );
   }
 
@@ -383,8 +362,13 @@ export class ScreenManager {
       feedback,
       this.createBtn('RESTORE GAME', () => {
         const restored = decodePassword(input.value);
-        if (restored) { Object.assign(this.champ, restored); this.setScreen('hub'); }
-        else { feedback.innerText = 'INVALID PASSWORD CHECKSUM'; }
+        if (restored) {
+          Object.assign(this.champ, restored);
+          this.callbacks.onChampionshipUpdated?.();
+          this.setScreen('hub');
+        } else {
+          feedback.innerText = 'INVALID PASSWORD CHECKSUM';
+        }
       }, '#16a34a'),
       this.createBtn('BACK TO TITLE', () => this.setScreen('title'), '#475569')
     );

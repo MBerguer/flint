@@ -48,10 +48,10 @@ export function buildCombatFx(): CombatFxHandle {
   });
 
   // Explosions: layered fireball (core, flame, dark smoke) + shockwave ring + light flash
-  const explosionCoreGeo = new THREE.SphereGeometry(1.1, 14, 14);
-  const explosionFlameGeo = new THREE.SphereGeometry(1.9, 14, 14);
-  const explosionSmokeGeo = new THREE.SphereGeometry(2.7, 14, 14);
-  const explosionRingGeo = new THREE.RingGeometry(1.0, 1.8, 24);
+  const explosionCoreGeo = new THREE.SphereGeometry(0.7, 12, 12);
+  const explosionFlameGeo = new THREE.SphereGeometry(1.1, 12, 12);
+  const explosionSmokeGeo = new THREE.SphereGeometry(1.4, 12, 12);
+  const explosionRingGeo = new THREE.RingGeometry(0.8, 1.5, 24);
 
   // Dynamic mesh pools
   const projMeshes: THREE.Mesh[] = [];
@@ -147,11 +147,19 @@ export function buildCombatFx(): CombatFxHandle {
     g.add(ring);
 
     // 5. Short intense light flash
-    const light = new THREE.PointLight(0xffaa44, 8.0, 24, 2);
+    const light = new THREE.PointLight(0xffaa44, 0, 24, 2);
     light.name = 'light';
     g.add(light);
 
     return g;
+  }
+
+  // Pre-allocate explosion pool to prevent shader recompilation spikes mid-race
+  for (let k = 0; k < 6; k++) {
+    const g = createExplosionMesh();
+    g.visible = false;
+    group.add(g);
+    explosionGroups.push(g);
   }
 
   return {
@@ -196,6 +204,8 @@ export function buildCombatFx(): CombatFxHandle {
           g.rotation.y += 1.8 * dt;
         } else {
           g.visible = false;
+          const light = g.getObjectByName('light') as THREE.PointLight;
+          if (light) light.intensity = 0;
         }
       }
 
@@ -239,30 +249,31 @@ export function buildCombatFx(): CombatFxHandle {
           const progress = 1.0 - exp.time; // 0 (start) to 1 (end)
 
           if (core) {
-            const coreScale = 0.8 + progress * 1.8;
+            const coreScale = 0.7 + progress * 1.0;
             core.scale.setScalar(coreScale);
             const coreMat = core.material as THREE.MeshBasicMaterial;
             coreMat.opacity = Math.max(0, (1 - progress / 0.45) * 0.95);
           }
 
           if (flame) {
-            const flameScale = 1.0 + progress * 2.4;
+            const flameScale = 0.8 + progress * 1.2;
             flame.scale.setScalar(flameScale);
+            flame.position.y = progress * 0.8;
             const flameMat = flame.material as THREE.MeshBasicMaterial;
             flameMat.opacity = Math.max(0, (1 - progress / 0.7) * 0.9);
           }
 
           if (smoke) {
-            const smokeScale = 1.1 + progress * 3.2;
+            const smokeScale = 0.9 + progress * 1.4;
             smoke.scale.setScalar(smokeScale);
-            smoke.position.y = progress * 1.2;
+            smoke.position.y = progress * 1.8;
             const smokeMat = smoke.material as THREE.MeshBasicMaterial;
             const fadeIn = Math.min(1.0, progress * 4.0);
             smokeMat.opacity = fadeIn * Math.max(0, exp.time * 0.7);
           }
 
           if (ring) {
-            const ringScale = 0.6 + progress * 4.2;
+            const ringScale = 0.6 + progress * 2.2;
             ring.scale.setScalar(ringScale);
             const ringMat = ring.material as THREE.MeshBasicMaterial;
             ringMat.opacity = Math.max(0, exp.time * 0.65);
@@ -273,6 +284,8 @@ export function buildCombatFx(): CombatFxHandle {
           }
         } else {
           g.visible = false;
+          const light = g.getObjectByName('light') as THREE.PointLight;
+          if (light) light.intensity = 0;
         }
       }
     },

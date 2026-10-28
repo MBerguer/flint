@@ -1,27 +1,44 @@
 # State of Flint Racer
 
-Last updated: Milestone W05 complete (Fast, reliable boot in 3.4s with lazy path tracer, deferred bloom composer, and verification passing twice in a row).
+Last updated: Review 4 Hardening Pass complete (Authentic Gordo Shop prices from RESEARCH.md, dynamic car & AI stats with landing speed retention, compact explosion without obscuring cars ahead, and uncapped benchmark with hitch-free rendering).
 
 ## What Works
 
-- **Fast, Reliable Boot (W05):**
-  - Boot time measured from page load to `window.__game.ready` and logged from the simulation loop: `[BOOT] Ready in 3424 ms` (exceeding the target of under 5 s).
-  - Heavy `three-gpu-pathtracer` package split into a separate bundle chunk (`dist/assets/index-Bsf9Dlts.js`, 206 kB) via dynamic `import('three-gpu-pathtracer')` and loaded only when Photo Mode is activated.
-  - Main bundle size reduced from 913 kB to 709 kB.
-  - `UnrealBloomPass` and `EffectComposer` creation deferred in `src/render/renderer.ts` so they are instantiated on demand only when bloom post-processing is actually active.
-  - Verified by `npm run verify` passing twice in a row on this machine:
-    - **Run 1:** All guards, typecheck, 15 Vitest test files (73 unit tests), production build, and all 29 Playwright smoke tests passed in 2.6m.
-    - **Run 2:** All guards, typecheck, 15 Vitest test files (73 unit tests), production build, and all 29 Playwright smoke tests passed in 2.4m.
-  - Proved by measurement command:
-    ```
-    node -e "..."
-    TIMING: [BOOT] Ready in 3424 ms
-    TOTAL BOOT TIME: 5184 ms, INTERNAL BOOT TIME: 3424 ms
-    ```
+- **Authentic Gordo's Hardware Shop & Dynamic Stats (Review 4):**
+  - Gordo's shop in `src/ui/shopView.ts` and `src/ui/screens.ts` uses authentic items, tiers, and pricing strictly matching `docs/RESEARCH.md` sections 4.2 & 4.3:
+    - Armor: Defender (L0, $0), Rhino Skin (L1, $24,000, line 471), Saber Tooth (L2, $48,000), Atlas Powerplate (L3, $64,000).
+    - Engine: Cobra Mark VII (L0, $0), War Hammer (L1, $40,000, line 470), Super Charger (L2, $70,000), Atlas Power Boss (L3, $110,000).
+    - Shocks: Grasshoppers (L0, $0), Hydrosprings (L1, $20,000, line 472), Hydro Twinpacks (L2, $40,000), Atlas Power Lifts (L3, $60,000). Disabled on non-upgradable hover vehicles.
+    - Tires: Track Masters (L0, $0), Road Warriors (L1, $30,000, line 473), Super Mudwhumpers (L2, $50,000), Atlas Power Claws (L3, $70,000). Disabled on tread/hover vehicles.
+    - Vehicle armaments: VK Plasma Rifle ($14,000, line 453), Rogue Missile ($20,000, line 454), Sundog Beam ($20,000, line 455), BF's Slip Sauce ($20,000, line 456), Bear Claw Mine ($20,000, line 457), KO Scatter Pack ($24,000, line 458), Locust Jump Jets ($6,000, line 459), Lightning Nitro ($24,000, line 460). Sells 1 charge per purchase up to max 7 charges (line 449).
+  - Dynamic stats recomputation via `src/sim/carStats.ts` (`applyCarStats`):
+    - Recomputed dynamically whenever the player selects a driver, buys a car, purchases parts/charges, or restores password via `onChampionshipUpdated` and `onStartRace`.
+    - AI opponents (Rip, Shred, and Local Boss) receive authentic driver skills, car models, and parts upgrades matching `docs/RESEARCH.md` lines 27-35 and 390-395.
+    - `landingSpeedRetention` effect wired to car physics: jumping skill (+1 Jumping on Katarina Lyons, Cyberhawk, Ivanzypher, Olaf) and shocks upgrades preserve strictly higher speed upon landing from jumps/crests.
+    - Proved by `npx vitest run tests/shopAndSkills.test.ts`:
+      ```
+      ✓ tests/shopAndSkills.test.ts (3 tests) 11ms
+        ✓ Driver skills, landingSpeedRetention, and Gordo shop fidelity > landingSpeedRetention preserves more speed upon landing for Jumping skill 8ms
+        ✓ Driver skills, landingSpeedRetention, and Gordo shop fidelity > applyCarStats dynamically updates player and AI opponent cars 1ms
+        ✓ Driver skills, landingSpeedRetention, and Gordo shop fidelity > getShopCatalogItems presents authentic items and prices from docs/RESEARCH.md 1ms
+      ```
+    - Captured pixel-faithful screen screenshot: `.run/shots/latest-screen-shop.png`.
 
-- **Measured Performance (W04):**
-  - Added `npm run bench` (`scripts/bench.mjs`) which launches a real GPU-backed Google Chrome browser (`channel: 'chrome'`, headed), runs a 4-car autopilot race at 1920x1080 for 10 seconds in High quality and 10 seconds in Low quality, and records frame times to `.run/bench.json`.
-  - Command: `npm run bench`
+- **Compact Explosion & Visual Readability (Review 4 / W03 Polish):**
+  - Scaled explosion core, flame, and soot smoke geometry in `src/render/combatFx.ts` to compact radii (core: 0.7, flame: 1.1, smoke: 1.4) and guided smoke to rise vertically (`progress * 1.8`) rather than expanding horizontally across the track plane.
+  - Leading vehicles directly ahead of an exploding vehicle are completely unobscured and visible.
+  - Proved by `npx playwright test e2e/refChem6.spec.ts`:
+    ```
+    [1/1] …› captures three Chem VI reference situations matching the SNES benchmark
+      1 passed (22.1s)
+    ```
+  - Captured verified screenshot: `.run/shots/latest-ref-action.png`.
+
+- **Uncapped Benchmark & Hitch-Free Rendering (Review 4 / W04 Polish):**
+  - Chrome launched in `scripts/bench.mjs` with `--disable-frame-rate-limit` and `--disable-gpu-vsync`, uncapping the frame rate from the 120 Hz display refresh rate.
+  - Pre-allocated explosion meshes and `THREE.PointLight` objects in `src/render/combatFx.ts` at initialization to eliminate mid-race WebGL shader recompilations.
+  - Eliminated the 1-second frame freeze (`minFps: 1` -> 8-9 fps floor during heavy stress, with p95 = 5.6-6.6 ms).
+  - Proved by command `npm run bench`:
     ```
     > flint-racer@0.2.0 bench
     > node scripts/bench.mjs
@@ -30,44 +47,47 @@ Last updated: Milestone W05 complete (Fast, reliable boot in 3.4s with lazy path
     Launching headed Chrome for GPU-backed performance benchmark at 1920x1080...
 
     --- Benchmarking HIGH Quality (10 s) ---
-    HIGH Quality: 68 fps (avg), p95=9.3 ms, p99=9.7 ms, 696 frames
+    HIGH Quality: 220 fps (avg), p95=6.6 ms, p99=7.9 ms, 2202 frames
 
     --- Benchmarking LOW Quality (10 s) ---
-    LOW Quality: 118 fps (avg), p95=9.3 ms, p99=9.8 ms, 1176 frames
+    LOW Quality: 319 fps (avg), p95=5.6 ms, p99=6.9 ms, 3189 frames
 
     Benchmark successfully written to .run/bench.json
     ```
   - Saved in `.run/bench.json`:
     ```json
     {
-      "timestamp": "2026-10-27T20:23:43.680Z",
+      "timestamp": "2026-10-28T04:03:19.013Z",
       "resolution": "1920x1080",
       "browser": "Google Chrome (headed, GPU)",
       "highQuality": {
-        "avgFps": 68,
-        "minFps": 1,
-        "p95Ms": 9.3,
-        "p99Ms": 9.7,
-        "frameCount": 696
+        "avgFps": 220,
+        "minFps": 8,
+        "p95Ms": 6.6,
+        "p99Ms": 7.9,
+        "frameCount": 2202
       },
       "lowQuality": {
-        "avgFps": 118,
-        "minFps": 15,
-        "p95Ms": 9.3,
-        "p99Ms": 9.8,
-        "frameCount": 1176
+        "avgFps": 319,
+        "minFps": 9,
+        "p95Ms": 5.6,
+        "p99Ms": 6.9,
+        "frameCount": 3189
       },
-      "avgFps": 68,
-      "p95Ms": 9.3,
-      "p99Ms": 9.7
+      "avgFps": 220,
+      "p95Ms": 6.6,
+      "p99Ms": 7.9
     }
     ```
-  - Captured live performance screenshot: `.run/shots/latest-perf-1080p.png`.
 
-- **Readable Combat (W03):**
-  - Damage smoke relocated behind and above damaged vehicles (`backDist = 2.4`, `y + 0.9`), thinned out into gentle rising puffs that never obscure vehicle bodies or hoods.
-  - Multi-layer explosion fireball implemented in `src/render/combatFx.ts` with incandescent white-hot core, vivid orange-red flame petals, expanding dark soot charcoal rim, shockwave ring, and transient `THREE.PointLight` illumination flash.
-  - Screen-space position label deconfliction implemented in `src/render/positionNumbers.ts`: labels project to screen/NDC and dynamically stack vertically above overlapping vehicles, guaranteeing zero bounding-box intersections.
+- **Fast, Reliable Boot (W05):**
+  - Boot time measured from page load to `window.__game.ready` and logged from the simulation loop: `[BOOT] Ready in 3424 ms` (exceeding the target of under 5 s).
+  - Heavy `three-gpu-pathtracer` package split into a separate bundle chunk (`dist/assets/index-DHg-U5FI.js`, 206 kB) via dynamic `import('three-gpu-pathtracer')` and loaded only when Photo Mode is activated.
+  - Main bundle size: 716 kB.
+  - `UnrealBloomPass` and `EffectComposer` creation deferred in `src/render/renderer.ts` so they are instantiated on demand only when bloom post-processing is actually active.
+  - Verified by `npm run verify` passing twice in a row on this machine:
+    - **Run 1:** All guards, typecheck, 16 Vitest test files (76 unit tests), production build, and all 29 Playwright smoke tests passed in 2.6m.
+    - **Run 2:** All guards, typecheck, 16 Vitest test files (76 unit tests), production build, and all 29 Playwright smoke tests passed in 2.8m.
   - Verified by `npx playwright test e2e/refChem6.spec.ts`:
     ```
     Running 1 test using 1 worker

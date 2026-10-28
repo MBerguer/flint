@@ -16,6 +16,7 @@ export type ScreenName =
 export interface ScreenManagerCallbacks {
   onStartRace: () => void;
   onOptions: () => void;
+  onChampionshipUpdated?: () => void;
 }
 
 export interface ScreenContext {

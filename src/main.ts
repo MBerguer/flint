@@ -30,9 +30,9 @@ import { createOptionsOverlay, type OptionsHandle } from './ui/options';
 import { createParticlesSystem, type ParticlesHandle } from './render/particles';
 import { createPhotoMode, type PhotoModeHandle } from './render/photoMode';
 import { createChampionship, applyRaceFinishing, FINISHING_PRIZES, type ChampionshipState } from './sim/championship';
-import { computeCarPhysics } from './sim/stats';
 import { ScreenManager, type ScreenName } from './ui/screens';
-import { loadChampionshipProgress, saveChampionshipProgress } from './core/storage';
+import { loadChampionshipProgress, saveChampionshipProgress, loadSettings } from './core/storage';
+import { applyCarStats } from './sim/carStats';
 
 const bootStartTime = typeof performance !== 'undefined' ? performance.now() : 0;
 let bootDurationMs = 0;
@@ -70,7 +70,7 @@ const minimap = createMinimap(document.getElementById('ui')!);
 const champ: ChampionshipState = createChampionship();
 const savedProgress = loadChampionshipProgress();
 if (savedProgress) Object.assign(champ, savedProgress);
-if (cars[0]) cars[0].stats = computeCarPhysics(champ.driver.skills, champ.carModel, champ.upgrades);
+applyCarStats(cars, champ);
 const isFlow = window.location.search.includes('flow=1');
 
 const results = createResultsOverlay(document.getElementById('ui')!, () => {
@@ -107,6 +107,10 @@ const hud: HudHandle = createHud(document.getElementById('ui')!, 0);
 const audio = new AudioSystem();
 // automated runs (Playwright sets navigator.webdriver) and `?mute=1` never make sound
 if (navigator.webdriver || window.location.search.includes('mute=1')) audio.setSilent(true);
+const initialSettings = loadSettings();
+renderer.setBloom(initialSettings.quality !== 'low');
+renderer.gl.setPixelRatio(initialSettings.quality === 'low' ? 1.0 : window.devicePixelRatio);
+
 const optionsOverlay: OptionsHandle = createOptionsOverlay(document.getElementById('ui')!, audio, (q) => {
   renderer.setBloom(q !== 'low');
   renderer.gl.setPixelRatio(q === 'low' ? 1.0 : window.devicePixelRatio);
@@ -118,10 +122,14 @@ const photoMode: PhotoModeHandle = createPhotoMode(renderer, document.getElement
 
 const screenManager = new ScreenManager(document.getElementById('ui')!, champ, {
   onStartRace() {
+    applyCarStats(cars, champ);
     screenManager.setScreen('race');
   },
   onOptions() {
     optionsOverlay.open();
+  },
+  onChampionshipUpdated() {
+    applyCarStats(cars, champ);
   },
 });
 

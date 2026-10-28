@@ -41,7 +41,13 @@ async function run() {
   const browser = await chromium.launch({
     channel: 'chrome',
     headless: false,
-    args: ['--window-size=1920,1080', '--use-gl=angle', '--enable-gpu-rasterization'],
+    args: [
+      '--window-size=1920,1080',
+      '--use-gl=angle',
+      '--enable-gpu-rasterization',
+      '--disable-frame-rate-limit',
+      '--disable-gpu-vsync',
+    ],
   });
 
   try {
