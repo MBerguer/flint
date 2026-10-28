@@ -12,6 +12,7 @@
     "smoke": "playwright test",
     "guards": "bash scripts/guards.sh",
     "bench": "node scripts/bench.mjs",
+    "bench:combat": "node scripts/bench-combat.mjs",
     "verify": "npm run guards && npm run typecheck && npm run test && npm run build && npm run smoke"
   },
   "devDependencies": {

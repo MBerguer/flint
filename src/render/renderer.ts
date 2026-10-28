@@ -97,14 +97,31 @@ export class Renderer {
     }
   }
 
+  /** Count of compiled WebGL shader programs. */
+  getProgramCount(): number {
+    return this.gl.info.programs?.length ?? 0;
+  }
+
   /** Warm up every material, light, and postprocessing shader in the scene at load time. */
   compile(): void {
     if (this.bloomActive) {
       this.ensureComposer();
     }
+    // Three.js gl.compile() skips objects with visible === false.
+    // Temporarily make all scene objects visible so their materials compile upfront.
+    const hidden: THREE.Object3D[] = [];
+    this.scene.traverse((obj) => {
+      if (!obj.visible) {
+        hidden.push(obj);
+        obj.visible = true;
+      }
+    });
     this.gl.compile(this.scene, this.iso.camera);
     if (this.bloomActive && this.composer) {
       this.composer.render();
+    }
+    for (const obj of hidden) {
+      obj.visible = false;
     }
   }
 

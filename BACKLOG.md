@@ -206,7 +206,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
     unsourced.
   Done when: `npx vitest run tests/fidelity.test.ts` passes, and the negative test proves the old file fails.
 
-- [ ] Y02 No frame over 50 ms under heavy combat
+- [x] Y02 No frame over 50 ms under heavy combat
   - Add `npm run bench:combat`, based on `scripts/bench-combat.mjs`: a 10 s autopilot race at 1920x1080 with an
     explosion, a shot and a mine every 400 ms. It writes `.run/bench-combat.json` with `maxFrameMs`, `p99Ms` and
     `slowFrames`.

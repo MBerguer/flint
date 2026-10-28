@@ -248,9 +248,15 @@ function renderFrame(dt: number, draw = true): void {
     results.setVisible(race.phase === 'finished');
     if (race.phase === 'finished') results.draw(race.results);
   }
+  const curPrograms = renderer.getProgramCount();
+  if (curPrograms !== lastProgramCount) {
+    logEvent('material/light added');
+    lastProgramCount = curPrograms;
+  }
   markReady();
 }
 
+let lastProgramCount = 0;
 const seenEvents = new Set<string>();
 const recentEvents: string[] = [];
 function logEvent(name: string): void {
@@ -280,31 +286,38 @@ const loop = new FixedLoop({
         inputs.push(autopilotInput(cars[i]!, track, cars));
       }
     }
+    const prevArmors = cars.map((c) => c.armor);
     stepRace(cars, inputs, track, race, dt);
     stepCombat(combat, cars, inputs, track, dt);
+    for (let i = 0; i < cars.length; i++) {
+      if (prevArmors[i]! > 0 && cars[i]!.armor <= 0) logEvent('wreck');
+      else if (prevArmors[i]! <= 0 && cars[i]!.armor > 0) logEvent('respawn');
+    }
     for (const ev of combat.events) {
-      logEvent(ev.type);
       if (ev.type === 'explosion') {
+        logEvent('explosion');
         const c = cars[ev.carIndex ?? 0]!;
         particles.emitExplosion(c.pos, c.z);
         renderer.iso.addTrauma(0.7);
       } else if (ev.type === 'hit') {
+        logEvent('hit');
         const c = cars[ev.carIndex ?? 0]!;
         particles.emitSparks(c.pos, c.z);
         renderer.iso.addTrauma(0.25);
       } else if (ev.type === 'weapon_fire') {
+        logEvent('shot');
         const c = cars[ev.carIndex ?? 0]!;
         particles.emitMuzzleFlash(c.pos, c.z, c.heading);
+      } else if (ev.type === 'mine_drop') {
+        logEvent('mine');
       }
     }
     for (const c of cars) {
       if (c.grounded) {
         if (c.boostTimer > 0 || Math.hypot(c.vel.x, c.vel.y) > 18) {
-          logEvent(c.boostTimer > 0 ? 'nitro' : 'exhaust');
           particles.emitExhaust(c.pos, c.z, c.heading, c.boostTimer > 0);
         }
         if (c.armor < 300) {
-          logEvent('damage smoke');
           particles.emitDamageSmoke(c.pos, c.z, c.heading, (300 - c.armor) / 300);
         }
       }
@@ -355,6 +368,7 @@ const api: DebugApi = buildDebugApi({
       projectiles: combat.projectiles.length, mines: combat.mines.length, hazards: hazards.length,
     },
     planet: activePlanet,
+    programCount: renderer.getProgramCount(),
     audio: { music: audio.options.music, sfx: audio.options.sfx, announcer: audio.options.announcer },
     optionsOpen: optionsOverlay.isOpen(),
     championship: {
@@ -372,6 +386,7 @@ const api: DebugApi = buildDebugApi({
   positionNumbers,
   renderer,
   toThree,
+  logEvent,
   getRecentEvents: () => recentEvents.splice(0, recentEvents.length),
 });
 window.__game = api;

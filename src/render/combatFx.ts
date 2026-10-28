@@ -150,10 +150,10 @@ export function buildCombatFx(): CombatFxHandle {
   }
 
   // Pre-allocate pools to prevent allocation and shader recompilation spikes mid-race
-  const MAX_PROJECTILES = 16;
-  const MAX_MINES = 12;
-  const MAX_PICKUPS = 8;
-  const MAX_EXPLOSIONS = 6;
+  const MAX_PROJECTILES = 48;
+  const MAX_MINES = 60;
+  const MAX_PICKUPS = 16;
+  const MAX_EXPLOSIONS = 16;
 
   for (let k = 0; k < MAX_PROJECTILES; k++) {
     const m = new THREE.Mesh(projectileGeo, projectileMat);
@@ -199,16 +199,13 @@ export function buildCombatFx(): CombatFxHandle {
     update(combat: CombatState, dt: number) {
       animTime += dt;
 
-      // 1. Projectiles
-      while (projMeshes.length < combat.projectiles.length) {
-        const m = new THREE.Mesh(projectileGeo, projectileMat);
-        group.add(m);
-        projMeshes.push(m);
-      }
+      // 1. Projectiles (fixed pool - never grow mid-race)
+      const numProj = Math.min(combat.projectiles.length, projMeshes.length);
+      const projOffset = Math.max(0, combat.projectiles.length - numProj);
       for (let i = 0; i < projMeshes.length; i++) {
         const m = projMeshes[i]!;
-        if (i < combat.projectiles.length) {
-          const p = combat.projectiles[i]!;
+        if (i < numProj) {
+          const p = combat.projectiles[projOffset + i]!;
           m.visible = true;
           m.position.copy(toThree(p.pos.x, p.pos.y, p.z));
         } else {
@@ -216,19 +213,16 @@ export function buildCombatFx(): CombatFxHandle {
         }
       }
 
-      // 2. Mines (spiked floating disks with pulsing red LED beacon)
+      // 2. Mines (spiked floating disks with pulsing red LED beacon, fixed pool)
       const strobe = 1.0 + 1.2 * Math.sin(animTime * 14);
       mineLightMat.emissiveIntensity = Math.max(0.6, strobe);
 
-      while (mineMeshes.length < combat.mines.length) {
-        const g = createMineMesh();
-        group.add(g);
-        mineMeshes.push(g);
-      }
+      const numMines = Math.min(combat.mines.length, mineMeshes.length);
+      const mineOffset = Math.max(0, combat.mines.length - numMines);
       for (let i = 0; i < mineMeshes.length; i++) {
         const g = mineMeshes[i]!;
-        if (i < combat.mines.length) {
-          const mine = combat.mines[i]!;
+        if (i < numMines) {
+          const mine = combat.mines[mineOffset + i]!;
           g.visible = true;
           const tPos = toThree(mine.pos.x, mine.pos.y, mine.z);
           // Floating bobbing motion & slow rotation
@@ -239,17 +233,12 @@ export function buildCombatFx(): CombatFxHandle {
         }
       }
 
-      // 3. Pickups
-      while (pickupMeshes.length < combat.pickups.length) {
-        const p = combat.pickups[pickupMeshes.length]!;
-        const m = new THREE.Mesh(p.kind === 'money' ? moneyGeo : armorGeo, p.kind === 'money' ? moneyMat : armorMat);
-        group.add(m);
-        pickupMeshes.push(m);
-      }
+      // 3. Pickups (fixed pool)
+      const numPickups = Math.min(combat.pickups.length, pickupMeshes.length);
       for (let i = 0; i < pickupMeshes.length; i++) {
         const m = pickupMeshes[i]!;
         const p = combat.pickups[i];
-        if (p && p.active) {
+        if (p && p.active && i < numPickups) {
           m.visible = true;
           m.position.copy(toThree(p.pos.x, p.pos.y, p.z + Math.sin(animTime * 3 + i) * 0.2));
           m.rotation.y += 2.0 * dt;
@@ -258,20 +247,14 @@ export function buildCombatFx(): CombatFxHandle {
         }
       }
 
-      // 4. Explosions (multi-part fireball core + horizontal expanding shockwave ring)
-      while (explosionGroups.length < combat.explosions.length) {
-        const g = createExplosionMesh();
-        group.add(g);
-        explosionGroups.push(g);
-        const l = new THREE.PointLight(0xffaa44, 0, 24, 2);
-        group.add(l);
-        explosionLights.push(l);
-      }
+      // 4. Explosions (multi-part fireball core + horizontal shockwave, fixed pool & lights)
+      const numExp = Math.min(combat.explosions.length, explosionGroups.length);
+      const expOffset = Math.max(0, combat.explosions.length - numExp);
       for (let i = 0; i < explosionGroups.length; i++) {
         const g = explosionGroups[i]!;
         const light = explosionLights[i]!;
-        if (i < combat.explosions.length) {
-          const exp = combat.explosions[i]!;
+        if (i < numExp) {
+          const exp = combat.explosions[expOffset + i]!;
           g.visible = true;
           const tPos = toThree(exp.pos.x, exp.pos.y, exp.z);
           g.position.set(tPos.x, tPos.y + 0.8, tPos.z);

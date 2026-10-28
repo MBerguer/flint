@@ -30,7 +30,7 @@ async function run() {
   if (!(await isServerUp())) {
     console.log(`Starting preview server on port ${PORT}...`);
     serverProc = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
-      stdio: 'pipe',
+      stdio: 'ignore',
       detached: false,
     });
     serverProc.on('error', (err) => console.error('Server error:', err));
@@ -56,6 +56,9 @@ async function run() {
       deviceScaleFactor: 1,
     });
     const page = await context.newPage();
+    page.on('crash', () => console.log('PAGE CRASHED'));
+    page.on('pageerror', (err) => console.log('PAGE ERROR:', err));
+    browser.on('disconnected', () => console.log('BROWSER DISCONNECTED'));
     page.on('console', (msg) => {
       const text = msg.text();
       if (text.includes('[SLOW FRAME]') || text.includes('[WARMUP SLOW FRAME]')) {

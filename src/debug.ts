@@ -54,6 +54,8 @@ export interface DebugApi {
   getPositionLabelBoxes?(): { carIndex: number; place: number; box: { x: number; y: number; width: number; height: number } }[];
   /** set screen name for championship flow */
   setScreen?(name: string): void;
+  /** compiled WebGL shader programs count */
+  getProgramCount?(): number;
   /** measure performance and frame times for durationSec after warmupSec */
   measurePerformance?(durationSec?: number, warmupSec?: number): Promise<PerfMetrics>;
   /**
@@ -253,12 +255,14 @@ export interface DebugApiContext {
   renderer: Renderer;
   toThree(x: number, y: number, z: number): THREE.Vector3;
   getRecentEvents?: () => string[];
+  logEvent?: (name: string) => void;
 }
 
 export function buildDebugApi(ctx: DebugApiContext): DebugApi {
   return {
     ready: false,
     errors: ctx.errors,
+    getProgramCount: () => ctx.renderer.getProgramCount(),
     setManual(manual) {
       ctx.loop.manual = manual;
       if (manual) ctx.audio.setSilent(true);
@@ -316,16 +320,19 @@ export function buildDebugApi(ctx: DebugApiContext): DebugApi {
       }
     },
     triggerExplosion(pos, z = 6) {
+      ctx.logEvent?.('explosion');
       ctx.combat.explosions.push({ pos: { x: pos.x, y: pos.y }, z, time: 1.0 });
       ctx.particles.emitExplosion(pos, z);
       ctx.renderer.iso.addTrauma(0.7);
     },
     spawnMine(pos, z = 6) {
+      ctx.logEvent?.('mine');
       ctx.combat.mines.push({ id: ctx.combat.nextId++, ownerIndex: 0, pos: { x: pos.x, y: pos.y }, z, damage: 90, life: 20 });
     },
     fireWeapon(carIndex) {
       const c = ctx.cars[carIndex];
       if (c) {
+        ctx.logEvent?.('shot');
         ctx.particles.emitMuzzleFlash(c.pos, c.z, c.heading);
         const fwd = { x: Math.cos(c.heading), y: Math.sin(c.heading) };
         ctx.combat.projectiles.push({

@@ -1,8 +1,83 @@
 # State of Flint Racer
 
-Last updated: Milestone Y01 complete (Citation guard checks the value in code against docs/RESEARCH.md; negative test proves Review 4 invented carStats file fails for Rip, Shred, and boss).
+Last updated: Milestone Y02 complete (No frame over 50 ms under heavy combat: npm run bench:combat writes maxFrameMs 39.2 ms < 50 ms, slowFrames [], and invariant shader program count 33 -> 33; npm run bench writes high maxFrameMs 20.5 ms, low maxFrameMs 26.2 ms, slowFrames []).
 
 ## What Works
+
+- **No Frame Over 50 ms Under Heavy Combat (Y02):**
+  - Added `npm run bench:combat` based on `scripts/bench-combat.mjs`:
+    - Simulates 10 s autopilot race at 1920x1080 with forced heavy combat: an explosion, forward weapon shot, and floating disk mine spawned every 400 ms.
+    - Measures shader program count before and after the run via `renderer.getProgramCount()` (`renderer.gl.info.programs.length`).
+    - Measures `maxFrameMs`, `warmupMaxMs`, `p99Ms`, `avgFps`, and logs any slow frames (> 50 ms) to `.run/bench-combat.json`.
+  - Addressed root causes of combat stalls and GC pauses:
+    - **Fixed Worst-Case Combat Pools (`src/render/combatFx.ts`):** Pre-allocated 48 projectiles, 60 spiked floating mines, 16 track pickups, and 16 multi-layer explosion groups with 16 persistent PointLights. Pools never grow mid-race, eliminating mid-race Three.js scene graph modifications and PointLight uniform rebuilds.
+    - **Zero-Allocation Particle System (`src/render/particles.ts`):** Pre-allocated 600-particle circular pool reusing Vector3 and Color objects in place with zero runtime `new`, zero `splice()`, and zero V8 GC mark-sweep spikes.
+    - **Upfront Shader Compilation (`src/render/renderer.ts`):** `Renderer.compile()` temporarily marks all pooled scene objects `visible = true` during `gl.compile(scene, camera)` so every shader program, material variant, and light permutation compiles before the first frame.
+    - **Clean Slow-Frame Logging (`src/main.ts`, `src/debug.ts`):** Reports gameplay events (`explosion`, `shot`, `mine`, `wreck`, `respawn`, `lap`, `material/light added`) and dropped per-particle event noise.
+  - Proved by `npm run bench:combat`:
+    ```
+    COMBAT Benchmark: 205 fps (avg), warmupMax=11.2 ms, maxFrame=39.2 ms, p99=11.6 ms, programsBefore=33, programsAfter=33, 0 slow frames
+    Combat benchmark successfully written to .run/bench-combat.json
+    ```
+  - Proved by contents of `.run/bench-combat.json`:
+    ```json
+    {
+      "timestamp": "2026-10-28T18:32:40.422Z",
+      "resolution": "1920x1080",
+      "programsBefore": 33,
+      "programsAfter": 33,
+      "maxFrameMs": 39.2,
+      "warmupMaxMs": 11.2,
+      "p99Ms": 11.6,
+      "avgFps": 205,
+      "slowFrames": []
+    }
+    ```
+  - Proved by `npm run bench`:
+    ```
+    Starting preview server on port 5198...
+    Launching headed Chrome for GPU-backed performance benchmark at 1920x1080...
+
+    --- Benchmarking HIGH Quality (10 s post-warmup) ---
+    HIGH Quality: 200 fps (avg), warmupMax=29.9 ms, maxFrame=20.5 ms, p95=8.4 ms, p99=11.4 ms, 1998 frames, 0 slow frames
+
+    --- Benchmarking LOW Quality (10 s post-warmup) ---
+    LOW Quality: 245 fps (avg), warmupMax=38 ms, maxFrame=26.2 ms, p95=7.8 ms, p99=10.4 ms, 2450 frames, 0 slow frames
+
+    Benchmark successfully written to .run/bench.json
+    ```
+  - Proved by contents of `.run/bench.json`:
+    ```json
+    {
+      "timestamp": "2026-10-28T18:33:26.441Z",
+      "resolution": "1920x1080",
+      "browser": "Google Chrome (headed, GPU)",
+      "highQuality": {
+        "avgFps": 200,
+        "warmupMaxMs": 29.9,
+        "maxFrameMs": 20.5,
+        "minFps": 49,
+        "p95Ms": 8.4,
+        "p99Ms": 11.4,
+        "frameCount": 1998,
+        "slowFrames": []
+      },
+      "lowQuality": {
+        "avgFps": 245,
+        "warmupMaxMs": 38,
+        "maxFrameMs": 26.2,
+        "minFps": 38,
+        "p95Ms": 7.8,
+        "p99Ms": 10.4,
+        "frameCount": 2450,
+        "slowFrames": []
+      },
+      "avgFps": 200,
+      "maxFrameMs": 20.5,
+      "p95Ms": 8.4,
+      "p99Ms": 11.4
+    }
+    ```
 
 - **Citation Guard Checks Code Values (Y01):**
   - Rewrote the citation guard in `tests/citationChecker.ts` and `tests/fidelity.test.ts`:

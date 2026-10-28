@@ -28,7 +28,29 @@ export function createParticlesSystem(): ParticlesHandle {
   group.name = 'particles-system';
 
   const MAX_PARTICLES = 600;
-  const particles: Particle[] = [];
+  interface PooledParticle {
+    active: boolean;
+    pos: THREE.Vector3;
+    vel: THREE.Vector3;
+    life: number;
+    maxLife: number;
+    size: number;
+    color: THREE.Color;
+    gravity: number;
+    growth: number;
+  }
+  const pool: PooledParticle[] = Array.from({ length: MAX_PARTICLES }, () => ({
+    active: false,
+    pos: new THREE.Vector3(),
+    vel: new THREE.Vector3(),
+    life: 0,
+    maxLife: 0,
+    size: 0,
+    color: new THREE.Color(),
+    gravity: 0,
+    growth: 0,
+  }));
+  let nextIdx = 0;
 
   const geom = new THREE.SphereGeometry(0.3, 6, 6);
   const mat = new THREE.MeshBasicMaterial({
@@ -60,17 +82,17 @@ export function createParticlesSystem(): ParticlesHandle {
     gravity = 5.0,
     growth = 0.0,
   ): void {
-    if (particles.length >= MAX_PARTICLES) particles.shift();
-    particles.push({
-      pos: new THREE.Vector3(x, y, z),
-      vel: new THREE.Vector3(vx, vy, vz),
-      life,
-      maxLife: life,
-      size,
-      color: new THREE.Color(hexColor),
-      gravity,
-      growth,
-    });
+    const p = pool[nextIdx]!;
+    nextIdx = (nextIdx + 1) % MAX_PARTICLES;
+    p.active = true;
+    p.pos.set(x, y, z);
+    p.vel.set(vx, vy, vz);
+    p.life = life;
+    p.maxLife = life;
+    p.size = size;
+    p.color.set(hexColor);
+    p.gravity = gravity;
+    p.growth = growth;
   }
 
   return {
@@ -298,21 +320,19 @@ export function createParticlesSystem(): ParticlesHandle {
     },
 
     update(dt: number) {
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i]!;
+      let count = 0;
+      for (let i = 0; i < MAX_PARTICLES; i++) {
+        const p = pool[i]!;
+        if (!p.active) continue;
         p.life -= dt;
         if (p.life <= 0) {
-          particles.splice(i, 1);
+          p.active = false;
           continue;
         }
 
         p.pos.addScaledVector(p.vel, dt);
         p.vel.y -= p.gravity * dt;
-      }
 
-      instMesh.count = particles.length;
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i]!;
         const progress = 1 - p.life / p.maxLife;
         const scaleMod = p.growth >= 0 ? 1 + progress * p.growth : Math.max(0.1, 1 + progress * p.growth);
         const scale = p.size * scaleMod * (1 - progress * 0.35);
@@ -321,11 +341,13 @@ export function createParticlesSystem(): ParticlesHandle {
         dummy.scale.set(scale, scale, scale);
         dummy.updateMatrix();
 
-        instMesh.setMatrixAt(i, dummy.matrix);
+        instMesh.setMatrixAt(count, dummy.matrix);
         colorHolder.copy(p.color).multiplyScalar(Math.max(0, 1 - progress * 0.3));
-        instMesh.setColorAt(i, colorHolder);
+        instMesh.setColorAt(count, colorHolder);
+        count++;
       }
 
+      instMesh.count = count;
       instMesh.instanceMatrix.needsUpdate = true;
       if (instMesh.instanceColor) instMesh.instanceColor.needsUpdate = true;
     },
