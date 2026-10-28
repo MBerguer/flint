@@ -1,8 +1,33 @@
 # State of Flint Racer
 
-Last updated: Milestone X01 complete (AI cars use sourced data only; unsourced AI skills and parts removed; armor upgrades follow player; citation guard verifying all 78 citations).
+Last updated: Milestone X02 complete (No frame over 50 ms during a race; combat mesh pre-pooling and invariant light counts eliminate mid-race shader recompilations; maxFrameMs is 7.7 ms on High and 3.1 ms on Low).
 
 ## What Works
+
+- **No Frame Over 50 ms During a Race (X02):**
+  - Eliminated the 125 ms mid-race shader compilation stall during combat:
+    - Pre-allocated mesh pools for all combat effects at boot in `src/render/combatFx.ts`: 16 projectiles, 12 spiked floating disk mines, 8 track pickups (money & armor), and 6 layered explosion fireballs.
+    - Decoupled explosion `PointLight` objects from dynamic visibility toggling: maintained 6 persistent point lights in the scene with `visible: true` and `intensity: 0` when idle. This keeps Three.js scene light counts completely invariant across frames, preventing runtime shader cache misses when explosions trigger.
+    - Added `Renderer.compile()` to pre-compile every material, light, and postprocessing composer shader at load time via `gl.compile(scene, camera)`.
+  - Upgraded benchmark instrumentation in `src/debug.ts` (`measureFrameTimes`) and `scripts/bench.mjs`:
+    - Tracks frame durations individually, recording the first 2 seconds in `warmupMaxMs` and logging any slow frames (> 50 ms) with elapsed game time and trigger events.
+    - Measures 10 full seconds of racing post-warmup into `maxFrameMs` and `slowFrames`.
+  - Proved by `npm run bench`:
+    ```
+    Starting preview server on port 5198...
+    Launching headed Chrome for GPU-backed performance benchmark at 1920x1080...
+
+    --- Benchmarking HIGH Quality (10 s post-warmup) ---
+    HIGH Quality: 545 fps (avg), warmupMax=19.3 ms, maxFrame=7.7 ms, p95=3.1 ms, p99=3.7 ms, 5451 frames, 0 slow frames
+
+    --- Benchmarking LOW Quality (10 s post-warmup) ---
+    LOW Quality: 666 fps (avg), warmupMax=18.7 ms, maxFrame=3.1 ms, p95=2.6 ms, p99=2.8 ms, 6663 frames, 0 slow frames
+
+    Benchmark successfully written to .run/bench.json
+    ```
+  - Proved by `.run/bench.json`:
+    - High Quality: `maxFrameMs` = 7.7 ms (< 50 ms), `warmupMaxMs` = 19.3 ms, `slowFrames: []`.
+    - Low Quality: `maxFrameMs` = 3.1 ms (< 50 ms), `warmupMaxMs` = 18.7 ms, `slowFrames: []`.
 
 - **AI Cars Use Sourced Data Only (X01):**
   - Removed all unsourced AI skills and parts values from `src/sim/carStats.ts`. Rip, Shred, and the local boss receive 0 skills and level 0 engine/tires/shocks with the explicit comment `// unknown: RESEARCH has no data`.

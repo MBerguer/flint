@@ -146,20 +146,52 @@ export function buildCombatFx(): CombatFxHandle {
     ring.renderOrder = 5;
     g.add(ring);
 
-    // 5. Short intense light flash
-    const light = new THREE.PointLight(0xffaa44, 0, 24, 2);
-    light.name = 'light';
-    g.add(light);
-
     return g;
   }
 
-  // Pre-allocate explosion pool to prevent shader recompilation spikes mid-race
-  for (let k = 0; k < 6; k++) {
+  // Pre-allocate pools to prevent allocation and shader recompilation spikes mid-race
+  const MAX_PROJECTILES = 16;
+  const MAX_MINES = 12;
+  const MAX_PICKUPS = 8;
+  const MAX_EXPLOSIONS = 6;
+
+  for (let k = 0; k < MAX_PROJECTILES; k++) {
+    const m = new THREE.Mesh(projectileGeo, projectileMat);
+    m.visible = false;
+    group.add(m);
+    projMeshes.push(m);
+  }
+
+  for (let k = 0; k < MAX_MINES; k++) {
+    const g = createMineMesh();
+    g.visible = false;
+    group.add(g);
+    mineMeshes.push(g);
+  }
+
+  for (let k = 0; k < MAX_PICKUPS; k++) {
+    const isMoney = k % 2 === 0;
+    const m = new THREE.Mesh(isMoney ? moneyGeo : armorGeo, isMoney ? moneyMat : armorMat);
+    m.visible = false;
+    group.add(m);
+    pickupMeshes.push(m);
+  }
+
+  for (let k = 0; k < MAX_EXPLOSIONS; k++) {
     const g = createExplosionMesh();
     g.visible = false;
     group.add(g);
     explosionGroups.push(g);
+  }
+
+  // Explosion point lights are kept continuously visible with intensity=0 so Three.js
+  // light counts stay invariant across frames and renderer.compile() prepares shaders for them.
+  const explosionLights: THREE.PointLight[] = [];
+  for (let k = 0; k < MAX_EXPLOSIONS; k++) {
+    const light = new THREE.PointLight(0xffaa44, 0, 24, 2);
+    light.visible = true;
+    group.add(light);
+    explosionLights.push(light);
   }
 
   return {
@@ -204,8 +236,6 @@ export function buildCombatFx(): CombatFxHandle {
           g.rotation.y += 1.8 * dt;
         } else {
           g.visible = false;
-          const light = g.getObjectByName('light') as THREE.PointLight;
-          if (light) light.intensity = 0;
         }
       }
 
@@ -218,11 +248,13 @@ export function buildCombatFx(): CombatFxHandle {
       }
       for (let i = 0; i < pickupMeshes.length; i++) {
         const m = pickupMeshes[i]!;
-        const p = combat.pickups[i]!;
-        m.visible = p.active;
-        if (p.active) {
+        const p = combat.pickups[i];
+        if (p && p.active) {
+          m.visible = true;
           m.position.copy(toThree(p.pos.x, p.pos.y, p.z + Math.sin(animTime * 3 + i) * 0.2));
           m.rotation.y += 2.0 * dt;
+        } else {
+          m.visible = false;
         }
       }
 
@@ -231,20 +263,24 @@ export function buildCombatFx(): CombatFxHandle {
         const g = createExplosionMesh();
         group.add(g);
         explosionGroups.push(g);
+        const l = new THREE.PointLight(0xffaa44, 0, 24, 2);
+        group.add(l);
+        explosionLights.push(l);
       }
       for (let i = 0; i < explosionGroups.length; i++) {
         const g = explosionGroups[i]!;
+        const light = explosionLights[i]!;
         if (i < combat.explosions.length) {
           const exp = combat.explosions[i]!;
           g.visible = true;
           const tPos = toThree(exp.pos.x, exp.pos.y, exp.z);
           g.position.set(tPos.x, tPos.y + 0.8, tPos.z);
+          light.position.set(tPos.x, tPos.y + 0.8, tPos.z);
 
           const core = g.getObjectByName('core') as THREE.Mesh;
           const flame = g.getObjectByName('flame') as THREE.Mesh;
           const smoke = g.getObjectByName('smoke') as THREE.Mesh;
           const ring = g.getObjectByName('ring') as THREE.Mesh;
-          const light = g.getObjectByName('light') as THREE.PointLight;
 
           const progress = 1.0 - exp.time; // 0 (start) to 1 (end)
 
@@ -279,13 +315,10 @@ export function buildCombatFx(): CombatFxHandle {
             ringMat.opacity = Math.max(0, exp.time * 0.65);
           }
 
-          if (light) {
-            light.intensity = progress < 0.22 ? 8.0 * (1 - progress / 0.22) : 0;
-          }
+          light.intensity = progress < 0.22 ? 8.0 * (1 - progress / 0.22) : 0;
         } else {
           g.visible = false;
-          const light = g.getObjectByName('light') as THREE.PointLight;
-          if (light) light.intensity = 0;
+          light.intensity = 0;
         }
       }
     },

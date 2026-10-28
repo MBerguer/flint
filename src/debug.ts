@@ -54,8 +54,8 @@ export interface DebugApi {
   getPositionLabelBoxes?(): { carIndex: number; place: number; box: { x: number; y: number; width: number; height: number } }[];
   /** set screen name for championship flow */
   setScreen?(name: string): void;
-  /** measure performance and frame times for durationSec */
-  measurePerformance?(durationSec?: number): Promise<{ avgFps: number; minFps: number; p95Ms: number; p99Ms: number; frameCount: number }>;
+  /** measure performance and frame times for durationSec after warmupSec */
+  measurePerformance?(durationSec?: number, warmupSec?: number): Promise<PerfMetrics>;
   /**
    * Reads the rendered colour at sim-world points (x, y, z). This is how you "look" at the screen: probe a car's
    * position to see its paint, the road centerline to check the road shading, a point beside the plateau to check
@@ -137,34 +137,88 @@ export function pixelStats(canvas: HTMLCanvasElement): { mean: number; std: numb
   return { mean, std: Math.sqrt(Math.max(0, sq / n - mean * mean)), buckets: seen.size };
 }
 
-export function measureFrameTimes(durationSec = 10): Promise<{ avgFps: number; minFps: number; p95Ms: number; p99Ms: number; frameCount: number }> {
+export interface SlowFrameRecord {
+  timeMs: number;
+  durationMs: number;
+  event: string;
+}
+
+export interface PerfMetrics {
+  avgFps: number;
+  minFps: number;
+  warmupMaxMs: number;
+  maxFrameMs: number;
+  p95Ms: number;
+  p99Ms: number;
+  frameCount: number;
+  slowFrames: SlowFrameRecord[];
+}
+
+export function measureFrameTimes(
+  durationSec = 10,
+  warmupSec = 2,
+  getRecentEvents?: () => string[],
+): Promise<PerfMetrics> {
   return new Promise((resolve) => {
-    const times: number[] = [];
+    const warmupTimes: number[] = [];
+    const measuredTimes: number[] = [];
+    const slowFrames: SlowFrameRecord[] = [];
     let last = 0;
-    const end = performance.now() + durationSec * 1000;
+    let start = 0;
+    let warmupEnd = 0;
+    let measureEnd = 0;
     function frame(now: number) {
       if (last === 0) {
         last = now;
+        start = now;
+        warmupEnd = now + warmupSec * 1000;
+        measureEnd = warmupEnd + durationSec * 1000;
         requestAnimationFrame(frame);
         return;
       }
-      times.push(now - last);
+      const dt = now - last;
       last = now;
-      if (now < end) {
+
+      const evs = getRecentEvents ? getRecentEvents() : [];
+      const evDesc = evs.length > 0 ? evs.join(', ') : 'race step';
+
+      if (now < warmupEnd) {
+        warmupTimes.push(dt);
+        if (dt > 50) {
+          console.warn(`[WARMUP SLOW FRAME] ${dt.toFixed(1)} ms at ${(now - start).toFixed(0)} ms: ${evDesc}`);
+        }
+      } else {
+        measuredTimes.push(dt);
+        if (dt > 50) {
+          console.warn(`[SLOW FRAME] ${dt.toFixed(1)} ms at ${(now - start).toFixed(0)} ms: ${evDesc}`);
+          slowFrames.push({
+            timeMs: Math.round(now - start),
+            durationMs: Math.round(dt * 10) / 10,
+            event: evDesc,
+          });
+        }
+      }
+      if (now < measureEnd) {
         requestAnimationFrame(frame);
       } else {
-        times.sort((a, b) => a - b);
-        const sum = times.reduce((a, b) => a + b, 0);
-        const avgMs = sum / times.length;
-        const p95Ms = times[Math.floor(times.length * 0.95)] ?? avgMs;
-        const p99Ms = times[Math.floor(times.length * 0.99)] ?? avgMs;
-        const maxMs = times[times.length - 1] ?? avgMs;
+        measuredTimes.sort((a, b) => a - b);
+        warmupTimes.sort((a, b) => a - b);
+        const sum = measuredTimes.reduce((a, b) => a + b, 0);
+        const n = measuredTimes.length;
+        const avgMs = n > 0 ? sum / n : 16.6;
+        const p95Ms = n > 0 ? measuredTimes[Math.floor(n * 0.95)] ?? avgMs : avgMs;
+        const p99Ms = n > 0 ? measuredTimes[Math.floor(n * 0.99)] ?? avgMs : avgMs;
+        const maxMs = n > 0 ? measuredTimes[n - 1] ?? avgMs : avgMs;
+        const warmupMax = warmupTimes.length > 0 ? warmupTimes[warmupTimes.length - 1] ?? 0 : 0;
         resolve({
           avgFps: Math.round(1000 / avgMs),
-          minFps: Math.round(1000 / maxMs),
+          minFps: Math.round(1000 / Math.max(1, maxMs)),
+          warmupMaxMs: Math.round(warmupMax * 10) / 10,
+          maxFrameMs: Math.round(maxMs * 10) / 10,
           p95Ms: Math.round(p95Ms * 100) / 100,
           p99Ms: Math.round(p99Ms * 100) / 100,
-          frameCount: times.length,
+          frameCount: n,
+          slowFrames,
         });
       }
     }
@@ -198,6 +252,7 @@ export interface DebugApiContext {
   positionNumbers: PositionNumberHandle;
   renderer: Renderer;
   toThree(x: number, y: number, z: number): THREE.Vector3;
+  getRecentEvents?: () => string[];
 }
 
 export function buildDebugApi(ctx: DebugApiContext): DebugApi {
@@ -287,7 +342,7 @@ export function buildDebugApi(ctx: DebugApiContext): DebugApi {
       isActive: () => ctx.photoMode.isActive(),
       getSamples: () => ctx.photoMode.getSamples(),
     },
-    measurePerformance: measureFrameTimes,
+    measurePerformance: (durationSec = 10, warmupSec = 2) => measureFrameTimes(durationSec, warmupSec, ctx.getRecentEvents),
     probe(points) {
       ctx.drawScene();
       return probePixels(ctx.renderer.gl.domElement, points, (p) => ctx.toThree(p.x, p.y, p.z).project(ctx.renderer.iso.camera));

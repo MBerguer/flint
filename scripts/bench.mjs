@@ -56,9 +56,15 @@ async function run() {
       deviceScaleFactor: 1,
     });
     const page = await context.newPage();
+    page.on('console', (msg) => {
+      const text = msg.text();
+      if (text.includes('[SLOW FRAME]') || text.includes('[WARMUP SLOW FRAME]')) {
+        console.log(`[BROWSER] ${text}`);
+      }
+    });
 
     // 1. HIGH Quality Benchmark
-    console.log('\n--- Benchmarking HIGH Quality (10 s) ---');
+    console.log('\n--- Benchmarking HIGH Quality (10 s post-warmup) ---');
     await page.goto(URL);
     await page.evaluate(() => {
       localStorage.setItem('flint_racer_settings', JSON.stringify({
@@ -77,13 +83,16 @@ async function run() {
     // Wait for countdown to finish and 4 cars to race
     await page.waitForTimeout(3000);
 
-    const high = await page.evaluate(() => window.__game.measurePerformance(10));
-    console.log(`HIGH Quality: ${high.avgFps} fps (avg), p95=${high.p95Ms} ms, p99=${high.p99Ms} ms, ${high.frameCount} frames`);
+    const high = await page.evaluate(() => window.__game.measurePerformance(10, 2));
+    console.log(`HIGH Quality: ${high.avgFps} fps (avg), warmupMax=${high.warmupMaxMs} ms, maxFrame=${high.maxFrameMs} ms, p95=${high.p95Ms} ms, p99=${high.p99Ms} ms, ${high.frameCount} frames, ${high.slowFrames.length} slow frames`);
+    if (high.slowFrames.length > 0) {
+      console.log('HIGH slow frames:', JSON.stringify(high.slowFrames, null, 2));
+    }
 
     await page.screenshot({ path: '.run/shots/latest-perf-1080p.png' });
 
     // 2. LOW Quality Benchmark
-    console.log('\n--- Benchmarking LOW Quality (10 s) ---');
+    console.log('\n--- Benchmarking LOW Quality (10 s post-warmup) ---');
     await page.evaluate(() => {
       localStorage.setItem('flint_racer_settings', JSON.stringify({
         music: false,
@@ -100,8 +109,11 @@ async function run() {
     });
     await page.waitForTimeout(3000);
 
-    const low = await page.evaluate(() => window.__game.measurePerformance(10));
-    console.log(`LOW Quality: ${low.avgFps} fps (avg), p95=${low.p95Ms} ms, p99=${low.p99Ms} ms, ${low.frameCount} frames`);
+    const low = await page.evaluate(() => window.__game.measurePerformance(10, 2));
+    console.log(`LOW Quality: ${low.avgFps} fps (avg), warmupMax=${low.warmupMaxMs} ms, maxFrame=${low.maxFrameMs} ms, p95=${low.p95Ms} ms, p99=${low.p99Ms} ms, ${low.frameCount} frames, ${low.slowFrames.length} slow frames`);
+    if (low.slowFrames.length > 0) {
+      console.log('LOW slow frames:', JSON.stringify(low.slowFrames, null, 2));
+    }
 
     const result = {
       timestamp: new Date().toISOString(),
@@ -109,19 +121,26 @@ async function run() {
       browser: 'Google Chrome (headed, GPU)',
       highQuality: {
         avgFps: high.avgFps,
+        warmupMaxMs: high.warmupMaxMs,
+        maxFrameMs: high.maxFrameMs,
         minFps: high.minFps,
         p95Ms: high.p95Ms,
         p99Ms: high.p99Ms,
         frameCount: high.frameCount,
+        slowFrames: high.slowFrames,
       },
       lowQuality: {
         avgFps: low.avgFps,
+        warmupMaxMs: low.warmupMaxMs,
+        maxFrameMs: low.maxFrameMs,
         minFps: low.minFps,
         p95Ms: low.p95Ms,
         p99Ms: low.p99Ms,
         frameCount: low.frameCount,
+        slowFrames: low.slowFrames,
       },
       avgFps: high.avgFps,
+      maxFrameMs: high.maxFrameMs,
       p95Ms: high.p95Ms,
       p99Ms: high.p99Ms,
     };

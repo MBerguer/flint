@@ -97,6 +97,17 @@ export class Renderer {
     }
   }
 
+  /** Warm up every material, light, and postprocessing shader in the scene at load time. */
+  compile(): void {
+    if (this.bloomActive) {
+      this.ensureComposer();
+    }
+    this.gl.compile(this.scene, this.iso.camera);
+    if (this.bloomActive && this.composer) {
+      this.composer.render();
+    }
+  }
+
   /** Subtle atmospheric haze/fog on the ground far below. */
   setAtmosphere(skyColor: number, near = 420, far = 650): void {
     this.scene.background = new THREE.Color(skyColor);

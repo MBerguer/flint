@@ -165,6 +165,7 @@ if (isShowroom) {
   renderer.scene.add(particles.group);
   for (const mesh of carMeshes) renderer.scene.add(mesh.group);
   for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
+  renderer.compile();
 }
 
 let tick = 0;
@@ -250,6 +251,13 @@ function renderFrame(dt: number, draw = true): void {
   markReady();
 }
 
+const seenEvents = new Set<string>();
+const recentEvents: string[] = [];
+function logEvent(name: string): void {
+  recentEvents.push(seenEvents.has(name) ? name : `first ${name}`);
+  seenEvents.add(name);
+}
+
 const loop = new FixedLoop({
   step(dt: number) {
     if (photoMode.isActive()) return;
@@ -275,6 +283,7 @@ const loop = new FixedLoop({
     stepRace(cars, inputs, track, race, dt);
     stepCombat(combat, cars, inputs, track, dt);
     for (const ev of combat.events) {
+      logEvent(ev.type);
       if (ev.type === 'explosion') {
         const c = cars[ev.carIndex ?? 0]!;
         particles.emitExplosion(c.pos, c.z);
@@ -291,9 +300,11 @@ const loop = new FixedLoop({
     for (const c of cars) {
       if (c.grounded) {
         if (c.boostTimer > 0 || Math.hypot(c.vel.x, c.vel.y) > 18) {
+          logEvent(c.boostTimer > 0 ? 'nitro' : 'exhaust');
           particles.emitExhaust(c.pos, c.z, c.heading, c.boostTimer > 0);
         }
         if (c.armor < 300) {
+          logEvent('damage smoke');
           particles.emitDamageSmoke(c.pos, c.z, c.heading, (300 - c.armor) / 300);
         }
       }
@@ -305,7 +316,10 @@ const loop = new FixedLoop({
     }
     audio.updateEngine(carSpeed(player), 38, player.grounded);
     if (combat.events.length > 0) audio.handleEvents(combat.events);
-    if (race.events.length > 0) audio.handleEvents(race.events);
+    if (race.events.length > 0) {
+      for (const ev of race.events) logEvent(ev.type);
+      audio.handleEvents(race.events);
+    }
   },
   render() {
     const now = performance.now();
@@ -358,6 +372,7 @@ const api: DebugApi = buildDebugApi({
   positionNumbers,
   renderer,
   toThree,
+  getRecentEvents: () => recentEvents.splice(0, recentEvents.length),
 });
 window.__game = api;
 loop.start();

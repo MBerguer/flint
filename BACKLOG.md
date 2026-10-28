@@ -179,7 +179,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   Done when: `npx vitest run tests/fidelity.test.ts` passes and `grep -n "accel: 1" src/sim/carStats.ts` prints
     nothing.
 
-- [ ] X02 No frame over 50 ms during a race
+- [x] X02 No frame over 50 ms during a race
   - Find the 125 ms frame. Log every frame over 50 ms during `npm run bench` with the game time and what
     happened in that frame (first explosion, first shot, first mine, lap change, new particle type).
   - Fix the cause. If it is shader compile, warm up every material and light at load with
