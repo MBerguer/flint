@@ -1,8 +1,30 @@
 # State of Flint Racer
 
-Last updated: Truth Pass complete (Milestones X01, X02, and X03 achieved; AI cars use sourced data only; no frame over 50 ms with maxFrameMs 7.7 ms High and 3.1 ms Low; honest milestone commit names).
+Last updated: Milestone Y01 complete (Citation guard checks the value in code against docs/RESEARCH.md; negative test proves Review 4 invented carStats file fails for Rip, Shred, and boss).
 
 ## What Works
+
+- **Citation Guard Checks Code Values (Y01):**
+  - Rewrote the citation guard in `tests/citationChecker.ts` and `tests/fidelity.test.ts`:
+    - For each `docs/RESEARCH.md line N` citation, value tokens are extracted strictly from the CODE on that line or the immediate code statement (quoted strings, multi-digit numbers, identifiers on the value side of `:` or `=`), never from comment text.
+    - Verified that at least one value token appears in the cited line(s) in `docs/RESEARCH.md`.
+    - Values of `0` with `// unknown: RESEARCH has no data` require no citation and are safely skipped.
+  - Added a negative test on `tests/fixtures/carStats.invented.ts` (saved from commit `6f8be7f`):
+    - Confirmed that Rip (`accel: 1`), Shred (`topSpeed: 1`), and Boss (`accel: 1, topSpeed: 1...`, `armor: 2, engine: 2...`) values are reported as unsourced.
+  - Proved by `npx vitest run tests/fidelity.test.ts`:
+    ```
+    ✓ tests/fidelity.test.ts (10 tests) 17ms
+      ✓ game data fidelity against docs/RESEARCH.md > 3.1 Playable drivers match docs/RESEARCH.md lines 365-374 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 3.2 AI opponents & 1.2 local bosses match docs/RESEARCH.md lines 27-35 & 390-395 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.1 Cars and availability match docs/RESEARCH.md lines 423-442 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.2 Armaments and prices match docs/RESEARCH.md lines 451-460 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.3 Equipment parts upgrades match docs/RESEARCH.md lines 468-478 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > 1.4 Points and prize money match docs/RESEARCH.md lines 56-72 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > 1.2 Planets and season progression match docs/RESEARCH.md lines 27-35 & 82-87 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > driver skills change the car physics via src/sim/stats.ts 5ms
+      ✓ game data fidelity against docs/RESEARCH.md > every docs/RESEARCH.md line citation in src/sim/ points at a valid line matching code value tokens 6ms
+      ✓ game data fidelity against docs/RESEARCH.md > negative test: Review 4 carStats.invented.ts reports Rip, Shred and boss values as unsourced 1ms
+    ```
 
 - **Honest Commit Names (X03):**
   - All milestone commits strictly follow the format naming the closed milestone (`X01: ...`, `X02: ...`, `X03: ...`).

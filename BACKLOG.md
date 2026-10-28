@@ -196,7 +196,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
 
 ## Stress pass (Review 5): guards that bite, frames that hold under combat
 
-- [ ] Y01 Citation guard checks the value
+- [x] Y01 Citation guard checks the value
   - Rewrite the citation test in `tests/fidelity.test.ts`: for each `docs/RESEARCH.md line N` comment, take the
     tokens from the CODE on that line or the next code line (numbers, quoted strings, identifiers on the value
     side of `:` or `=`), never from the comment text. At least one value token must appear in the cited line.

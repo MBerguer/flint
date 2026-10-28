@@ -165,7 +165,7 @@ export function advanceChampionship(champ: ChampionshipState): AdvanceResult {
     };
   }
 
-  // In Division A: check difficulty limits (docs/RESEARCH.md lines 82-87)
+  // In Division A: check difficulty limits per DIFFICULTY_MAX_PLANET
   const maxAllowed = DIFFICULTY_MAX_PLANET[champ.difficulty];
   if (champ.planet === maxAllowed) {
     return {

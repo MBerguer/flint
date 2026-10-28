@@ -18,7 +18,7 @@ export function applyCarStats(cars: CarState[], champ: ChampionshipState): void 
   }
 
   // Authentic AI stats: Rip (Twin), Shred (Twin), and Local Planet Boss per RESEARCH.md
-  // docs/RESEARCH.md line 392: Rip | Twin, races on every planet; grey car
+  // Rip (Twin)
   if (cars[1]) {
     const ripSkills = { accel: 0, topSpeed: 0, cornering: 0, jumping: 0 }; // unknown: RESEARCH has no data
     cars[1].stats = computeCarPhysics(ripSkills, cars[1].model, {
@@ -34,7 +34,7 @@ export function applyCarStats(cars: CarState[], champ: ChampionshipState): void 
     cars[1].armor = cars[1].maxArmor;
   }
 
-  // docs/RESEARCH.md line 393: Shred | Twin, races on every planet; brown car
+  // Shred (Twin)
   if (cars[2]) {
     const shredSkills = { accel: 0, topSpeed: 0, cornering: 0, jumping: 0 }; // unknown: RESEARCH has no data
     cars[2].stats = computeCarPhysics(shredSkills, cars[2].model, {
@@ -50,11 +50,11 @@ export function applyCarStats(cars: CarState[], champ: ChampionshipState): void 
     cars[2].armor = cars[2].maxArmor;
   }
 
-  // docs/RESEARCH.md line 394: Local driver | One per planet (table in 1.2); car painted deep purple
+  // Local driver (Planet Boss)
   if (cars[3]) {
     const bossDef = PLANET_BOSSES[champ.planet];
     const bossSkills = { accel: 0, topSpeed: 0, cornering: 0, jumping: 0 }; // unknown: RESEARCH has no data
-    if (bossDef?.carModel) cars[3].model = bossDef.carModel; // docs/RESEARCH.md lines 29-34: Marauder, Air Blade, Battle Trak, Havac boss cars
+    if (bossDef?.carModel) cars[3].model = bossDef.carModel; // docs/RESEARCH.md lines 27-34: Marauder, Air Blade, Battle Trak, Havac boss cars
     cars[3].stats = computeCarPhysics(bossSkills, cars[3].model, {
       armor: champ.upgrades.armor, // docs/RESEARCH.md line 403: Opponents upgrade their armor ("Body") when you do.
       engine: 0, // unknown: RESEARCH has no data

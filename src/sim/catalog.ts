@@ -187,7 +187,7 @@ export function getArmorSpheres(armorLevel: number): number {
   return 3 + Math.min(3, Math.max(0, armorLevel));
 }
 
-// docs/RESEARCH.md lines 56-62
+// Section 1.4: Finishing points (lines 56-62)
 export const FINISHING_POINTS = [
   400, // 1st: docs/RESEARCH.md line 58
   200, // 2nd: docs/RESEARCH.md line 59
@@ -195,7 +195,7 @@ export const FINISHING_POINTS = [
   0,   // 4th: docs/RESEARCH.md line 61
 ] as const;
 
-// docs/RESEARCH.md lines 56-62: Finishing prizes ($10,000, $7,000, $4,000, $0)
+// Section 1.4: Finishing prizes (lines 56-62)
 export const FINISHING_PRIZES = [
   10000, // 1st: $10,000, Gemini Gold Trophy, docs/RESEARCH.md line 58
   7000,  // 2nd: $7,000, Silver Atlas Trophy, docs/RESEARCH.md line 59
@@ -203,7 +203,7 @@ export const FINISHING_PRIZES = [
   0,     // 4th: $0, docs/RESEARCH.md line 61
 ] as const;
 
-// docs/RESEARCH.md lines 67-72
+// Section 1.4: In-race bonuses (lines 67-72)
 export const IN_RACE_BONUSES = {
   moneyPickup: 1000, // docs/RESEARCH.md line 69
   attackBonus: 1000, // docs/RESEARCH.md line 70

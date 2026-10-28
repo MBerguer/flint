@@ -28,6 +28,7 @@ import { createCar, stepCar, carSpeed } from '../src/sim/car';
 import { applyCarStats } from '../src/sim/carStats';
 import { buildTrack, type TrackDef } from '../src/sim/track';
 import { SIM_DT } from '../src/core/loop';
+import { checkCitationFidelity } from './citationChecker';
 
 const STRAIGHT_TRACK = buildTrack({
   id: 'straight_test',
@@ -344,44 +345,31 @@ describe('game data fidelity against docs/RESEARCH.md', () => {
     expect(carSpeed(carSnake)).toBeGreaterThan(carSpeed(carTarquinn));
   });
 
-  it('every docs/RESEARCH.md line citation in src/sim/ points at a valid line with cited content', () => {
-    const research = fs.readFileSync('docs/RESEARCH.md', 'utf-8').split('\n');
+  it('every docs/RESEARCH.md line citation in src/sim/ points at a valid line matching code value tokens', () => {
     const dir = 'src/sim';
     const files = fs.readdirSync(dir).filter((f) => f.endsWith('.ts'));
-
-    const getTokens = (str: string) =>
-      str
-        .replace(/([a-z])([A-Z])/g, '$1 $2')
-        .toLowerCase()
-        .replace(/[,$\'\"\(\)\[\]\{\}_:\/\\=><;?.]/g, ' ')
-        .split(/\s+/)
-        .filter((t) => t.length > 1 && !['const', 'export', 'readonly', 'line', 'lines', 'docs', 'research', 'md', 'as', 'type', 'number', 'string'].includes(t));
-
-    let citationsCount = 0;
+    let totalChecked = 0;
     for (const file of files) {
-      const content = fs.readFileSync(path.join(dir, file), 'utf-8');
-      const lines = content.split('\n');
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i]!;
-        const match = line.match(/docs\/RESEARCH\.md lines?\s+(\d+)(?:\s*(?:-|to)\s*(\d+))?/i);
-        if (match) {
-          citationsCount++;
-          const startLine = parseInt(match[1]!, 10);
-          const endLine = match[2] ? parseInt(match[2]!, 10) : startLine;
-          expect(startLine).toBeGreaterThan(0);
-          expect(startLine).toBeLessThanOrEqual(research.length);
-          const citedText = research.slice(startLine - 1, endLine).join(' ').toLowerCase();
-          expect(citedText.length).toBeGreaterThan(0);
-
-          const nextLine = lines[i + 1] || '';
-          const combined = line + ' ' + nextLine;
-          const cleanText = combined.replace(/docs\/RESEARCH\.md lines?\s+\d+(?:\s*(?:-|to)\s*\d+)?/gi, '');
-          const tokens = getTokens(cleanText);
-          const matches = tokens.some((k) => citedText.includes(k) || citedText.replace(/[,$\s]/g, '').includes(k));
-          expect(matches, `${file}:${i + 1} line ${startLine} not matching tokens: ${tokens.join(', ')} in "${citedText}"`).toBe(true);
-        }
+      const { passed, failed } = checkCitationFidelity(path.join(dir, file));
+      totalChecked += passed.length + failed.length;
+      if (failed.length > 0) {
+        const msg = failed
+          .map((f) => `${f.file}:${f.lineNum} citing line ${f.citedStartLine}: tokens [${f.tokens.join(', ')}] not in "${f.citedSnippet}"`)
+          .join('\n');
+        expect(failed.length, msg).toBe(0);
       }
     }
-    expect(citationsCount).toBeGreaterThan(20);
+    expect(totalChecked).toBeGreaterThan(20);
+  });
+
+  it('negative test: Review 4 carStats.invented.ts reports Rip, Shred and boss values as unsourced', () => {
+    const fixturePath = 'tests/fixtures/carStats.invented.ts';
+    expect(fs.existsSync(fixturePath)).toBe(true);
+    const { failed } = checkCitationFidelity(fixturePath);
+    expect(failed.length).toBeGreaterThan(0);
+    const targets = failed.map((f) => f.target);
+    expect(targets).toContain('Rip');
+    expect(targets).toContain('Shred');
+    expect(targets).toContain('boss');
   });
 });
