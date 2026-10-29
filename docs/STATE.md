@@ -1,8 +1,41 @@
 # State of Flint Racer
 
-Last updated: Milestone Z02 complete (Coverage pass Z02: Short citation forms checked identically to full form, bare value guard added across all data tables in roster, catalog, championship, and carStats; both negative tests proven).
+Last updated: Milestone Z03 complete (Coverage pass Z03: Reference coverage map in docs/COVERAGE.md across all 37 subsections in sections 1-8 of docs/RESEARCH.md; tests/coverage.test.ts verifies all rows and proving test existence; negative test proven).
 
 ## What Works
+
+- **Coverage Map of the Reference (Z03):**
+  - Authored comprehensive reference coverage map `docs/COVERAGE.md`:
+    - Exactly one row per each of the 37 `###` subsections across sections 1 to 8 of `docs/RESEARCH.md`.
+    - Columns: `Subsection`, `Status` (`done`, `partial`, `missing`, `out of scope`), `What is missing`, `Proving test / e2e`.
+    - Every `partial` or `missing` row cites specific RESEARCH.md lines describing the delta.
+    - Every `done` row cites an existing, verified unit test or Playwright e2e specification.
+  - Added test suite `tests/coverage.test.ts`:
+    - Asserts every `###` heading in sections 1 to 8 of `docs/RESEARCH.md` has a row in `docs/COVERAGE.md`.
+    - Asserts every test file named in a `done` row exists on disk.
+    - Asserts every `partial` or `missing` row cites the RESEARCH.md lines.
+    - Includes negative test failing if any `###` heading is omitted.
+  - Proved by `npx vitest run tests/coverage.test.ts`:
+    ```
+    ✓ tests/coverage.test.ts (4 tests) 4ms
+      ✓ Reference Coverage Map (docs/COVERAGE.md) > every ### heading in RESEARCH.md sections 1 to 8 has a row in docs/COVERAGE.md 2ms
+      ✓ Reference Coverage Map (docs/COVERAGE.md) > every done row names a test that exists on disk 1ms
+      ✓ Reference Coverage Map (docs/COVERAGE.md) > every partial or missing row cites the RESEARCH.md lines describing the missing part 0ms
+      ✓ Reference Coverage Map (docs/COVERAGE.md) > negative test: fails when a ### heading of RESEARCH.md has no row 0ms
+    ```
+  - Proved by negative test (omitting subsection `1.1 Core loop` from `docs/COVERAGE.md`):
+    `npx vitest run tests/coverage.test.ts` fails with exit code 1:
+    ```
+     FAIL  tests/coverage.test.ts > Reference Coverage Map (docs/COVERAGE.md) > every ### heading in RESEARCH.md sections 1 to 8 has a row in docs/COVERAGE.md
+    AssertionError: Missing row in docs/COVERAGE.md for subsection "1.1 Core loop": expected undefined to be defined
+     ❯ tests/coverage.test.ts:69:86
+         67|     for (const sub of researchSubs) {
+         68|       const match = rows.find((r) => r.subsection === sub.title);
+         69|       expect(match, `Missing row in docs/COVERAGE.md for subsection "${sub.title}"`).toBeDefined();
+           |                                                                                      ^
+         70|     }
+         71|   });
+    ```
 
 - **Every Citation Form Is Checked and Bare Values Guarded (Z02):**
   - Upgraded citation checker in `tests/citationChecker.ts`:

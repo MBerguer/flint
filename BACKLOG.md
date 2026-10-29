@@ -238,7 +238,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   Done when: `npx vitest run tests/fidelity.test.ts` passes, and two negative tests fail as expected: Rookie set
   to `'nho'` under its short citation, and a bare `accel: 2` on Rip.
 
-- [ ] Z03 Coverage map of the reference
+- [x] Z03 Coverage map of the reference
   - Write `docs/COVERAGE.md`: one row per `###` subsection of `docs/RESEARCH.md` sections 1 to 8. Columns:
     subsection, status (`done`, `partial`, `missing`, `out of scope`), what is missing in one line, and the test
     or e2e that proves the `done` part.

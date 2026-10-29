@@ -92,6 +92,18 @@ describe('championship economy and progression', () => {
     expect(champ.pointsNeeded).toBe(2000);
   });
 
+  it('replays the same division from zero points when failing to meet points threshold', () => {
+    const champ = createChampionship({ planet: 'chem6', division: 'B', pointsNeeded: 1600 });
+    champ.raceNumber = 9; // exceeds Chem VI 8 races
+    champ.score = 800;
+    const res = advanceChampionship(champ);
+    expect(res.status).toBe('replayed_division');
+    expect(champ.division).toBe('B');
+    expect(champ.planet).toBe('chem6');
+    expect(champ.score).toBe(0);
+    expect(champ.raceNumber).toBe(1);
+  });
+
   it('respects difficulty limits and flags game completion', () => {
     // Rookie cannot advance beyond Bogmire
     const rookieChamp = createChampionship({
