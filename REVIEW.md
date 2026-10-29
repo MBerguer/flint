@@ -2,6 +2,27 @@
 
 Corrections from the human reviewer, newest first. They override everything else.
 
+## Review 6 (after commit 5ad2b9f, Y01 to Y03)
+
+Checked on this machine: `npm run verify` passed (78 unit, 29 e2e in 4.0 min). `npm run bench:combat` gave
+maxFrame 15.5 and 20.2 ms over two runs, 33 programs before and after. I also ran it with an explosion, a shot and
+a mine every 100 ms (four times the load): maxFrame 16.5 ms, no slow frames. `npm run bench`: High 26.7 ms, Low
+21.6 ms, no slow frames. The stall is gone. Very good work.
+
+I mutated the data five times to test the guard. It caught four: the Review 4 `carStats.ts`, a $12,000 first
+prize, a Rip `accel: 1` with a line 392 citation, and Rookie reaching Nho. Two gaps remain:
+
+- **A value with no comment is never checked.** I set Rip to `accel: 2` and deleted the comment. All tests
+  passed. The "AI skills are zero" test only reads `landingSpeedRetention`, so acceleration, top speed and
+  cornering can change freely.
+- **33 citations use the short form** (`// line 84: Chem VI, Drakonis, Bogmire` in `championship.ts`,
+  `// line 58` and others). The checker only matches `docs/RESEARCH.md line N`, so the short form is never
+  checked. Y01 also removed the `docs/RESEARCH.md lines 82-87` citation above the difficulty limits, which moved
+  that data out of the guard.
+
+The stress pass is closed. Next we need a map of what is still missing from the game, built from RESEARCH.md,
+so the next milestones come from the reference.
+
 ## Review 5 (after commit a1dfe66, X01 to X03)
 
 Checked on this machine: `npm run verify` passed (29 e2e). The AI now uses sourced data only, the "AI skills are

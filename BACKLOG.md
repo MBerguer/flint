@@ -220,3 +220,32 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
 
 - [x] Y03 Verify stays green
   Done when: `npm run verify` passes twice in a row, and STATE.md quotes the last lines of both runs.
+
+## Coverage pass (Review 6): no unchecked data, a map of what is missing
+
+- [ ] Z01 AI stats are fully pinned
+  - The AI test in `tests/fidelity.test.ts` compares the whole `stats` object of Rip, Shred and the boss with
+    `computeCarPhysics(zero skills, model, { armor: champ.upgrades.armor })`, for armor levels 0 to 3.
+  Done when: the test passes, and it fails when you set any one AI skill to 1 with no comment (paste that
+  failing output in STATE.md, then revert).
+
+- [ ] Z02 Every citation form is checked
+  - The checker treats `line N`, `lines N-M` and `docs/RESEARCH.md line N` in a `//` comment the same way.
+    JSDoc blocks stay skipped.
+  - Every numeric or string value in `src/sim/roster.ts`, `catalog.ts`, `championship.ts` and `carStats.ts`
+    carries a citation or `// unknown: RESEARCH has no data`. Add a test that fails on a bare value in those
+    data tables.
+  Done when: `npx vitest run tests/fidelity.test.ts` passes, and two negative tests fail as expected: Rookie set
+  to `'nho'` under its short citation, and a bare `accel: 2` on Rip.
+
+- [ ] Z03 Coverage map of the reference
+  - Write `docs/COVERAGE.md`: one row per `###` subsection of `docs/RESEARCH.md` sections 1 to 8. Columns:
+    subsection, status (`done`, `partial`, `missing`, `out of scope`), what is missing in one line, and the test
+    or e2e that proves the `done` part.
+  - `partial` and `missing` rows name the RESEARCH.md lines that describe the missing part. Do not guess:
+    open the code and check.
+  - Add a test that fails when a `###` heading of RESEARCH.md sections 1 to 8 has no row.
+  Done when: the test passes and every `done` row names a test that exists.
+
+- [ ] Z04 Verify stays green
+  Done when: `npm run verify` passes twice in a row, and STATE.md quotes the last lines of both runs.
