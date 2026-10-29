@@ -1,8 +1,60 @@
 # State of Flint Racer
 
-Last updated: Milestone Y03 complete (Stress pass Y01-Y03 fully achieved: Citation guard checks code values against RESEARCH; bench:combat and bench pass with maxFrameMs < 50, slowFrames [], and 0 shader compiles; verify passes twice in a row).
+Last updated: Milestone Z01 complete (Coverage pass Z01: AI opponent stats for Rip, Shred, and Boss are fully pinned against computeCarPhysics(zero skills, model, { armor }) for armor levels 0..3; negative test proven).
 
 ## What Works
+
+- **AI Stats Are Fully Pinned (Z01):**
+  - Updated AI opponent fidelity tests in `tests/fidelity.test.ts`:
+    - For all armor levels 0 through 3, verifies that Rip (`cars[1]`), Shred (`cars[2]`), and the planet boss (`cars[3]`) have their entire physics `stats` object strictly matching `computeCarPhysics({ accel: 0, topSpeed: 0, cornering: 0, jumping: 0 }, car.model, { armor })`.
+    - Also verifies `maxArmor` matches `getArmorSpheres(armorLevel) * 100` (300, 400, 500, 600 HP) across all armor levels.
+  - Proved by `npx vitest run tests/fidelity.test.ts`:
+    ```
+    ✓ tests/fidelity.test.ts (10 tests) 21ms
+      ✓ game data fidelity against docs/RESEARCH.md > 3.1 Playable drivers match docs/RESEARCH.md lines 365-374 2ms
+      ✓ game data fidelity against docs/RESEARCH.md > 3.2 AI opponents & 1.2 local bosses match docs/RESEARCH.md lines 27-35 & 390-395 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.1 Cars and availability match docs/RESEARCH.md lines 423-442 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.2 Armaments and prices match docs/RESEARCH.md lines 451-460 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.3 Equipment parts upgrades match docs/RESEARCH.md lines 468-478 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 1.4 Points and prize money match docs/RESEARCH.md lines 56-72 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > 1.2 Planets and season progression match docs/RESEARCH.md lines 27-35 & 82-87 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > driver skills change the car physics via src/sim/stats.ts 6ms
+      ✓ game data fidelity against docs/RESEARCH.md > every docs/RESEARCH.md line citation in src/sim/ points at a valid line matching code value tokens 8ms
+      ✓ game data fidelity against docs/RESEARCH.md > negative test: Review 4 carStats.invented.ts reports Rip, Shred and boss values as unsourced 1ms
+    ```
+  - Proved by negative test (setting Rip to `accel: 1` with no comment in `src/sim/carStats.ts`):
+    `npx vitest run tests/fidelity.test.ts` fails with exit code 1:
+    ```
+     ❯ tests/fidelity.test.ts (10 tests | 1 failed) 28ms
+       ✓ game data fidelity against docs/RESEARCH.md > 3.1 Playable drivers match docs/RESEARCH.md lines 365-374 2ms
+       × game data fidelity against docs/RESEARCH.md > 3.2 AI opponents & 1.2 local bosses match docs/RESEARCH.md lines 27-35 & 390-395 7ms
+         → expected { vmax: 38, …(4) } to deeply equal { vmax: 38, accel: 26, …(3) }
+
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+     FAIL  tests/fidelity.test.ts > game data fidelity against docs/RESEARCH.md > 3.2 AI opponents & 1.2 local bosses match docs/RESEARCH.md lines 27-35 & 390-395
+    AssertionError: expected { vmax: 38, …(4) } to deeply equal { vmax: 38, accel: 26, …(3) }
+
+    - Expected
+    + Received
+
+      {
+    -   "accel": 26,
+    +   "accel": 29.120000000000005,
+        "landingSpeedRetention": 0.92,
+        "turnRate": 2.6,
+        "turnRateHigh": 1.9,
+        "vmax": 38,
+      }
+
+     ❯ tests/fidelity.test.ts:102:30
+        100|       // Rip (cars[1])
+        101|       expect(cars[1]!.maxArmor).toBe(expectedArmor);
+        102|       expect(cars[1]!.stats).toEqual(computeCarPhysics(zeroSkills, car…
+           |                              ^
+        103| 
+        104|       // Shred (cars[2])
+    ```
 
 - **Verify Stays Green (Y03):**
   - Executed `npm run verify` twice in succession; both passed completely green (exit 0) covering static guards (`scripts/guards.sh`), TypeScript typechecking (`tsc --noEmit`), Vitest test suites (16 suites, 78 unit tests), Vite production build (`vite build`), and Playwright end-to-end tests (29 tests across all 6 planets).

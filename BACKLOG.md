@@ -223,7 +223,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
 
 ## Coverage pass (Review 6): no unchecked data, a map of what is missing
 
-- [ ] Z01 AI stats are fully pinned
+- [x] Z01 AI stats are fully pinned
   - The AI test in `tests/fidelity.test.ts` compares the whole `stats` object of Rip, Shred and the boss with
     `computeCarPhysics(zero skills, model, { armor: champ.upgrades.armor })`, for armor levels 0 to 3.
   Done when: the test passes, and it fails when you set any one AI skill to 1 with no comment (paste that

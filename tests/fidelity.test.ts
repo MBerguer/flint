@@ -82,6 +82,7 @@ describe('game data fidelity against docs/RESEARCH.md', () => {
     }
 
     // AI skills are all zero; after player buys Rhino Skin, every AI car has armor level 1; before, level 0
+    // Z01: compare the whole stats object of Rip, Shred and the boss with computeCarPhysics(zero skills, model, { armor })
     const champ = createChampionship();
     const cars = [
       createCar({ pos: { x: 0, y: 0 }, z: 6, heading: 0 }, 'dirtDevil'),
@@ -89,23 +90,25 @@ describe('game data fidelity against docs/RESEARCH.md', () => {
       createCar({ pos: { x: 0, y: 10 }, z: 6, heading: 0 }, 'dirtDevil'),
       createCar({ pos: { x: 0, y: 15 }, z: 6, heading: 0 }, 'dirtDevil'),
     ];
-    applyCarStats(cars, champ);
 
-    // Initial state: Level 0 armor (300 hp / 3 spheres), 0 skills (landing retention = 0.92 default)
-    expect(cars[1]!.maxArmor).toBe(300);
-    expect(cars[1]!.stats!.landingSpeedRetention).toBe(0.92);
-    expect(cars[2]!.maxArmor).toBe(300);
-    expect(cars[2]!.stats!.landingSpeedRetention).toBe(0.92);
-    expect(cars[3]!.maxArmor).toBe(300);
-    expect(cars[3]!.stats!.landingSpeedRetention).toBe(0.92);
+    const zeroSkills = { accel: 0, topSpeed: 0, cornering: 0, jumping: 0 };
+    for (let armorLevel = 0; armorLevel <= 3; armorLevel++) {
+      champ.upgrades.armor = armorLevel;
+      applyCarStats(cars, champ);
+      const expectedArmor = getArmorSpheres(armorLevel) * 100;
 
-    // Player buys Rhino Skin (armor level 1 per line 471)
-    // docs/RESEARCH.md line 403: Opponents upgrade their armor ("Body") when you do.
-    champ.upgrades.armor = 1;
-    applyCarStats(cars, champ);
-    expect(cars[1]!.maxArmor).toBe(400); // 4 spheres * 100
-    expect(cars[2]!.maxArmor).toBe(400);
-    expect(cars[3]!.maxArmor).toBe(400);
+      // Rip (cars[1])
+      expect(cars[1]!.maxArmor).toBe(expectedArmor);
+      expect(cars[1]!.stats).toEqual(computeCarPhysics(zeroSkills, cars[1]!.model, { armor: armorLevel }));
+
+      // Shred (cars[2])
+      expect(cars[2]!.maxArmor).toBe(expectedArmor);
+      expect(cars[2]!.stats).toEqual(computeCarPhysics(zeroSkills, cars[2]!.model, { armor: armorLevel }));
+
+      // Boss (cars[3])
+      expect(cars[3]!.maxArmor).toBe(expectedArmor);
+      expect(cars[3]!.stats).toEqual(computeCarPhysics(zeroSkills, cars[3]!.model, { armor: armorLevel }));
+    }
   });
 
   it('4.1 Cars and availability match docs/RESEARCH.md lines 423-442', () => {
