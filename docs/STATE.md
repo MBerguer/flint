@@ -1,8 +1,23 @@
 # State of Flint Racer
 
-Last updated: Milestone Z03 complete (Coverage pass Z03: Reference coverage map in docs/COVERAGE.md across all 37 subsections in sections 1-8 of docs/RESEARCH.md; tests/coverage.test.ts verifies all rows and proving test existence; negative test proven).
+Last updated: Milestone Z04 complete (Coverage pass Z01-Z04 fully achieved: AI stats pinned across all armor levels; short citations & bare value guard implemented and proven; 37-subsection reference coverage map authored and verified; verify passed twice in a row).
 
 ## What Works
+
+- **Verify Stays Green (Z04):**
+  - Executed `npm run verify` twice in succession; both passed completely green (exit 0) covering static guards (`scripts/guards.sh`), TypeScript typechecking (`tsc --noEmit`), Vitest test suites (17 suites, 86 unit tests), Vite production build (`vite build`), and Playwright end-to-end tests (29 tests across all 6 planets).
+  - Proved by `npm run verify` Run 1 last lines:
+    ```
+    [28/29] …ec.ts:65:3 › track kit reads authentic nho look and captures screenshot
+    [29/29] …s:65:3 › track kit reads authentic inferno look and captures screenshot
+      29 passed (3.6m)
+    ```
+  - Proved by `npm run verify` Run 2 last lines:
+    ```
+    [28/29] …ec.ts:65:3 › track kit reads authentic nho look and captures screenshot
+    [29/29] …s:65:3 › track kit reads authentic inferno look and captures screenshot
+      29 passed (3.5m)
+    ```
 
 - **Coverage Map of the Reference (Z03):**
   - Authored comprehensive reference coverage map `docs/COVERAGE.md`:

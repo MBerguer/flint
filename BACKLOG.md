@@ -247,5 +247,5 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   - Add a test that fails when a `###` heading of RESEARCH.md sections 1 to 8 has no row.
   Done when: the test passes and every `done` row names a test that exists.
 
-- [ ] Z04 Verify stays green
+- [x] Z04 Verify stays green
   Done when: `npm run verify` passes twice in a row, and STATE.md quotes the last lines of both runs.
