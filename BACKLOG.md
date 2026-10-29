@@ -249,3 +249,34 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
 
 - [x] Z04 Verify stays green
   Done when: `npm run verify` passes twice in a row, and STATE.md quotes the last lines of both runs.
+
+## Honesty pass (Review 7): the coverage map tells the truth, the core rules work
+
+- [ ] AA01 Coverage rows name a test case
+  - Each `done` or `partial` row in `docs/COVERAGE.md` names one or more test CASES (`file > it title`), and each
+    named case asserts the behaviour of the cited RESEARCH lines. `tests/coverage.test.ts` checks that every named
+    case exists in that file.
+  - Re-audit all 37 rows by opening the code. Every row in Review 7 becomes `partial` or `missing` until fixed.
+  Done when: the coverage test passes, and it fails when a row names a case that does not exist.
+
+- [ ] AA02 Charges refill at every lap
+  - Line 449: all charges (forward, drop, boost) go back to the bought amount at the end of every lap, for every
+    car. Remove the +1 charge on a kill (combat.ts:187). The kill pays $1,000 only (line 500).
+  Done when: a unit test empties all three charges, crosses the line, and finds them full again. A second test
+  shows a kill adds no charge.
+
+- [ ] AA03 Ramming and falling damage
+  - Line 496: a car-to-car hit damages both cars, more for harder hits. Line 497: falling off the track damages
+    the car. Use tuned values marked `// tuned: RESEARCH line N, no number given`. Teach the citation guard to
+    accept that marker.
+  Done when: unit tests show a hard ram costs more armor than a soft one, both cars lose armor, and a fall costs
+  armor. `npm run bench:combat` still writes `slowFrames: []`.
+
+- [ ] AA04 Start phrase and missing characters
+  - Line 574: Larry says one of the two start phrases when the race starts. Line 413: Floyd's screen shows a hint.
+    Line 411: Fast Eddie's screen can repaint the car. Write any new text in your own words; RESEARCH only lists
+    the feature.
+  Done when: tests show the start phrase event, and `e2e/screens.spec.ts` checks the hint and the repaint.
+
+- [ ] AA05 Verify stays green
+  Done when: `npm run verify` passes twice in a row, and STATE.md quotes the last lines of both runs.

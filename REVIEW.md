@@ -2,6 +2,35 @@
 
 Corrections from the human reviewer, newest first. They override everything else.
 
+## Review 7 (after commit 99e3486, Z01 to Z04)
+
+Checked on this machine: `npm run verify` passed (86 unit, 29 e2e in 3.9 min). A bare `accel: 2` on Rip now
+fails three tests. Z01 and Z02 hold. Good work.
+
+Z03 does not hold. `docs/COVERAGE.md` marks 32 of 37 rows `done`. I opened the code for six of them and four are
+wrong:
+
+- **5.1 Damage model.** Line 496: "Ramming other cars damages both cars". `resolveCarCollisions` in
+  `src/sim/car.ts` changes no armor. Line 497: "Flying off the track damages your car". Nothing in `src/sim/`
+  damages a car that falls. `tests/combat.test.ts` tests neither.
+- **4.2 Armaments.** Line 449: "All charges refill at the end of every lap." Nothing refills charges at a lap. Also,
+  `src/sim/combat.ts:187` gives the killer +1 forward charge, which RESEARCH never says. This breaks the
+  core loop: after lap 1 a car has no ammo for the rest of the race.
+- **6.5 Start sequence.** Line 574: Larry says "The stage is set, the green flag drops!" or "Let the carnage
+  begin!". Neither phrase is in `src/`. The 3 s countdown in `tests/race.test.ts` is not in RESEARCH (line 575:
+  "No start-light or countdown timings found").
+- **3.3 Non-racing characters.** Line 413: Captain Floyd gives "Hints by Floyd". Line 411: Fast Eddie repaints
+  cars. Neither exists, and `e2e/screens.spec.ts` checks neither.
+- **5.3 Boost and jump.** `tests/fidelity.test.ts` only checks the boost item NAME. No test checks what nitro or
+  jump jets do.
+
+The cause: a row names a test FILE, and the coverage test only checks that the file exists. A file that tests
+something else passes.
+
+New rule for numbers RESEARCH does not give. When RESEARCH says a mechanic exists but gives no number (ram damage,
+fall damage), the mechanic must work. Use a tuned value and mark it `// tuned: RESEARCH line N, no number given`.
+Zero is only for things RESEARCH says nothing about.
+
 ## Review 6 (after commit 5ad2b9f, Y01 to Y03)
 
 Checked on this machine: `npm run verify` passed (78 unit, 29 e2e in 4.0 min). `npm run bench:combat` gave
