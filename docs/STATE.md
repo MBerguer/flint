@@ -1,8 +1,74 @@
 # State of Flint Racer
 
-Last updated: Milestone Z01 complete (Coverage pass Z01: AI opponent stats for Rip, Shred, and Boss are fully pinned against computeCarPhysics(zero skills, model, { armor }) for armor levels 0..3; negative test proven).
+Last updated: Milestone Z02 complete (Coverage pass Z02: Short citation forms checked identically to full form, bare value guard added across all data tables in roster, catalog, championship, and carStats; both negative tests proven).
 
 ## What Works
+
+- **Every Citation Form Is Checked and Bare Values Guarded (Z02):**
+  - Upgraded citation checker in `tests/citationChecker.ts`:
+    - Treats `line N`, `lines N-M`, and `docs/RESEARCH.md line N` inside `//` comments identically, skipping JSDoc blocks (`/** ... */`).
+    - Added `findBareValuesInFile` to ensure every numeric or string value across data tables in `src/sim/roster.ts`, `src/sim/catalog.ts`, `src/sim/championship.ts`, and `src/sim/carStats.ts` carries an authentic citation or `// unknown: RESEARCH has no data`.
+  - Added test suites and negative tests to `tests/fidelity.test.ts`:
+    - `every numeric or string value in roster, catalog, championship and carStats carries a citation or unknown`
+    - `negative test: Rookie set to 'nho' under its short citation fails`
+    - `negative test: bare accel: 2 on Rip fails the bare-value test`
+  - Proved by `npx vitest run tests/fidelity.test.ts`:
+    ```
+    ✓ tests/fidelity.test.ts (13 tests) 27ms
+      ✓ game data fidelity against docs/RESEARCH.md > 3.1 Playable drivers match docs/RESEARCH.md lines 365-374 2ms
+      ✓ game data fidelity against docs/RESEARCH.md > 3.2 AI opponents & 1.2 local bosses match docs/RESEARCH.md lines 27-35 & 390-395 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.1 Cars and availability match docs/RESEARCH.md lines 423-442 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.2 Armaments and prices match docs/RESEARCH.md lines 451-460 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > 4.3 Equipment parts upgrades match docs/RESEARCH.md lines 468-478 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > 1.4 Points and prize money match docs/RESEARCH.md lines 56-72 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > 1.2 Planets and season progression match docs/RESEARCH.md lines 27-35 & 82-87 0ms
+      ✓ game data fidelity against docs/RESEARCH.md > driver skills change the car physics via src/sim/stats.ts 7ms
+      ✓ game data fidelity against docs/RESEARCH.md > every docs/RESEARCH.md line citation in src/sim/ points at a valid line matching code value tokens 10ms
+      ✓ game data fidelity against docs/RESEARCH.md > negative test: Review 4 carStats.invented.ts reports Rip, Shred and boss values as unsourced 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > every numeric or string value in roster, catalog, championship and carStats carries a citation or unknown 2ms
+      ✓ game data fidelity against docs/RESEARCH.md > negative test: Rookie set to 'nho' under its short citation fails 1ms
+      ✓ game data fidelity against docs/RESEARCH.md > negative test: bare accel: 2 on Rip fails the bare-value test 0ms
+    ```
+  - Proved by Negative Test 1 (Rookie set to `'nho'` under its short citation `// line 84: Chem VI, Drakonis, Bogmire` in `src/sim/championship.ts`):
+    `npx vitest run tests/fidelity.test.ts` fails with exit code 1:
+    ```
+     FAIL  tests/fidelity.test.ts > game data fidelity against docs/RESEARCH.md > every docs/RESEARCH.md line citation in src/sim/ points at a valid line matching code value tokens
+    AssertionError: src/sim/championship.ts:58 citing line 84: tokens [nho] not in "| Rookie | 1 to 3 (Chem VI, Drakonis, Bogmire) | Manual: "you can't win the game": expected 1 to be +0 // Object.is equality
+
+    - Expected
+    + Received
+
+    - 0
+    + 1
+
+     ❯ tests/fidelity.test.ts:362:36
+        360|           .map((f) => `${f.file}:${f.lineNum} citing line ${f.citedSta…
+        361|           .join('\n');
+        362|         expect(failed.length, msg).toBe(0);
+           |                                    ^
+        363|       }
+        364|     }
+    ```
+  - Proved by Negative Test 2 (setting Rip to bare `accel: 2` with no citation or comment in `src/sim/carStats.ts`):
+    `npx vitest run tests/fidelity.test.ts` fails with exit code 1:
+    ```
+     FAIL  tests/fidelity.test.ts > game data fidelity against docs/RESEARCH.md > every numeric or string value in roster, catalog, championship and carStats carries a citation or unknown
+    AssertionError: src/sim/carStats.ts:23 in ripSkills: const ripSkills = { accel: 2, topSpeed: 0, cornering: 0, jumping: 0 };: expected 1 to be +0 // Object.is equality
+
+    - Expected
+    + Received
+
+    - 0
+    + 1
+
+     ❯ tests/fidelity.test.ts:385:34
+        383|       if (bare.length > 0) {
+        384|         const msg = bare.map((b) => `${b.file}:${b.lineNum} in ${b.tab…
+        385|         expect(bare.length, msg).toBe(0);
+           |                                  ^
+        386|       }
+        387|       expect(bare.length).toBe(0);
+    ```
 
 - **AI Stats Are Fully Pinned (Z01):**
   - Updated AI opponent fidelity tests in `tests/fidelity.test.ts`:

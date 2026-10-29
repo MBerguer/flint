@@ -229,7 +229,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   Done when: the test passes, and it fails when you set any one AI skill to 1 with no comment (paste that
   failing output in STATE.md, then revert).
 
-- [ ] Z02 Every citation form is checked
+- [x] Z02 Every citation form is checked
   - The checker treats `line N`, `lines N-M` and `docs/RESEARCH.md line N` in a `//` comment the same way.
     JSDoc blocks stay skipped.
   - Every numeric or string value in `src/sim/roster.ts`, `catalog.ts`, `championship.ts` and `carStats.ts`

@@ -28,7 +28,7 @@ import { createCar, stepCar, carSpeed } from '../src/sim/car';
 import { applyCarStats } from '../src/sim/carStats';
 import { buildTrack, type TrackDef } from '../src/sim/track';
 import { SIM_DT } from '../src/core/loop';
-import { checkCitationFidelity } from './citationChecker';
+import { checkCitationFidelity, findBareValuesInFile } from './citationChecker';
 
 const STRAIGHT_TRACK = buildTrack({
   id: 'straight_test',
@@ -374,5 +374,41 @@ describe('game data fidelity against docs/RESEARCH.md', () => {
     expect(targets).toContain('Rip');
     expect(targets).toContain('Shred');
     expect(targets).toContain('boss');
+  });
+
+  it('every numeric or string value in roster, catalog, championship and carStats carries a citation or unknown', () => {
+    const files = ['src/sim/roster.ts', 'src/sim/catalog.ts', 'src/sim/championship.ts', 'src/sim/carStats.ts'];
+    for (const file of files) {
+      const bare = findBareValuesInFile(file);
+      if (bare.length > 0) {
+        const msg = bare.map((b) => `${b.file}:${b.lineNum} in ${b.table}: ${b.line}`).join('\n');
+        expect(bare.length, msg).toBe(0);
+      }
+      expect(bare.length).toBe(0);
+    }
+  });
+
+  it("negative test: Rookie set to 'nho' under its short citation fails", () => {
+    const original = fs.readFileSync('src/sim/championship.ts', 'utf-8');
+    const mutated = original.replace(
+      /rookie:\s*'bogmire'/,
+      "rookie: 'nho'",
+    );
+    expect(mutated).not.toBe(original);
+    const { failed } = checkCitationFidelity('src/sim/championship.ts', 'docs/RESEARCH.md', mutated);
+    expect(failed.length).toBeGreaterThan(0);
+    expect(failed.some((f) => f.tokens.includes('nho'))).toBe(true);
+  });
+
+  it('negative test: bare accel: 2 on Rip fails the bare-value test', () => {
+    const original = fs.readFileSync('src/sim/carStats.ts', 'utf-8');
+    const mutated = original.replace(
+      'const ripSkills = { accel: 0, topSpeed: 0, cornering: 0, jumping: 0 }; // unknown: RESEARCH has no data',
+      'const ripSkills = { accel: 2, topSpeed: 0, cornering: 0, jumping: 0 };',
+    );
+    expect(mutated).not.toBe(original);
+    const bare = findBareValuesInFile('src/sim/carStats.ts', mutated);
+    expect(bare.length).toBeGreaterThan(0);
+    expect(bare.some((b) => b.line.includes('accel: 2'))).toBe(true);
   });
 });

@@ -12,19 +12,31 @@ export interface CitationCheckResult {
   codeSnippet: string;
 }
 
+export interface BareValueReport {
+  file: string;
+  lineNum: number;
+  line: string;
+  table: string;
+}
+
 export function checkCitationFidelity(
   filePath: string,
   researchPath = 'docs/RESEARCH.md',
+  contentOverride?: string,
 ): { passed: CitationCheckResult[]; failed: CitationCheckResult[] } {
   const research = fs.readFileSync(researchPath, 'utf-8').split('\n');
-  const content = fs.readFileSync(filePath, 'utf-8');
+  const content = contentOverride ?? fs.readFileSync(filePath, 'utf-8');
   const lines = content.split('\n');
 
   const passed: CitationCheckResult[] = [];
   const failed: CitationCheckResult[] = [];
 
   const splitWords = (str: string) => {
-    const spaced = str.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+    const spaced = str
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/([a-zA-Z])([0-9])/g, '$1 $2')
+      .replace(/([0-9])([a-zA-Z])/g, '$1 $2')
+      .toLowerCase();
     return spaced.split(/[^a-z0-9]+/).filter((w) => w.length > 1);
   };
 
@@ -33,9 +45,13 @@ export function checkCitationFidelity(
 
     // Skip file-level top comments (lines 1-3) and JSDoc lines
     if (i < 3 && line.trim().startsWith('//')) continue;
-    if (line.trim().startsWith('*')) continue;
+    if (line.trim().startsWith('*') || line.trim().startsWith('/**') || line.trim().startsWith('*/')) continue;
+    if (!line.includes('//')) continue;
 
-    const match = line.match(/docs\/RESEARCH\.md lines?\s+(\d+)(?:\s*(?:-|to|& line)\s*(\d+))?/i);
+    const commentPart = line.slice(line.indexOf('//') + 2);
+    // Treat "line N", "lines N-M", and "docs/RESEARCH.md line N" the same way in // comments
+    const citationRegex = /\b(?:(?:docs\/RESEARCH\.md\s+|RESEARCH\.md\s+)?lines?\s+(\d+)(?:\s*(?:-|to|& (?:line\s*)?)\s*(\d+))?)/i;
+    const match = commentPart.match(citationRegex);
     if (!match) continue;
 
     const startLine = parseInt(match[1]!, 10);
@@ -174,4 +190,74 @@ export function checkCitationFidelity(
   }
 
   return { passed, failed };
+}
+
+export function findBareValuesInFile(filePath: string, contentOverride?: string): BareValueReport[] {
+  const content = contentOverride ?? fs.readFileSync(filePath, 'utf-8');
+  const lines = content.split('\n');
+
+  const citationOrUnknown = /\/\/\s*(?:.*?\b)?(?:(?:docs\/RESEARCH\.md\s+|RESEARCH\.md\s+)?lines?\s+\d+|unknown:\s*RESEARCH has no data)/i;
+  const results: BareValueReport[] = [];
+
+  let inDataTable = false;
+  let currentTable = '';
+  let tableBraceDepth = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+
+    const tableMatch = line.match(/(?:export\s+const\s+|const\s+)([A-Z0-9_]+|ripSkills|shredSkills|bossSkills)\b/);
+    if (tableMatch) {
+      inDataTable = true;
+      currentTable = tableMatch[1]!;
+    } else if (filePath.endsWith('carStats.ts') && /computeCarPhysics\s*\(/.test(line)) {
+      inDataTable = true;
+      currentTable = 'computeCarPhysics';
+    }
+
+    if (!inDataTable) continue;
+
+    const openBraces = (line.match(/\{/g) || []).length + (line.match(/\[/g) || []).length;
+    const closeBraces = (line.match(/\}/g) || []).length + (line.match(/\]/g) || []).length;
+    tableBraceDepth += openBraces - closeBraces;
+
+    const codePart = line.replace(/\/\/.*$/, '').trim();
+    if (codePart.length > 0) {
+      const hasPropValue = /:\s*(?:'[^']*'|"[^"]*"|\b\d+\b|0x[0-9a-fA-F]+)/.test(codePart);
+      const hasArrayVal = /^\s*(?:'[^']*'|"[^"]*"|\b\d+\b|0x[0-9a-fA-F]+)\s*,?$/.test(codePart);
+      const hasConstVal = /=\s*(?:'[^']*'|"[^"]*"|\b\d+\b|0x[0-9a-fA-F]+)\s*;?$/.test(codePart);
+
+      if (hasPropValue || hasArrayVal || hasConstVal) {
+        let covered = citationOrUnknown.test(line);
+        if (!covered) {
+          for (let j = i - 1; j >= Math.max(0, i - 15); j--) {
+            const prevLine = lines[j]!;
+            if (citationOrUnknown.test(prevLine)) {
+              covered = true;
+              break;
+            }
+            if (/^\s*(?:export\s+)?(?:const|function|interface|type)\s+/.test(prevLine) && !prevLine.includes(currentTable)) {
+              break;
+            }
+          }
+        }
+        if (!covered) {
+          results.push({
+            file: filePath,
+            lineNum: i + 1,
+            line: line.trim(),
+            table: currentTable,
+          });
+        }
+      }
+    }
+
+    if (tableBraceDepth <= 0 && (line.includes(';') || line.includes('} as const;') || line.includes('];'))) {
+      inDataTable = false;
+      currentTable = '';
+      tableBraceDepth = 0;
+    }
+  }
+
+  return results;
 }
