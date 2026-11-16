@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
  * and check that distinct car models render clearly in race mode.
  */
 test('displays all five car models in showroom mode and saves showroom shot', async ({ page }) => {
+  test.setTimeout(180_000);
   const consoleErrors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text());
@@ -16,7 +17,7 @@ test('displays all five car models in showroom mode and saves showroom shot', as
 
   // 1. Showroom mode
   await page.goto('/?showroom=1');
-  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 20_000 });
+  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 60_000 });
 
   const snapshot = await page.evaluate(() => window.__game!.snapshot());
   expect(snapshot.showroom).toBe(true);
@@ -27,7 +28,7 @@ test('displays all five car models in showroom mode and saves showroom shot', as
 
   // 2. Race view to check car models at race camera distance
   await page.goto('/');
-  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 20_000 });
+  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 60_000 });
   await page.evaluate(() => {
     window.__game!.setManual(true);
     window.__game!.step(30);

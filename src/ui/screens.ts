@@ -1,8 +1,10 @@
-import { DRIVERS, CAR_CATALOG, type ChampionshipState, canAdvance, advanceChampionship } from '../sim/championship';
+import { DRIVERS, type ChampionshipState, canAdvance, advanceChampionship } from '../sim/championship';
 import { encodePassword, decodePassword } from '../sim/password';
 import type { ScreenName, ScreenManagerCallbacks } from './screenTypes';
 import { createPixelCanvas, drawDriverPortrait, drawNpcPortrait, drawHubIcon } from './portraits';
 import { renderShopView } from './shopView';
+import { renderDealerView, type DealerViewHandle } from './dealerView';
+import type { CarModelType } from '../render/carMesh';
 
 export { type ScreenName, type ScreenManagerCallbacks } from './screenTypes';
 
@@ -13,6 +15,7 @@ export class ScreenManager {
   private callbacks: ScreenManagerCallbacks;
   private overlay: HTMLElement;
   private selectedDriverIdx = 0;
+  private activeDealerHandle: DealerViewHandle | null = null;
 
   constructor(parent: HTMLElement, champ: ChampionshipState, callbacks: ScreenManagerCallbacks) {
     this.container = parent;
@@ -26,7 +29,8 @@ export class ScreenManager {
       inset: 0;
       width: 100vw;
       height: 100vh;
-      background: radial-gradient(circle at center, #0a1122 0%, #03060c 100%);
+      background: #030712;
+      background-image: repeating-linear-gradient(0deg, rgba(0,0,0,0.35) 0px, rgba(0,0,0,0.35) 2px, transparent 2px, transparent 4px);
       pointer-events: auto;
       font-family: 'Press Start 2P', monospace;
       user-select: none;
@@ -52,6 +56,10 @@ export class ScreenManager {
   }
 
   public render(): void {
+    if (this.activeDealerHandle) {
+      this.activeDealerHandle.dispose();
+      this.activeDealerHandle = null;
+    }
     this.overlay.innerHTML = '';
     if (this.currentScreen === 'race') {
       this.overlay.style.display = 'none';
@@ -79,11 +87,11 @@ export class ScreenManager {
   private createCard(title: string, width = '520px'): { box: HTMLElement; body: HTMLElement } {
     const box = document.createElement('div');
     box.style.cssText = `
-      background: rgba(8, 14, 28, 0.98);
-      border: 4px solid #3b5998;
-      border-radius: 8px;
-      box-shadow: 0 0 32px rgba(0, 140, 255, 0.5);
-      padding: 24px;
+      background: #080f1e;
+      border: 4px outset #3b82f6;
+      border-radius: 4px;
+      box-shadow: inset 0 0 16px rgba(0, 30, 80, 0.8), 0 0 28px rgba(0, 0, 0, 0.9);
+      padding: 20px;
       width: ${width};
       max-width: 95vw;
       max-height: 90vh;
@@ -97,7 +105,7 @@ export class ScreenManager {
     `;
     const h = document.createElement('div');
     h.innerText = title;
-    h.style.cssText = 'font-size: 13px; font-weight: bold; color: #facc15; letter-spacing: 1px;';
+    h.style.cssText = 'font-size: 13px; font-weight: bold; color: #facc15; letter-spacing: 1px; text-shadow: 0 0 8px rgba(250, 204, 21, 0.6); text-transform: uppercase;';
     box.appendChild(h);
 
     const body = document.createElement('div');
@@ -194,41 +202,18 @@ export class ScreenManager {
   }
 
   private renderDealer(): void {
-    const { body } = this.createCard("FAST EDDIE'S MOTORS", '500px');
-    const item = CAR_CATALOG[0]!;
-
-    const npcRow = document.createElement('div');
-    npcRow.style.cssText = 'display: flex; gap: 12px; align-items: center; background: #0f172a; padding: 10px; border: 2px solid #334155; border-radius: 4px;';
-    const { canvas, ctx } = createPixelCanvas(64, 64);
-    canvas.style.width = '72px';
-    canvas.style.height = '72px';
-    drawNpcPortrait(ctx, 'eddie');
-    npcRow.appendChild(canvas);
-
-    const talk = document.createElement('div');
-    talk.style.cssText = 'font-size: 9px; color: #facc15; text-align: left; line-height: 1.4;';
-    talk.innerText = `"Welcome to Fast Eddie's! Got wheels that tear up the galaxy!"`;
-    npcRow.appendChild(talk);
-    body.appendChild(npcRow);
-
-    const stats = document.createElement('div');
-    stats.style.cssText = 'background: #090e1a; padding: 10px; font-size: 10px; text-align: left; border: 1px solid #1e293b;';
-    stats.innerHTML = `
-      <div style="color: #f97316; font-size: 12px; margin-bottom: 4px;">MODEL: ${item.name}</div>
-      <div style="color: #4ade80; margin-bottom: 8px;">PRICE: $${item.price.toLocaleString()}</div>
-      <div style="color: #94a3b8; line-height: 1.6;">
-        <div>ARMOR: ${'&#9632;'.repeat(item.armorMax)}</div>
-        <div>TOP SPEED: ${'&#9632;'.repeat(item.topSpeed)}</div>
-        <div>ACCELERATION: ${'&#9632;'.repeat(item.accel)}</div>
-      </div>
-    `;
-    body.appendChild(stats);
-
-    body.appendChild(this.createBtn('PURCHASE VEHICLE', () => {
-      this.champ.carModel = item.id;
+    if (this.activeDealerHandle) {
+      this.activeDealerHandle.dispose();
+      this.activeDealerHandle = null;
+    }
+    const handle = renderDealerView(this.champ, (carId, colorHex) => {
+      this.champ.carModel = carId as CarModelType;
+      this.champ.carColor = colorHex;
       this.callbacks.onChampionshipUpdated?.();
       this.setScreen('hub');
-    }, '#dc2626'));
+    });
+    this.activeDealerHandle = handle;
+    this.overlay.appendChild(handle.element);
   }
 
   private renderHub(): void {

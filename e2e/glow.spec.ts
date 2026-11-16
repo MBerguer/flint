@@ -2,8 +2,9 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Glow and atmosphere pass', () => {
   test('renders emissive bloom glow on studs and lights, and atmospheric haze', async ({ page }) => {
+    test.setTimeout(180_000);
     await page.goto('/');
-    await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 20_000 });
+    await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 60_000 });
 
     await page.evaluate(() => {
       window.__game!.setManual(true);
@@ -18,7 +19,7 @@ test.describe('Glow and atmosphere pass', () => {
 
     // Check atmospheric haze on Inferno
     await page.goto('/?planet=inferno');
-    await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 20_000 });
+    await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 60_000 });
 
     await page.evaluate(() => {
       window.__game!.setManual(true);

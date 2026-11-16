@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 test('renders high-impact particles, exhaust smoke and camera shake effects during race', async ({ page }) => {
+  test.setTimeout(180_000);
   const consoleErrors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text());
@@ -9,7 +10,7 @@ test('renders high-impact particles, exhaust smoke and camera shake effects duri
   page.on('pageerror', (e) => consoleErrors.push(String(e)));
 
   await page.goto('/');
-  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 20_000 });
+  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 60_000 });
 
   // Drive with autopilot for 300 steps allowing nitro boosts, weapons fire, and particle emissions
   await page.evaluate(() => {

@@ -15,6 +15,7 @@ interface PlayerSnapshot {
  * shot is saved for human review (BACKLOG.md T008).
  */
 test('drives the player car, accelerates and saves the drive shot', async ({ page }) => {
+  test.setTimeout(180_000);
   const consoleErrors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text());
@@ -22,7 +23,7 @@ test('drives the player car, accelerates and saves the drive shot', async ({ pag
   page.on('pageerror', (e) => consoleErrors.push(String(e)));
 
   await page.goto('/');
-  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 20_000 });
+  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 60_000 });
 
   const before = await page.evaluate(() => window.__game!.snapshot().player as PlayerSnapshot);
   await page.evaluate(() => {

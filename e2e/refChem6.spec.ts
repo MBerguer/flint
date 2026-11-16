@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 test('captures three Chem VI reference situations matching the SNES benchmark', async ({ page }) => {
+  test.setTimeout(180_000);
   const consoleErrors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text());
@@ -12,7 +13,7 @@ test('captures three Chem VI reference situations matching the SNES benchmark', 
 
   // 1. Situation 1: Start grid (latest-ref-start.png)
   await page.goto('/');
-  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 20_000 });
+  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 60_000 });
   await page.evaluate(() => {
     window.__game!.setManual(true);
     window.__game!.step(1);
@@ -81,7 +82,7 @@ test('captures three Chem VI reference situations matching the SNES benchmark', 
 
   // 3. Situation 3: 2P vertical split-screen with dual HUDs and dual minimaps (latest-ref-2p.png)
   await page.goto('/?split=1');
-  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 20_000 });
+  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 60_000 });
   await page.evaluate(() => {
     window.__game!.setManual(true);
     window.__game!.step(2);

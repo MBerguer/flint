@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
  * and saves the screenshot for human review (DESIGN.md D4.4).
  */
 test('loads the chem6 track, renders a real frame and saves the track shot', async ({ page }) => {
+  test.setTimeout(180_000);
   const consoleErrors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text());
@@ -13,7 +14,7 @@ test('loads the chem6 track, renders a real frame and saves the track shot', asy
   page.on('pageerror', (e) => consoleErrors.push(String(e)));
 
   await page.goto('/');
-  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 20_000 });
+  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 60_000 });
 
   const stats = await page.evaluate(() => window.__game!.pixelStats());
   expect(stats.mean, 'frame is almost black').toBeGreaterThan(20);

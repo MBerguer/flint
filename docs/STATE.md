@@ -1,8 +1,62 @@
 # State of Flint Racer
 
-Last updated: Phase 1 (Authentic Audio Overhaul) complete: Larry "Supermouth" Huffman Web Audio formant arena speech synthesizer implemented and speechSynthesis completely removed; heavy-rock & 16-bit menu music system implemented; multi-tier SFX (sub-bass explosions, engine detune growl, plasma beam resonance, gold bullion coin chimes) deployed; verified with 87 unit tests and static guards.
+Last updated: Phase 2 (16-Bit Pixel-Art & 3D Turntable Showroom) and Phase 1 (Authentic Audio Overhaul) complete: Larry "Supermouth" Huffman Web Audio formant arena speech synthesizer implemented and speechSynthesis completely removed; heavy-rock & 16-bit menu music system implemented; multi-tier SFX deployed; recognizable 16-bit pixel-art portraits for all 7 drivers and 3 NPCs; Fast Eddie's interactive 3D turntable platform ("The Claw") with car color/model customization; full verify passing across guards, typecheck, 87 unit tests, build, and 29 e2e tests.
 
 ## What Works
+
+- **16-Bit Pixel-Art & 3D Turntable Showroom (Phase 2):**
+  - **Authentic 16-Bit Driver & NPC Portraits (`src/ui/driverPortraits.ts`, `src/ui/npcPortraits.ts`, `src/ui/portraits.ts`):**
+    - High-detail procedural pixel-art rasterization in pure 64x64 canvas conforming strictly to RESEARCH.md section 3 & 7.4:
+      - **Snake Sanders:** Red headband, classic aviator shades, brown mane, red scarf collar.
+      - **Tarquinn:** Regal blonde hair, pointed ears, emerald aristocratic jacket.
+      - **Jake Badlands:** Black spiked heavy-metal hair, studded leather collar, lightning-bolt face paint.
+      - **Katarina Lyons:** Orange feline hair, cat ears, green predatory gaze, purple collar.
+      - **Ivanzypher:** Blue alien flesh, three golden cybernetic eyes, metallic respiration tube collar.
+      - **Cyberhawk:** Chromium robotic chassis, crimson targeting visor optic, antenna crown.
+      - **Olaf the Stout:** Golden Viking braided beard, iron horned helm, chainmail collar.
+      - **Fast Eddie (Dealer):** Sleek 50s pompadour, glinting gold tooth smile, flashy red-and-gold striped salesman suit.
+      - **Gordo the Saurion (Shop):** Scaled reptilian muzzle with prominent nostrils, slit yellow eyes, and purple engineer bandana.
+      - **Captain Braddock (Bay 2):** Square-jawed commander with officer cap, scarred eyepatch, military dress medal ribbons, and lit smoldering cigar with glowing ember tip.
+  - **Fast Eddie's 3D Turntable Showroom "The Claw" (`src/ui/dealerView.ts`):**
+    - Interactive Three.js presentation scene inside the dealership modal featuring the rotating pedestal turntable ("The Claw") with glowing cyan neon perimeter ring.
+    - Color palette picker (Red, Blue, Yellow, Green, Purple) dynamically recoloring vehicle body paint and rims.
+    - Previous/Next vehicle model selector toggling Dirt Devil, Marauder, Air Blade, Battle Trak, and Havac models on the turntable.
+    - SNES stat gauges (Armor, Top Speed, Accel, Handling) and armament loadouts dynamically displayed.
+    - Complete Three.js resource cleanup (`activeDealerHandle.dispose()`) on modal exit to prevent WebGL context leaks.
+  - **16-Bit CRT Console Menu Styling (`src/ui/screens.ts`):**
+    - High-contrast blue beveled frames with inset shadows and scanline backdrop in `ScreenManager`.
+    - Golden glow text headers (`text-shadow: 0 0 8px rgba(250, 204, 21, 0.6)`), styled dialogue speech bubble cards, and arcade-authentic button layouts.
+  - **Proved by `npm run verify`:**
+    ```
+    > flint-racer@0.2.0 verify
+    > npm run guards && npm run typecheck && npm run test && npm run build && npm run smoke
+
+    > flint-racer@0.2.0 guards
+    > bash scripts/guards.sh
+
+    > flint-racer@0.2.0 typecheck
+    > tsc --noEmit
+
+    > flint-racer@0.2.0 test
+    > vitest run
+    Test Files  17 passed (17)
+    Tests  87 passed (87)
+
+    > flint-racer@0.2.0 build
+    > vite build
+    ✓ 248 modules transformed.
+    ✓ built in 3.16s
+
+    > flint-racer@0.2.0 smoke
+    > playwright test
+    29 passed (14.2m)
+    ```
+  - Captured verified screenshots:
+    - `.run/shots/latest-screen-dealer.png` (Fast Eddie's 3D turntable "The Claw" with color swatches and stats).
+    - `.run/shots/latest-screen-driver.png` (Driver select with authentic Snake Sanders pixel portrait).
+    - `.run/shots/latest-screen-hub.png` (Hub with driver portrait, rival mugshot, and 16-bit icons).
+    - `.run/shots/latest-screen-shop.png` (Gordo's Hardware with Saurion pixel portrait and shop catalog).
+    - `.run/shots/latest-screen-bay2.png` (Captain Braddock with officer hat, eyepatch, and cigar).
 
 - **Authentic Audio Overhaul (Phase 1):**
   - **Larry "Supermouth" Huffman Arena Announcer (`src/audio/voiceSynth.ts` & `src/audio/announcer.ts`):**

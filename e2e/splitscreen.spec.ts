@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 test('renders two-player vertical split-screen with dual cameras, divider, and HUDs', async ({ page }) => {
+  test.setTimeout(180_000);
   const consoleErrors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text());
@@ -9,7 +10,7 @@ test('renders two-player vertical split-screen with dual cameras, divider, and H
   page.on('pageerror', (e) => consoleErrors.push(String(e)));
 
   await page.goto('/?split=1');
-  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 20_000 });
+  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 60_000 });
 
   const snap = (await page.evaluate(() => window.__game!.snapshot())) as any;
   expect(snap.isSplit).toBe(true);

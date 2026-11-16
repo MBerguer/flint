@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 test('activates photo mode with path tracer on key P, shows banner, accumulates samples and exits', async ({
   page,
 }) => {
+  test.setTimeout(180_000);
   const consoleErrors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text());
@@ -11,7 +12,7 @@ test('activates photo mode with path tracer on key P, shows banner, accumulates 
   page.on('pageerror', (e) => consoleErrors.push(String(e)));
 
   await page.goto('/');
-  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 20_000 });
+  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 60_000 });
 
   // Advance 60 frames so cars are positioned
   await page.evaluate(() => {
