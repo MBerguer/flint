@@ -79,6 +79,7 @@ const results = createResultsOverlay(document.getElementById('ui')!, () => {
   applyRaceFinishing(champ, place, prize);
   saveChampionshipProgress(champ);
   screenManager.setScreen('hub');
+  audio.setMusicTrack('menu');
 });
 const positionNumbers: PositionNumberHandle = buildPositionNumbers(cars);
 
@@ -124,6 +125,7 @@ const screenManager = new ScreenManager(document.getElementById('ui')!, champ, {
   onStartRace() {
     applyCarStats(cars, champ);
     screenManager.setScreen('race');
+    audio.setMusicTrack('race');
   },
   onOptions() {
     optionsOverlay.open();
@@ -135,8 +137,10 @@ const screenManager = new ScreenManager(document.getElementById('ui')!, champ, {
 
 if (isFlow) {
   screenManager.setScreen('title');
+  audio.setMusicTrack('menu');
 } else {
   screenManager.setScreen('race');
+  audio.setMusicTrack('race');
 }
 
 window.addEventListener('click', () => audio.startMusic(), { once: true });

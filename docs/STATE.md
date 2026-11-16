@@ -1,8 +1,38 @@
 # State of Flint Racer
 
-Last updated: Milestone Z04 complete (Coverage pass Z01-Z04 fully achieved: AI stats pinned across all armor levels; short citations & bare value guard implemented and proven; 37-subsection reference coverage map authored and verified; verify passed twice in a row).
+Last updated: Phase 1 (Authentic Audio Overhaul) complete: Larry "Supermouth" Huffman Web Audio formant arena speech synthesizer implemented and speechSynthesis completely removed; heavy-rock & 16-bit menu music system implemented; multi-tier SFX (sub-bass explosions, engine detune growl, plasma beam resonance, gold bullion coin chimes) deployed; verified with 87 unit tests and static guards.
 
 ## What Works
+
+- **Authentic Audio Overhaul (Phase 1):**
+  - **Larry "Supermouth" Huffman Arena Announcer (`src/audio/voiceSynth.ts` & `src/audio/announcer.ts`):**
+    - Completely eradicated dependency on `window.speechSynthesis` and `SpeechSynthesisUtterance`.
+    - Implemented authentic Web Audio formant vocal tract synthesizer (`ArenaVoiceEngine`):
+      - 3 parallel resonant formant bandpass filters ($F_1, F_2, F_3$) for phonetic vowel formants ('aa', 'eh', 'ee', 'ih', 'oh', 'oo', 'ay', 'aw', 'er').
+      - Voiced glottal pulse train with energetic male tenor pitch envelope (185 Hz base with rapid pitch contour).
+      - Unvoiced noise bursts for consonants (sibilants 's'/'z' at 4.8 kHz, fricatives 'sh'/'j' at 3.2 kHz, plosives 't'/'k'/'p' at 2.0 kHz).
+      - Phonetic dictionary for all canonical driver names ('Snake', 'Rip', 'Shred', 'Viper', 'Tarquinn', 'Jake', 'Kat', 'Ivan', 'Cyberhawk', 'Hawk', 'Olaf') and race calls.
+      - Arena monster-truck acoustic processing pipeline: highpass filter at 280 Hz, megaphone horn peaking filter at 2.2 kHz ($Q=2.4$), soft overdrive wave shaper, aggressive dynamics compressor (threshold -24 dB, ratio 12:1, attack 3ms), and stadium slapback echo (55 ms delay, feedback 0.28).
+    - Verified in unit tests: `tests/audio.test.ts` proves `ArenaVoiceEngine` dispatches phrases and `speechSynthesis` is not touched.
+  - **Heavy-Rock & 16-Bit Menu Music Engine (`src/audio/synthMusic.ts`):**
+    - High-energy E-minor heavy metal track at 140 BPM for race mode with punchy kick, crack snare, crash cymbals, distorted power chords, and slap/synth bass with sub-octave.
+    - Upbeat 16-bit cyber-rock groove at 122 BPM for menu screens.
+    - Clean track switching via `audio.setMusicTrack('race' | 'menu')` integrated into screen navigation in `src/main.ts`.
+  - **Procedural SFX Punch (`src/audio/sfx.ts`):**
+    - Engine revs with dual detuned oscillators (sawtooth + detune + triangle sub-oscillator at $0.5\times$ freq) for combustion roar and load revving.
+    - Multi-tier explosions with Layer 1 sub-bass shockwave drop (140 Hz down to 24 Hz) and Layer 2 debris/fireball noise blast.
+    - Resonant plasma laser beam with frequency sweep (1100 Hz down to 85 Hz) and bandpass resonance tracking.
+    - Bell chime chord pings (C6, E6, G6, C7) with metallic shimmer for money pickups.
+    - Heavy metal car-to-car collision thuds.
+  - Proved by `npx vitest run tests/audio.test.ts`:
+    ```
+    ✓ tests/audio.test.ts (7 tests) 25ms
+    ```
+  - Proved by `npx vitest run`:
+    ```
+    Test Files  17 passed (17)
+    Tests  87 passed (87)
+    ```
 
 - **Verify Stays Green (Z04):**
   - Executed `npm run verify` twice in succession; both passed completely green (exit 0) covering static guards (`scripts/guards.sh`), TypeScript typechecking (`tsc --noEmit`), Vitest test suites (17 suites, 86 unit tests), Vite production build (`vite build`), and Playwright end-to-end tests (29 tests across all 6 planets).

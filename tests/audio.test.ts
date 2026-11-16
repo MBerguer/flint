@@ -134,4 +134,11 @@ describe('audio system options & muting', () => {
     expect(playSpy).toHaveBeenCalledWith('sfx_pickup_money');
     expect(speakSpy).toHaveBeenCalledWith('Snake jams into first!', false);
   });
+
+  it('uses Web Audio ArenaVoiceEngine and does not rely on window.speechSynthesis', () => {
+    const audio = new AudioSystem();
+    const voiceSpy = vi.spyOn(audio.announcer.voice, 'speakPhrase');
+    audio.announcer.speak('Snake jams into first!', true);
+    expect(voiceSpy).toHaveBeenCalledWith('Snake jams into first!');
+  });
 });

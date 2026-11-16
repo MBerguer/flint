@@ -1,9 +1,11 @@
 /**
- * Procedural Heavy-Rock Music Synthesizer
- * Generates an authentic driving hard-rock / heavy metal loop (E minor pentatonic riff,
- * heavy distorted guitar power chords with overdrive, driving bass, and acoustic rock drums)
- * using the Web Audio API without any external copyright-encumbered audio assets.
+ * Procedural Heavy-Rock & 16-Bit Chiptune Music Synthesizer
+ * Generates driving hard-rock / heavy metal for race mode (distorted power chords, slap bass,
+ * punchy rock drums) and an upbeat cyber-groove for menus, using the Web Audio API without
+ * external copyright-encumbered assets.
  */
+
+export type MusicTrack = 'race' | 'menu';
 
 export class SynthMusic {
   private ctx: AudioContext | null = null;
@@ -12,7 +14,8 @@ export class SynthMusic {
   private volume = 0.5;
   private masterGain: GainNode | null = null;
   private loopTimer: number | null = null;
-  private tempo = 138; // BPM
+  private currentTrack: MusicTrack = 'race';
+  private stepIndex = 0;
 
   constructor(muted = false) {
     this.isMuted = muted;
@@ -48,6 +51,16 @@ export class SynthMusic {
     }
   }
 
+  public setTrack(track: MusicTrack): void {
+    if (this.currentTrack === track) return;
+    this.currentTrack = track;
+    this.stepIndex = 0;
+    if (this.isPlaying) {
+      this.stop();
+      this.start();
+    }
+  }
+
   public start(): void {
     if (this.isPlaying) return;
     const ctx = this.initContext();
@@ -67,32 +80,31 @@ export class SynthMusic {
     }
   }
 
-  private makeDistortionCurve(amount = 25): Float32Array<ArrayBuffer> {
-    const k = typeof amount === 'number' ? amount : 25;
-    const nSamples = 256;
-    const buffer = new ArrayBuffer(nSamples * 4);
+  private makeDistortionCurve(amount = 28): Float32Array<ArrayBuffer> {
+    const k = amount;
+    const n = 256;
+    const buffer = new ArrayBuffer(n * 4);
     const curve = new Float32Array(buffer);
     const deg = Math.PI / 180;
-    for (let i = 0; i < nSamples; ++i) {
-      const x = (i * 2) / nSamples - 1;
+    for (let i = 0; i < n; ++i) {
+      const x = (i * 2) / n - 1;
       curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
     }
     return curve;
   }
 
   private playPowerChord(ctx: AudioContext, dest: AudioNode, time: number, rootFreq: number, dur: number): void {
-    // Power chord: root + fifth + octave (e.g. E2 82.4Hz, B2 123.5Hz, E3 164.8Hz)
     const freqs = [rootFreq, rootFreq * 1.498, rootFreq * 2.0];
     const waveShaper = ctx.createWaveShaper();
-    waveShaper.curve = this.makeDistortionCurve(30);
+    waveShaper.curve = this.makeDistortionCurve(32);
     waveShaper.oversample = '2x';
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(2400, time);
+    filter.frequency.setValueAtTime(2600, time);
 
     const chordGain = ctx.createGain();
-    chordGain.gain.setValueAtTime(0.18, time);
+    chordGain.gain.setValueAtTime(0.22, time);
     chordGain.gain.exponentialRampToValueAtTime(0.001, time + dur);
 
     waveShaper.connect(filter);
@@ -110,58 +122,107 @@ export class SynthMusic {
   }
 
   private playBassNote(ctx: AudioContext, dest: AudioNode, time: number, freq: number, dur: number): void {
-    const osc = ctx.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq / 2, time);
+    // Punchy dual-oscillator slap bass: triangle sub + saw bite with lowpass envelope
+    const subOsc = ctx.createOscillator();
+    subOsc.type = 'triangle';
+    subOsc.frequency.setValueAtTime(freq * 0.5, time);
+
+    const biteOsc = ctx.createOscillator();
+    biteOsc.type = 'sawtooth';
+    biteOsc.frequency.setValueAtTime(freq, time);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1600, time);
+    filter.frequency.exponentialRampToValueAtTime(280, time + dur * 0.7);
 
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.3, time);
+    gain.gain.setValueAtTime(0.35, time);
     gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
 
-    osc.connect(gain);
+    subOsc.connect(filter);
+    biteOsc.connect(filter);
+    filter.connect(gain);
     gain.connect(dest);
-    osc.start(time);
-    osc.stop(time + dur);
+
+    subOsc.start(time);
+    biteOsc.start(time);
+    subOsc.stop(time + dur);
+    biteOsc.stop(time + dur);
   }
 
-  private playDrum(ctx: AudioContext, dest: AudioNode, time: number, type: 'kick' | 'snare' | 'hihat'): void {
+  private playDrum(ctx: AudioContext, dest: AudioNode, time: number, type: 'kick' | 'snare' | 'hihat' | 'crash'): void {
     if (type === 'kick') {
+      // Punchy kick: transient click + deep sub drop
       const osc = ctx.createOscillator();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(140, time);
-      osc.frequency.exponentialRampToValueAtTime(32, time + 0.12);
+      osc.frequency.setValueAtTime(260, time);
+      osc.frequency.exponentialRampToValueAtTime(36, time + 0.12);
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.5, time);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+      gain.gain.setValueAtTime(0.65, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
 
       osc.connect(gain);
       gain.connect(dest);
       osc.start(time);
-      osc.stop(time + 0.14);
+      osc.stop(time + 0.15);
     } else if (type === 'snare') {
-      // Noise burst for snare snap
-      const bufferSize = ctx.sampleRate * 0.1;
+      // Crack snare: body tone + high sizzle burst
+      const tone = ctx.createOscillator();
+      tone.type = 'triangle';
+      tone.frequency.setValueAtTime(240, time);
+      tone.frequency.exponentialRampToValueAtTime(110, time + 0.08);
+
+      const toneGain = ctx.createGain();
+      toneGain.gain.setValueAtTime(0.3, time);
+      toneGain.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
+      tone.connect(toneGain);
+      toneGain.connect(dest);
+      tone.start(time);
+      tone.stop(time + 0.08);
+
+      const bufferSize = ctx.sampleRate * 0.12;
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
 
       const noise = ctx.createBufferSource();
       noise.buffer = buffer;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(950, time);
 
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'highpass';
-      filter.frequency.setValueAtTime(800, time);
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.4, time);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+
+      noise.connect(hp);
+      hp.connect(noiseGain);
+      noiseGain.connect(dest);
+      noise.start(time);
+      noise.stop(time + 0.12);
+    } else if (type === 'crash') {
+      const bufferSize = ctx.sampleRate * 0.45;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(5500, time);
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.3, time);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+      gain.gain.setValueAtTime(0.28, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.45);
 
-      noise.connect(filter);
-      filter.connect(gain);
+      noise.connect(bp);
+      bp.connect(gain);
       gain.connect(dest);
       noise.start(time);
-      noise.stop(time + 0.1);
+      noise.stop(time + 0.45);
     } else {
       // Hi-hat
       const bufferSize = ctx.sampleRate * 0.04;
@@ -171,13 +232,12 @@ export class SynthMusic {
 
       const noise = ctx.createBufferSource();
       noise.buffer = buffer;
-
       const filter = ctx.createBiquadFilter();
       filter.type = 'highpass';
-      filter.frequency.setValueAtTime(7000, time);
+      filter.frequency.setValueAtTime(7500, time);
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.12, time);
+      gain.gain.setValueAtTime(0.15, time);
       gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
 
       noise.connect(filter);
@@ -193,50 +253,90 @@ export class SynthMusic {
 
     const ctx = this.ctx;
     const dest = this.masterGain;
-    const beat = 60 / this.tempo;
-    const step = beat / 2; // 8th note
-    const now = ctx.currentTime + 0.05;
 
-    // 16-step heavy rock bar progression (E - G - A - Bb - A - G - E)
-    // E2=82.41, G2=98.00, A2=110.00, Bb2=116.54, D2=73.42
-    const riff = [
-      { step: 0, freq: 82.41, len: 1.5 },
-      { step: 2, freq: 82.41, len: 1.0 },
-      { step: 3, freq: 98.00, len: 1.0 },
-      { step: 4, freq: 110.00, len: 1.5 },
-      { step: 6, freq: 116.54, len: 1.0 },
-      { step: 7, freq: 110.00, len: 1.0 },
-      { step: 8, freq: 98.00, len: 1.5 },
-      { step: 10, freq: 82.41, len: 1.0 },
-      { step: 11, freq: 82.41, len: 1.0 },
-      { step: 12, freq: 73.42, len: 1.5 },
-      { step: 14, freq: 82.41, len: 1.8 },
-    ];
+    if (this.currentTrack === 'race') {
+      const tempo = 140; // High-energy metal
+      const beat = 60 / tempo;
+      const step = beat / 2; // 8th note
+      const now = ctx.currentTime + 0.05;
 
-    for (const note of riff) {
-      const t = now + note.step * step;
-      this.playPowerChord(ctx, dest, t, note.freq, note.len * step * 0.9);
-      this.playBassNote(ctx, dest, t, note.freq, note.len * step * 0.9);
-    }
+      // Heavy rock progression: E2 (82.4), G2 (98.0), A2 (110.0), Bb2 (116.5)
+      const riff = [
+        { step: 0, freq: 82.41, len: 1.5 },
+        { step: 2, freq: 82.41, len: 1.0 },
+        { step: 3, freq: 98.00, len: 1.0 },
+        { step: 4, freq: 110.00, len: 1.5 },
+        { step: 6, freq: 116.54, len: 1.0 },
+        { step: 7, freq: 110.00, len: 1.0 },
+        { step: 8, freq: 98.00, len: 1.5 },
+        { step: 10, freq: 82.41, len: 1.0 },
+        { step: 11, freq: 82.41, len: 1.0 },
+        { step: 12, freq: 73.42, len: 1.5 },
+        { step: 14, freq: 82.41, len: 1.8 },
+      ];
 
-    // Drums across 16 steps (2 bars)
-    for (let s = 0; s < 16; s++) {
-      const t = now + s * step;
-      // Hihat on every 8th note
-      this.playDrum(ctx, dest, t, 'hihat');
-      // Kick on 0, 4, 8, 10
-      if (s === 0 || s === 4 || s === 8 || s === 10) {
-        this.playDrum(ctx, dest, t, 'kick');
+      for (const note of riff) {
+        const t = now + note.step * step;
+        this.playPowerChord(ctx, dest, t, note.freq, note.len * step * 0.9);
+        this.playBassNote(ctx, dest, t, note.freq, note.len * step * 0.9);
       }
-      // Snare on 2, 6, 12, 14
-      if (s === 2 || s === 6 || s === 12 || s === 14) {
-        this.playDrum(ctx, dest, t, 'snare');
-      }
-    }
 
-    const totalDuration = 16 * step;
-    this.loopTimer = window.setTimeout(() => {
-      this.scheduleLoop();
-    }, (totalDuration - 0.1) * 1000);
+      this.playDrum(ctx, dest, now, 'crash');
+      for (let s = 0; s < 16; s++) {
+        const t = now + s * step;
+        this.playDrum(ctx, dest, t, 'hihat');
+        if (s === 0 || s === 4 || s === 8 || s === 10) {
+          this.playDrum(ctx, dest, t, 'kick');
+        }
+        if (s === 2 || s === 6 || s === 12 || s === 14) {
+          this.playDrum(ctx, dest, t, 'snare');
+        }
+      }
+
+      const totalDuration = 16 * step;
+      this.loopTimer = window.setTimeout(() => {
+        this.scheduleLoop();
+      }, (totalDuration - 0.08) * 1000);
+    } else {
+      // Menu funk-rock groove: 122 BPM
+      const tempo = 122;
+      const beat = 60 / tempo;
+      const step = beat / 2;
+      const now = ctx.currentTime + 0.05;
+
+      // A minor groove (A2=110, C3=130.8, D3=146.8, E3=164.8)
+      const groove = [
+        { step: 0, freq: 110.0, len: 1.2 },
+        { step: 2, freq: 110.0, len: 0.8 },
+        { step: 3, freq: 130.8, len: 0.8 },
+        { step: 4, freq: 146.8, len: 1.2 },
+        { step: 6, freq: 164.8, len: 0.8 },
+        { step: 8, freq: 110.0, len: 1.2 },
+        { step: 10, freq: 130.8, len: 0.8 },
+        { step: 12, freq: 98.0, len: 1.2 },
+        { step: 14, freq: 110.0, len: 1.5 },
+      ];
+
+      for (const note of groove) {
+        const t = now + note.step * step;
+        this.playBassNote(ctx, dest, t, note.freq, note.len * step * 0.85);
+      }
+
+      for (let s = 0; s < 16; s++) {
+        const t = now + s * step;
+        this.playDrum(ctx, dest, t, 'hihat');
+        if (s === 0 || s === 6 || s === 8 || s === 14) {
+          this.playDrum(ctx, dest, t, 'kick');
+        }
+        if (s === 4 || s === 12) {
+          this.playDrum(ctx, dest, t, 'snare');
+        }
+      }
+
+      const totalDuration = 16 * step;
+      this.loopTimer = window.setTimeout(() => {
+        this.scheduleLoop();
+      }, (totalDuration - 0.08) * 1000);
+    }
   }
 }

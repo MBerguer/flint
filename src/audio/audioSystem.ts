@@ -67,6 +67,10 @@ export class AudioSystem {
     this.music.stop();
   }
 
+  public setMusicTrack(track: 'race' | 'menu'): void {
+    this.music.setTrack(track);
+  }
+
   public updateEngine(speed: number, maxSpeed: number, grounded: boolean): void {
     this.sfx.updateEngine(speed, maxSpeed, grounded);
   }
