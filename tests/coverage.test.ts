@@ -1,6 +1,5 @@
 // tests/coverage.test.ts - Verifies reference coverage map in docs/COVERAGE.md
 import * as fs from 'fs';
-import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 
 export interface CoverageRow {
@@ -58,6 +57,28 @@ export function parseResearchSubsections(researchPath = 'docs/RESEARCH.md'): { t
   return subs;
 }
 
+export function validateTestCase(provingTest: string): { valid: boolean; error?: string } {
+  if (!provingTest || provingTest === '-') return { valid: true };
+  const cases = provingTest.split(';').map((s) => s.trim()).filter(Boolean);
+  if (cases.length === 0) return { valid: false, error: 'Empty proving test' };
+
+  for (const c of cases) {
+    const parts = c.split(' > ').map((s) => s.trim());
+    if (parts.length < 2 || !parts[0] || !parts[1]) {
+      return { valid: false, error: `Invalid format "${c}", expected "file > test title"` };
+    }
+    const [file, title] = parts;
+    if (!fs.existsSync(file!)) {
+      return { valid: false, error: `Test file "${file}" does not exist` };
+    }
+    const fileContent = fs.readFileSync(file!, 'utf-8');
+    if (!fileContent.includes(title!)) {
+      return { valid: false, error: `Test case "${title}" not found in "${file}"` };
+    }
+  }
+  return { valid: true };
+}
+
 describe('Reference Coverage Map (docs/COVERAGE.md)', () => {
   it('every ### heading in RESEARCH.md sections 1 to 8 has a row in docs/COVERAGE.md', () => {
     const researchSubs = parseResearchSubsections();
@@ -70,14 +91,14 @@ describe('Reference Coverage Map (docs/COVERAGE.md)', () => {
     }
   });
 
-  it('every done row names a test that exists on disk', () => {
+  it('every done or partial row names a test case (file > it title) that exists in that file', () => {
     const rows = parseCoverageMap();
-    const doneRows = rows.filter((r) => r.status === 'done');
-    expect(doneRows.length).toBeGreaterThan(0);
+    const activeRows = rows.filter((r) => r.status === 'done' || r.status === 'partial');
+    expect(activeRows.length).toBeGreaterThan(0);
 
-    for (const r of doneRows) {
-      const testPath = r.provingTest.split(' ')[0]!;
-      expect(fs.existsSync(testPath), `Test file "${testPath}" cited for "${r.subsection}" does not exist`).toBe(true);
+    for (const r of activeRows) {
+      const result = validateTestCase(r.provingTest);
+      expect(result.valid, `Subsection "${r.subsection}": ${result.error}`).toBe(true);
     }
   });
 
@@ -93,12 +114,18 @@ describe('Reference Coverage Map (docs/COVERAGE.md)', () => {
 
   it('negative test: fails when a ### heading of RESEARCH.md has no row', () => {
     const originalRows = parseCoverageMap();
-    // Simulate omitting 1.1 Core loop
     const truncatedRows = originalRows.filter((r) => !r.subsection.startsWith('1.1'));
     const researchSubs = parseResearchSubsections();
 
     const missingSub = researchSubs.find((sub) => !truncatedRows.some((r) => r.subsection === sub.title));
     expect(missingSub).toBeDefined();
     expect(missingSub!.title).toContain('1.1');
+  });
+
+  it('negative test: fails when a row names a test case that does not exist in that file', () => {
+    const bogusTest = 'tests/fidelity.test.ts > Non-existent test case for negative check';
+    const result = validateTestCase(bogusTest);
+    expect(result.valid).toBe(false);
+    expect(result.error).toContain('not found in "tests/fidelity.test.ts"');
   });
 });

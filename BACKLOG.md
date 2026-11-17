@@ -252,7 +252,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
 
 ## Honesty pass (Review 7): the coverage map tells the truth, the core rules work
 
-- [ ] AA01 Coverage rows name a test case
+- [x] AA01 Coverage rows name a test case
   - Each `done` or `partial` row in `docs/COVERAGE.md` names one or more test CASES (`file > it title`), and each
     named case asserts the behaviour of the cited RESEARCH lines. `tests/coverage.test.ts` checks that every named
     case exists in that file.

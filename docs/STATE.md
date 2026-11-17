@@ -1,8 +1,23 @@
 # State of Flint Racer
 
-Last updated: Phase 2 (16-Bit Pixel-Art & 3D Turntable Showroom) and Phase 1 (Authentic Audio Overhaul) complete: Larry "Supermouth" Huffman Web Audio formant arena speech synthesizer implemented and speechSynthesis completely removed; heavy-rock & 16-bit menu music system implemented; multi-tier SFX deployed; recognizable 16-bit pixel-art portraits for all 7 drivers and 3 NPCs; Fast Eddie's interactive 3D turntable platform ("The Claw") with car color/model customization; full verify passing across guards, typecheck, 87 unit tests, build, and 29 e2e tests.
+Last updated: Milestone AA01 complete (Coverage pass AA01 achieved: all 37 reference coverage rows cite verified test cases `file > it title`, Review 7 rows marked partial with RESEARCH citations, coverage test checks test case existence with negative test).
 
 ## What Works
+
+- **Coverage Rows Name Test Cases (AA01):**
+  - Updated `docs/COVERAGE.md` so each `done` and `partial` row names an explicit test case in the format `file > it title`.
+  - Re-audited all 37 rows per Review 7 findings: marked 5.1 (Damage model), 4.2 (Armaments), 6.5 (Start sequence), 3.3 (Non-racing characters), and 5.3 (Boost and jump) as `partial` with line citations pointing to missing behaviors.
+  - Enhanced `tests/coverage.test.ts` to validate that every referenced test case genuinely exists in the named test file on disk.
+  - Added negative test verifying that a non-existent test case correctly causes validation failure.
+  - Proved by `npx vitest run tests/coverage.test.ts`:
+    ```
+    ✓ tests/coverage.test.ts (5 tests) 41ms
+      ✓ Reference Coverage Map (docs/COVERAGE.md) > every ### heading in RESEARCH.md sections 1 to 8 has a row in docs/COVERAGE.md 10ms
+      ✓ Reference Coverage Map (docs/COVERAGE.md) > every done or partial row names a test case (file > it title) that exists in that file 17ms
+      ✓ Reference Coverage Map (docs/COVERAGE.md) > every partial or missing row cites the RESEARCH.md lines describing the missing part 3ms
+      ✓ Reference Coverage Map (docs/COVERAGE.md) > negative test: fails when a ### heading of RESEARCH.md has no row 4ms
+      ✓ Reference Coverage Map (docs/COVERAGE.md) > negative test: fails when a row names a test case that does not exist in that file 4ms
+    ```
 
 - **16-Bit Pixel-Art & 3D Turntable Showroom (Phase 2):**
   - **Authentic 16-Bit Driver & NPC Portraits (`src/ui/driverPortraits.ts`, `src/ui/npcPortraits.ts`, `src/ui/portraits.ts`):**
