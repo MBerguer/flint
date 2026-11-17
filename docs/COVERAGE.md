@@ -26,7 +26,7 @@ Coverage of `docs/RESEARCH.md` reference specifications across Flint Racer imple
 | 3.2 AI opponents | done | - | tests/fidelity.test.ts > 3.2 AI opponents & 1.2 local bosses match docs/RESEARCH.md lines 27-35 & 390-395 |
 | 3.3 Non-racing characters (menus) | partial | RESEARCH lines 411-413: Captain Floyd hints and Fast Eddie car repainting | e2e/screens.spec.ts > walks through every screen and captures pixel-faithful shots per RESEARCH 7.4 |
 | 4.1 Cars | done | - | tests/fidelity.test.ts > 4.1 Cars and availability match docs/RESEARCH.md lines 423-442 |
-| 4.2 Armaments (ammo upgrades) | partial | RESEARCH line 449: all charges refill at end of every lap; killer receiving +1 charge on kill is unsourced | tests/fidelity.test.ts > 4.2 Armaments and prices match docs/RESEARCH.md lines 451-460 |
+| 4.2 Armaments (ammo upgrades) | done | - | tests/combat.test.ts > all charges refill at every lap: empties all three charges, crosses the line, and finds them full again; tests/fidelity.test.ts > 4.2 Armaments and prices match docs/RESEARCH.md lines 451-460 |
 | 4.3 Parts upgrades | done | - | tests/fidelity.test.ts > 4.3 Equipment parts upgrades match docs/RESEARCH.md lines 468-478 |
 | 4.4 Purchase / upgrade flow (Gordo's shop) | done | - | tests/shopAndSkills.test.ts > getShopCatalogItems presents authentic items and prices from docs/RESEARCH.md |
 | 5.1 Damage model | partial | RESEARCH lines 496-497: ramming other cars damages both cars and falling off track damages car | tests/combat.test.ts > damages target car on projectile hit and emits about_to_blow when armor <= 100 |

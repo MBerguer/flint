@@ -86,6 +86,11 @@ export function stepLaps(cars: CarState[], track: TrackGeometry, dt: number): vo
     if (crossedLine) {
       data.lap += 1;
       data.progress = 0;
+      // docs/RESEARCH.md line 449: All charges refill at the end of every lap.
+      car.forwardCharges = car.maxForwardCharges ?? 7;
+      car.dropCharges = car.maxDropCharges ?? 7;
+      car.boostCharges = car.maxBoostCharges ?? 7;
+      car.charges = car.forwardCharges;
     }
   }
 }

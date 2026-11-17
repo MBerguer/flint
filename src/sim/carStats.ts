@@ -14,7 +14,13 @@ export function applyCarStats(cars: CarState[], champ: ChampionshipState): void 
     cars[0].stats = computeCarPhysics(champ.driver.skills, champ.carModel, champ.upgrades);
     cars[0].maxArmor = getArmorSpheres(champ.upgrades.armor) * 100;
     cars[0].armor = cars[0].maxArmor;
+    cars[0].forwardCharges = champ.upgrades.forward;
+    cars[0].maxForwardCharges = champ.upgrades.forward;
+    cars[0].dropCharges = champ.upgrades.drop;
+    cars[0].maxDropCharges = champ.upgrades.drop;
     cars[0].boostCharges = champ.upgrades.boost;
+    cars[0].maxBoostCharges = champ.upgrades.boost;
+    cars[0].charges = champ.upgrades.forward;
   }
 
   // Authentic AI stats: Rip (Twin), Shred (Twin), and Local Planet Boss per RESEARCH.md
@@ -32,6 +38,13 @@ export function applyCarStats(cars: CarState[], champ: ChampionshipState): void 
     });
     cars[1].maxArmor = getArmorSpheres(champ.upgrades.armor) * 100;
     cars[1].armor = cars[1].maxArmor;
+    cars[1].forwardCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[1].maxForwardCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[1].dropCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[1].maxDropCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[1].boostCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[1].maxBoostCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[1].charges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
   }
 
   // Shred (Twin)
@@ -48,6 +61,13 @@ export function applyCarStats(cars: CarState[], champ: ChampionshipState): void 
     });
     cars[2].maxArmor = getArmorSpheres(champ.upgrades.armor) * 100;
     cars[2].armor = cars[2].maxArmor;
+    cars[2].forwardCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[2].maxForwardCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[2].dropCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[2].maxDropCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[2].boostCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[2].maxBoostCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[2].charges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
   }
 
   // Local driver (Planet Boss)
@@ -66,5 +86,12 @@ export function applyCarStats(cars: CarState[], champ: ChampionshipState): void 
     });
     cars[3].maxArmor = getArmorSpheres(champ.upgrades.armor) * 100;
     cars[3].armor = cars[3].maxArmor;
+    cars[3].forwardCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[3].maxForwardCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[3].dropCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[3].maxDropCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[3].boostCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[3].maxBoostCharges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
+    cars[3].charges = 1; // docs/RESEARCH.md line 421: All cars start with Level 0 parts and 1 charge of each armament
   }
 }

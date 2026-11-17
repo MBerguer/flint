@@ -184,8 +184,8 @@ export function stepCombat(
         if (target.armor <= 0) {
           target.respawnTimer = WEAPON.RESPAWN_DELAY;
           combat.explosions.push({ pos: { x: target.pos.x, y: target.pos.y }, z: target.z, time: 1.0 });
-          cars[p.ownerIndex]!.charges = Math.min(7, cars[p.ownerIndex]!.charges + 1);
           (cars[p.ownerIndex] as any).kills = ((cars[p.ownerIndex] as any).kills ?? 0) + 1;
+          cars[p.ownerIndex]!.money = (cars[p.ownerIndex]!.money ?? 0) + 1000; // docs/RESEARCH.md line 500: Destroying a rival with a weapon/mine gives $1,000
           combat.events.push({ type: 'explosion', carIndex: cIdx });
           combat.events.push({
             type: cIdx === 0 ? 'player_destroyed' : 'rival_destroyed',

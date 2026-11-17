@@ -17,6 +17,9 @@ export interface CarState {
   forwardCharges: number;
   dropCharges: number;
   boostCharges: number;
+  maxForwardCharges?: number;
+  maxDropCharges?: number;
+  maxBoostCharges?: number;
   boostTimer: number;
   fireCooldown: number;
   dropCooldown: number;
@@ -49,6 +52,9 @@ export function createCar(spawn: CarSpawn, model?: CarModelType, stats?: CarPhys
     forwardCharges: 7,
     dropCharges: 7,
     boostCharges: 7,
+    maxForwardCharges: 7,
+    maxDropCharges: 7,
+    maxBoostCharges: 7,
     boostTimer: 0,
     fireCooldown: 0,
     dropCooldown: 0,

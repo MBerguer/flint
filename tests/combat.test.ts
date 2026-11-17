@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCombatState, stepCombat } from '../src/sim/combat';
 import { createCar } from '../src/sim/car';
+import { stepLaps } from '../src/sim/race';
 import { buildTrackFromSpec } from '../src/sim/trackGrid';
 import { CHEM6_1 } from '../src/data/tracks/chem6-1';
 import { WEAPON } from '../src/data/tuning';
@@ -111,5 +112,61 @@ describe('combat mechanics & events', () => {
     const types = combat.events.map((e) => e.type);
     expect(types).toContain('hit');
     expect(types).toContain('about_to_blow');
+  });
+
+  it('all charges refill at every lap: empties all three charges, crosses the line, and finds them full again', () => {
+    const car = createCar({ pos: { x: TRACK.samples[0]!.x, y: TRACK.samples[0]!.y }, z: 6, heading: TRACK.samples[0]!.heading });
+    car.maxForwardCharges = 5;
+    car.maxDropCharges = 4;
+    car.maxBoostCharges = 3;
+
+    // Empty all charges
+    car.forwardCharges = 0;
+    car.dropCharges = 0;
+    car.boostCharges = 0;
+    car.charges = 0;
+
+    // Simulate car having completed half lap and approaching finish line
+    car.lap.progress = TRACK.length - 0.5;
+    const fwd = { x: Math.cos(TRACK.samples[0]!.heading), y: Math.sin(TRACK.samples[0]!.heading) };
+    car.vel = { x: fwd.x * 20, y: fwd.y * 20 };
+
+    stepLaps([car], TRACK, 0.1);
+
+    expect(car.lap.lap).toBe(1);
+    expect(car.forwardCharges).toBe(5);
+    expect(car.dropCharges).toBe(4);
+    expect(car.boostCharges).toBe(3);
+    expect(car.charges).toBe(5);
+  });
+
+  it('a kill awards money but adds no charge', () => {
+    const combat = createCombatState(TRACK);
+    const car0 = createCar({ pos: { x: 0, y: 0 }, z: 6, heading: 0 });
+    car0.charges = 2;
+    car0.forwardCharges = 2;
+    car0.money = 500;
+
+    const car1 = createCar({ pos: { x: 10, y: 0 }, z: 6, heading: 0 });
+    car1.armor = 20;
+    const cars = [car0, car1];
+
+    combat.projectiles.push({
+      id: 202,
+      ownerIndex: 0,
+      pos: { x: 9.8, y: 0 },
+      vel: { x: 20, y: 0 },
+      z: 6,
+      damage: 50,
+      life: 1.0,
+    });
+
+    stepCombat(combat, cars, [testInput()], TRACK, 1 / 60);
+
+    expect(car1.armor).toBeLessThanOrEqual(0);
+    expect(car0.kills).toBe(1);
+    expect(car0.money).toBe(1500); // Received $1,000 for the kill
+    expect(car0.charges).toBe(2); // No charge added
+    expect(car0.forwardCharges).toBe(2); // No forward charge added
   });
 });

@@ -1,8 +1,18 @@
 # State of Flint Racer
 
-Last updated: Milestone AA01 complete (Coverage pass AA01 achieved: all 37 reference coverage rows cite verified test cases `file > it title`, Review 7 rows marked partial with RESEARCH citations, coverage test checks test case existence with negative test).
+Last updated: Milestone AA02 complete (Honesty pass AA02 achieved: all charges refill at the end of every lap per RESEARCH.md line 449; unsourced +1 ammo on kill removed and $1,000 reward verified; unit tests prove lap refill and zero ammo gain on kill).
 
 ## What Works
+
+- **Charges Refill at Every Lap & No Kill Ammo (AA02):**
+  - Implemented authentic armament charge refill at lap completion in `src/sim/race.ts` (`stepLaps`) strictly per `docs/RESEARCH.md` line 449: all three armament slots (forward, drop, boost) refill back to their bought amounts at the end of every lap for every car.
+  - Removed unsourced +1 charge on kills in `src/sim/combat.ts`: destroying a rival awards $1,000 only per line 500 without adding ammo.
+  - Proved by `npx vitest run tests/combat.test.ts`:
+    ```
+    ✓ tests/combat.test.ts (6 tests) 7ms
+      ✓ combat mechanics & events > all charges refill at every lap: empties all three charges, crosses the line, and finds them full again
+      ✓ combat mechanics & events > a kill awards money but adds no charge
+    ```
 
 - **Coverage Rows Name Test Cases (AA01):**
   - Updated `docs/COVERAGE.md` so each `done` and `partial` row names an explicit test case in the format `file > it title`.

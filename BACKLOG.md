@@ -259,7 +259,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   - Re-audit all 37 rows by opening the code. Every row in Review 7 becomes `partial` or `missing` until fixed.
   Done when: the coverage test passes, and it fails when a row names a case that does not exist.
 
-- [ ] AA02 Charges refill at every lap
+- [x] AA02 Charges refill at every lap
   - Line 449: all charges (forward, drop, boost) go back to the bought amount at the end of every lap, for every
     car. Remove the +1 charge on a kill (combat.ts:187). The kill pays $1,000 only (line 500).
   Done when: a unit test empties all three charges, crosses the line, and finds them full again. A second test
