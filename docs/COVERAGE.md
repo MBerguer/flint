@@ -29,7 +29,7 @@ Coverage of `docs/RESEARCH.md` reference specifications across Flint Racer imple
 | 4.2 Armaments (ammo upgrades) | done | - | tests/combat.test.ts > all charges refill at every lap: empties all three charges, crosses the line, and finds them full again; tests/fidelity.test.ts > 4.2 Armaments and prices match docs/RESEARCH.md lines 451-460 |
 | 4.3 Parts upgrades | done | - | tests/fidelity.test.ts > 4.3 Equipment parts upgrades match docs/RESEARCH.md lines 468-478 |
 | 4.4 Purchase / upgrade flow (Gordo's shop) | done | - | tests/shopAndSkills.test.ts > getShopCatalogItems presents authentic items and prices from docs/RESEARCH.md |
-| 5.1 Damage model | partial | RESEARCH lines 496-497: ramming other cars damages both cars and falling off track damages car | tests/combat.test.ts > damages target car on projectile hit and emits about_to_blow when armor <= 100 |
+| 5.1 Damage model | done | - | tests/combat.test.ts > car-to-car collision damages both cars with harder hit dealing more damage and falling off track damages car |
 | 5.2 Pickups on track | done | - | tests/combat.test.ts > destroys car when armor drops to zero, triggering explosion event and kill award |
 | 5.3 Boost and jump use | partial | RESEARCH lines 504-515: nitro boost acceleration impulse and jump jets vertical hop over cars/mines/puddles | tests/hazards.test.ts > boosts car velocity and emits nitro_boost when driving over turbo arrow |
 | 6.1 Controls (SNES) [KOR] [SW-controls] | done | - | tests/production.test.ts > reads standard gamepad input mappings for racing and combat |

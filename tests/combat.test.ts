@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCombatState, stepCombat } from '../src/sim/combat';
-import { createCar } from '../src/sim/car';
+import { createCar, resolveCarCollisions, stepCar } from '../src/sim/car';
 import { stepLaps } from '../src/sim/race';
 import { buildTrackFromSpec } from '../src/sim/trackGrid';
 import { CHEM6_1 } from '../src/data/tracks/chem6-1';
@@ -115,7 +115,7 @@ describe('combat mechanics & events', () => {
   });
 
   it('all charges refill at every lap: empties all three charges, crosses the line, and finds them full again', () => {
-    const car = createCar({ pos: { x: TRACK.samples[0]!.x, y: TRACK.samples[0]!.y }, z: 6, heading: TRACK.samples[0]!.heading });
+    const car = createCar({ pos: TRACK.samples[0]!.pos, z: 6, heading: TRACK.samples[0]!.heading });
     car.maxForwardCharges = 5;
     car.maxDropCharges = 4;
     car.maxBoostCharges = 3;
@@ -168,5 +168,40 @@ describe('combat mechanics & events', () => {
     expect(car0.money).toBe(1500); // Received $1,000 for the kill
     expect(car0.charges).toBe(2); // No charge added
     expect(car0.forwardCharges).toBe(2); // No forward charge added
+  });
+
+  it('car-to-car collision damages both cars with harder hit dealing more damage and falling off track damages car', () => {
+    // 1. Soft ram vs hard ram
+    const softA = createCar({ pos: { x: 0, y: 0 }, z: 6, heading: 0 });
+    const softB = createCar({ pos: { x: 1.5, y: 0 }, z: 6, heading: 0 });
+    softA.vel = { x: 4, y: 0 };
+    softB.vel = { x: 0, y: 0 };
+    resolveCarCollisions([softA, softB]);
+
+    const softDamageA = 300 - softA.armor;
+    const softDamageB = 300 - softB.armor;
+    expect(softDamageA).toBeGreaterThan(0);
+    expect(softDamageB).toBeGreaterThan(0);
+
+    const hardA = createCar({ pos: { x: 0, y: 0 }, z: 6, heading: 0 });
+    const hardB = createCar({ pos: { x: 1.5, y: 0 }, z: 6, heading: 0 });
+    hardA.vel = { x: 16, y: 0 };
+    hardB.vel = { x: 0, y: 0 };
+    resolveCarCollisions([hardA, hardB]);
+
+    const hardDamageA = 300 - hardA.armor;
+    const hardDamageB = 300 - hardB.armor;
+    expect(hardDamageA).toBeGreaterThan(softDamageA);
+    expect(hardDamageB).toBeGreaterThan(softDamageB);
+
+    // 2. Falling off track damages car
+    const fallingCar = createCar({ pos: TRACK.samples[0]!.pos, z: 6, heading: 0 });
+    fallingCar.grounded = false;
+    fallingCar.z = -2; // Road is at z=6, so z=-2 is 8 units below road (< roadZ - 6)
+    stepCar(fallingCar, testInput(), TRACK, 1 / 60);
+
+    expect(fallingCar.armor).toBe(200); // 300 - 100
+    expect(fallingCar.grounded).toBe(true);
+    expect(fallingCar.z).toBe(14);
   });
 });

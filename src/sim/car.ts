@@ -149,7 +149,17 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   } else {
     car.vz -= JUMP.GRAVITY * dt;
     car.z += car.vz * dt;
-    if (!proj.gap && car.z <= roadZ) {
+    if (car.z <= 0) {
+      const fallDamage = 100; // tuned: RESEARCH line 497, no number given
+      car.armor = Math.max(0, car.armor - fallDamage);
+      car.pos.x = rail.pos.x;
+      car.pos.y = rail.pos.y;
+      car.z = roadZ;
+      car.vz = 0;
+      car.grounded = true;
+      car.vel.x *= 0.5;
+      car.vel.y *= 0.5;
+    } else if (!proj.gap && car.z <= roadZ) {
       car.z = roadZ;
       car.grounded = true;
       car.vz = 0;
@@ -206,6 +216,13 @@ export function resolveCarCollisions(cars: CarState[]): void {
       a.pos.y -= n.y * push;
       b.pos.x += n.x * push;
       b.pos.y += n.y * push;
+
+      const hitSpeed = -vn;
+      if (hitSpeed > 1) {
+        const ramDamage = Math.round(hitSpeed * 1.5); // tuned: RESEARCH line 496, no number given
+        a.armor = Math.max(0, a.armor - ramDamage);
+        b.armor = Math.max(0, b.armor - ramDamage);
+      }
     }
   }
 }

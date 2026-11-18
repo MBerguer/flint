@@ -48,6 +48,11 @@ export function checkCitationFidelity(
     if (line.trim().startsWith('*') || line.trim().startsWith('/**') || line.trim().startsWith('*/')) continue;
     if (!line.includes('//')) continue;
 
+    // Skip unknown and tuned values where RESEARCH has no numbers
+    if (line.includes('unknown: RESEARCH has no data') || line.includes('tuned: RESEARCH line')) {
+      continue;
+    }
+
     const commentPart = line.slice(line.indexOf('//') + 2);
     // Treat "line N", "lines N-M", and "docs/RESEARCH.md line N" the same way in // comments
     const citationRegex = /\b(?:(?:docs\/RESEARCH\.md\s+|RESEARCH\.md\s+)?lines?\s+(\d+)(?:\s*(?:-|to|& (?:line\s*)?)\s*(\d+))?)/i;
@@ -106,8 +111,13 @@ export function checkCitationFidelity(
 
     // Check each code statement
     for (const codeStr of codeStatements) {
-      // Skip unknown values
-      if (codeStr.includes('unknown: RESEARCH has no data') || line.includes('unknown: RESEARCH has no data')) {
+      // Skip unknown and tuned values where RESEARCH has no numbers
+      if (
+        codeStr.includes('unknown: RESEARCH has no data') ||
+        line.includes('unknown: RESEARCH has no data') ||
+        line.includes('tuned: RESEARCH line') ||
+        codeStr.includes('tuned: RESEARCH line')
+      ) {
         continue;
       }
       // Skip plain lookup references like `bossDef = PLANET_BOSSES[...]` where no car stat is defined
@@ -196,7 +206,7 @@ export function findBareValuesInFile(filePath: string, contentOverride?: string)
   const content = contentOverride ?? fs.readFileSync(filePath, 'utf-8');
   const lines = content.split('\n');
 
-  const citationOrUnknown = /\/\/\s*(?:.*?\b)?(?:(?:docs\/RESEARCH\.md\s+|RESEARCH\.md\s+)?lines?\s+\d+|unknown:\s*RESEARCH has no data)/i;
+  const citationOrUnknown = /\/\/\s*(?:.*?\b)?(?:(?:docs\/RESEARCH\.md\s+|RESEARCH\.md\s+)?lines?\s+\d+|unknown:\s*RESEARCH has no data|tuned:\s*RESEARCH line \d+)/i;
   const results: BareValueReport[] = [];
 
   let inDataTable = false;

@@ -265,7 +265,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   Done when: a unit test empties all three charges, crosses the line, and finds them full again. A second test
   shows a kill adds no charge.
 
-- [ ] AA03 Ramming and falling damage
+- [x] AA03 Ramming and falling damage
   - Line 496: a car-to-car hit damages both cars, more for harder hits. Line 497: falling off the track damages
     the car. Use tuned values marked `// tuned: RESEARCH line N, no number given`. Teach the citation guard to
     accept that marker.

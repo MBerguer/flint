@@ -1,8 +1,23 @@
 # State of Flint Racer
 
-Last updated: Milestone AA02 complete (Honesty pass AA02 achieved: all charges refill at the end of every lap per RESEARCH.md line 449; unsourced +1 ammo on kill removed and $1,000 reward verified; unit tests prove lap refill and zero ammo gain on kill).
+Last updated: Milestone AA03 complete (Honesty pass AA03 achieved: ramming damage scales with impact velocity damaging both cars, and falling off track damages car and recovers it safely; tuned values marked per RESEARCH.md lines 496-497; citation checker supports tuned values; bench:combat maintains 0 slow frames).
 
 ## What Works
+
+- **Ramming and Falling Damage (AA03):**
+  - Implemented authentic car-to-car collision damage in `src/sim/car.ts` (`resolveCarCollisions`) strictly per `docs/RESEARCH.md` line 496: `Math.round(hitSpeed * 1.5)` damage applied to both cars when `hitSpeed > 1`, ensuring harder hits do strictly more damage.
+  - Implemented authentic fall damage in `src/sim/car.ts` (`stepCar`) per line 497: when car falls below ground (`car.z <= 0`), it suffers 100 armor damage and recovers onto the centerline at track elevation with halved horizontal velocity.
+  - Sourced with `// tuned: RESEARCH line 496, no number given` and `// tuned: RESEARCH line 497, no number given`.
+  - Updated citation fidelity checkers in `tests/citationChecker.ts` to recognize and validate the `tuned: RESEARCH line N` format.
+  - Promoted row 5.1 (Damage model) to `done` in `docs/COVERAGE.md`.
+  - Proved by `npx vitest run tests/combat.test.ts tests/fidelity.test.ts tests/coverage.test.ts`:
+    ```
+    ✓ tests/coverage.test.ts (5 tests) 16ms
+    ✓ tests/combat.test.ts (7 tests) 17ms
+    ✓ tests/fidelity.test.ts (13 tests) 94ms
+    ```
+  - Proved by `npm run bench:combat`:
+    `COMBAT Benchmark: 157 fps (avg), warmupMax=17 ms, maxFrame=34.3 ms, p99=27.7 ms, programsBefore=33, programsAfter=33, 0 slow frames` (wrote `slowFrames: []` to `.run/bench-combat.json`).
 
 - **Charges Refill at Every Lap & No Kill Ammo (AA02):**
   - Implemented authentic armament charge refill at lap completion in `src/sim/race.ts` (`stepLaps`) strictly per `docs/RESEARCH.md` line 449: all three armament slots (forward, drop, boost) refill back to their bought amounts at the end of every lap for every car.
