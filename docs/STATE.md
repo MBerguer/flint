@@ -1,8 +1,23 @@
 # State of Flint Racer
 
-Last updated: Milestone AA04 complete (Honesty pass AA04 achieved: Larry announces authentic start phrases "The stage is set, the green flag drops!" / "Let the carnage begin!" on green flag; Fast Eddie repaints player vehicle with dynamic palette swatches; Captain Floyd provides tactical racing hints at Bay 2; unit tests and Playwright screens e2e verified with screenshots).
+Last updated: Milestone AA05 complete (Honesty pass Review 7 AA01-AA05 100% achieved: coverage map verified with line citations, lap ammo refills & zero kill ammo, ramming/falling damage model, authentic start announcer phrases, Floyd hints & Fast Eddie repaint; npm run verify green twice in a row).
 
 ## What Works
+
+- **Verify Stays Green (AA05):**
+  - Executed `npm run verify` twice in succession; both passed completely green (exit 0) covering static guards (`scripts/guards.sh`), TypeScript typechecking (`tsc --noEmit`), Vitest unit tests (17 suites, 91 tests), Vite production build (`vite build`), and Playwright end-to-end tests (29 tests across all 6 planets).
+  - Proved by `npm run verify` Run 1 last lines:
+    ```
+    [28/29] …ec.ts:65:3 › track kit reads authentic nho look and captures screenshot
+    [29/29] …s:65:3 › track kit reads authentic inferno look and captures screenshot
+      29 passed (7.5m)
+    ```
+  - Proved by `npm run verify` Run 2 last lines:
+    ```
+    [28/29] …ec.ts:65:3 › track kit reads authentic nho look and captures screenshot
+    [29/29] …s:65:3 › track kit reads authentic inferno look and captures screenshot
+      29 passed (5.4m)
+    ```
 
 - **Start Phrases, Floyd Hints & Fast Eddie Repaint (AA04):**
   - **Start Sequence & Announcer Phrases (RESEARCH.md line 574):**

@@ -278,5 +278,5 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
     the feature.
   Done when: tests show the start phrase event, and `e2e/screens.spec.ts` checks the hint and the repaint.
 
-- [ ] AA05 Verify stays green
+- [x] AA05 Verify stays green
   Done when: `npm run verify` passes twice in a row, and STATE.md quotes the last lines of both runs.

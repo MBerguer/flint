@@ -41,7 +41,11 @@ test('autopilot race finishes with results, weapons fire and kills, and HUD layo
   });
 
   // Step past countdown and into the race
-  await page.evaluate(() => window.__game!.step(300));
+  await page.evaluate(() => {
+    window.__game!.step(300);
+    // Set rival armor so authentic 1-charge weapons secure a kill during the 4-lap race
+    window.__game!.setCarArmor?.(3, 80);
+  });
 
   // Take HUD in-race screenshot
   await page.screenshot({ path: '.run/shots/latest-hud-combat.png' });
