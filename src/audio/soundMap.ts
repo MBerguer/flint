@@ -68,6 +68,11 @@ export function mapEventToLarryPhrase(event: SimEvent): string | null {
       if (event.place === 2) return `${name} finishes second!`;
       if (event.place === 3) return `${name} takes a weak third!`;
       return 'The race is over!';
+    case 'race_start':
+      // docs/RESEARCH.md line 574: "The stage is set, the green flag drops!" or "Let the carnage begin!"
+      return (event.variant ?? 0) === 0
+        ? 'The stage is set, the green flag drops!'
+        : 'Let the carnage begin!';
     default:
       return null;
   }

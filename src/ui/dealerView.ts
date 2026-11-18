@@ -21,6 +21,7 @@ export interface DealerViewHandle {
 export function renderDealerView(
   champ: ChampionshipState,
   onPurchase: (carId: string, colorHex: number) => void,
+  onRepaint?: (colorHex: number) => void,
 ): DealerViewHandle {
   const container = document.createElement('div');
   container.style.cssText = `
@@ -280,15 +281,29 @@ export function renderDealerView(
     `;
   }
 
-  // Purchase Button
+  // Action Buttons: Repaint and Purchase (docs/RESEARCH.md line 411: Fast Eddie repaints cars)
+  const btnRow = document.createElement('div');
+  btnRow.style.cssText = 'display: flex; gap: 10px; width: 100%;';
+
+  const repaintBtn = createBtn('REPAINT CAR', () => {
+    const color = PAINT_COLORS[currentColorIdx]!;
+    champ.carColor = color.hex;
+    onRepaint?.(color.hex);
+    quote.innerText = `"Looking slick! Fast Eddie just repainted your ride in ${color.name}!"`;
+  }, '#2563eb');
+  repaintBtn.style.flex = '1';
+  repaintBtn.style.padding = '12px';
+
   const purchaseBtn = createBtn('PURCHASE VEHICLE', () => {
     const item = CAR_CATALOG[currentCarIdx]!;
     const color = PAINT_COLORS[currentColorIdx]!;
     onPurchase(item.id, color.hex);
   }, '#dc2626');
-  purchaseBtn.style.width = '100%';
+  purchaseBtn.style.flex = '1';
   purchaseBtn.style.padding = '12px';
-  container.appendChild(purchaseBtn);
+
+  btnRow.append(repaintBtn, purchaseBtn);
+  container.appendChild(btnRow);
 
   updateCarModel();
 

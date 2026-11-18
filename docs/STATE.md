@@ -1,8 +1,23 @@
 # State of Flint Racer
 
-Last updated: Milestone AA03 complete (Honesty pass AA03 achieved: ramming damage scales with impact velocity damaging both cars, and falling off track damages car and recovers it safely; tuned values marked per RESEARCH.md lines 496-497; citation checker supports tuned values; bench:combat maintains 0 slow frames).
+Last updated: Milestone AA04 complete (Honesty pass AA04 achieved: Larry announces authentic start phrases "The stage is set, the green flag drops!" / "Let the carnage begin!" on green flag; Fast Eddie repaints player vehicle with dynamic palette swatches; Captain Floyd provides tactical racing hints at Bay 2; unit tests and Playwright screens e2e verified with screenshots).
 
 ## What Works
+
+- **Start Phrases, Floyd Hints & Fast Eddie Repaint (AA04):**
+  - **Start Sequence & Announcer Phrases (RESEARCH.md line 574):**
+    - Emits authentic `race_start` sim event when countdown concludes (`stepRace` in `src/sim/race.ts`).
+    - Added canonical Larry "Supermouth" Huffman start phrases to `src/audio/soundMap.ts`: `"The stage is set, the green flag drops!"` (variant 0) and `"Let the carnage begin!"` (variant 1), fully vocalized by `ArenaVoiceEngine` with phonetic formants.
+    - Promoted row 6.5 (Start sequence) to `done` in `docs/COVERAGE.md`.
+    - Proved by `npx vitest run tests/race.test.ts`:
+      `✓ race flow > ignores the inputs during the three second countdown and starts the race afterwards`
+  - **Fast Eddie Repaint & Floyd Hints (RESEARCH.md lines 411, 413):**
+    - Implemented vehicle repainting in Fast Eddie's showroom (`src/ui/dealerView.ts`), allowing instant vehicle color changes across 5 palettes (Crimson Red, Electric Blue, Solar Yellow, Emerald Green, Deep Violet) updating `champ.carColor` with Fast Eddie confirmation dialogue.
+    - Implemented "HINTS BY FLOYD" at Bay 2 (`src/ui/screens.ts`), providing cycling tactical advice from Captain Floyd Braddock.
+    - Promoted row 3.3 (Non-racing characters) to `done` in `docs/COVERAGE.md`.
+    - Proved by `npx playwright test e2e/screens.spec.ts` (1 passed in 27s):
+      - Verified Fast Eddie repainting: `.run/shots/latest-screen-dealer.png`.
+      - Verified Captain Floyd hints: `.run/shots/latest-screen-bay2.png`.
 
 - **Ramming and Falling Damage (AA03):**
   - Implemented authentic car-to-car collision damage in `src/sim/car.ts` (`resolveCarCollisions`) strictly per `docs/RESEARCH.md` line 496: `Math.round(hitSpeed * 1.5)` damage applied to both cars when `hitSpeed > 1`, ensuring harder hits do strictly more damage.

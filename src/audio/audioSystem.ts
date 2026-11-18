@@ -88,6 +88,7 @@ export class AudioSystem {
       if (phrase) {
         const isPriority =
           ev.type === 'finished' ||
+          ev.type === 'race_start' ||
           ev.type === 'player_destroyed' ||
           ev.type === 'about_to_blow' ||
           ev.type === 'last_lap';

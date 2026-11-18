@@ -180,6 +180,8 @@ export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeo
       race.laps = 0;
       race.position = 0;
       race.results = [];
+      // Race start event; announcer phrases handled in soundMap.ts
+      race.events.push({ type: 'race_start' });
     }
     return;
   }

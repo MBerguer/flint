@@ -13,7 +13,8 @@ export type SimEventType =
   | 'player_destroyed'
   | 'rival_destroyed'
   | 'jump'
-  | 'about_to_blow';
+  | 'about_to_blow'
+  | 'race_start';
 
 export interface SimEvent {
   type: SimEventType;
@@ -22,4 +23,5 @@ export interface SimEvent {
   sourceIndex?: number;
   targetIndex?: number;
   place?: number;
+  variant?: number;
 }

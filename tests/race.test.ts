@@ -6,6 +6,7 @@ import { createRace, createStartGrid, stepLaps, stepRace } from '../src/sim/race
 import { projectOnTrack } from '../src/sim/track';
 import { type InputState } from '../src/sim/types';
 import { autopilotInput } from '../src/sim/ai';
+import { mapEventToLarryPhrase } from '../src/audio/soundMap';
 import { COLLIDE } from '../src/data/tuning';
 import { SIM_DT } from '../src/core/loop';
 
@@ -78,6 +79,10 @@ describe('race flow', () => {
     expect(race.phase).toBe('race');
     expect(race.lap).toBe(1);
     expect(race.laps).toBe(0);
+    expect(race.events).toContainEqual({ type: 'race_start' });
+    // docs/RESEARCH.md line 574: Larry says "The stage is set, the green flag drops!" or "Let the carnage begin!"
+    expect(mapEventToLarryPhrase({ type: 'race_start', variant: 0 })).toBe('The stage is set, the green flag drops!');
+    expect(mapEventToLarryPhrase({ type: 'race_start', variant: 1 })).toBe('Let the carnage begin!');
     for (let i = 0; i < cars.length; i += 1) {
       expect(cars[i]!.pos.x, 'the cars must not move during the countdown').toBe(before[i]!.x);
       expect(cars[i]!.pos.y, 'the cars must not move during the countdown').toBe(before[i]!.y);

@@ -52,9 +52,13 @@ test('walks through every screen and captures pixel-faithful shots per RESEARCH 
   await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-driver.png' });
 
-  // 5. Dealer Screen (Fast Eddie's with Eddie portrait and turntable)
+  // 5. Dealer Screen (Fast Eddie's with Eddie portrait, turntable, and repaint)
   await page.locator('#flow-container button', { hasText: 'CHOOSE DRIVER' }).click();
   await assertScreenCoversRaceAndPaused(page);
+  // Test Fast Eddie car repainting (docs/RESEARCH.md line 411)
+  await page.locator('button[title="ELECTRIC BLUE"]').click();
+  await page.locator('#flow-container button', { hasText: 'REPAINT CAR' }).click();
+  await expect(page.locator('#flow-container')).toContainText('ELECTRIC BLUE');
   await page.screenshot({ path: '.run/shots/latest-screen-dealer.png' });
 
   // 6. Hub Screen (5 original icons, dual portraits, championship stats)
@@ -68,9 +72,11 @@ test('walks through every screen and captures pixel-faithful shots per RESEARCH 
   await page.screenshot({ path: '.run/shots/latest-screen-shop.png' });
   await page.locator('#flow-container button', { hasText: 'RETURN TO HUB' }).click();
 
-  // 8. Bay 2 Screen (Captain Braddock with Braddock portrait and password)
+  // 8. Bay 2 Screen (Captain Braddock with Braddock portrait, hints, and password)
   await page.locator('#flow-container button', { hasText: 'BAY 2' }).click();
   await assertScreenCoversRaceAndPaused(page);
+  // Test Captain Floyd hints (docs/RESEARCH.md line 413)
+  await expect(page.locator('#floyd-hint')).toContainText('HINTS BY FLOYD:');
   await page.screenshot({ path: '.run/shots/latest-screen-bay2.png' });
   await page.locator('#flow-container button', { hasText: 'RETURN TO HUB' }).click();
 

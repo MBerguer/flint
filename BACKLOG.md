@@ -272,7 +272,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   Done when: unit tests show a hard ram costs more armor than a soft one, both cars lose armor, and a fall costs
   armor. `npm run bench:combat` still writes `slowFrames: []`.
 
-- [ ] AA04 Start phrase and missing characters
+- [x] AA04 Start phrase and missing characters
   - Line 574: Larry says one of the two start phrases when the race starts. Line 413: Floyd's screen shows a hint.
     Line 411: Fast Eddie's screen can repaint the car. Write any new text in your own words; RESEARCH only lists
     the feature.

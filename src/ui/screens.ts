@@ -206,12 +206,18 @@ export class ScreenManager {
       this.activeDealerHandle.dispose();
       this.activeDealerHandle = null;
     }
-    const handle = renderDealerView(this.champ, (carId, colorHex) => {
-      this.champ.carModel = carId as CarModelType;
-      this.champ.carColor = colorHex;
-      this.callbacks.onChampionshipUpdated?.();
-      this.setScreen('hub');
-    });
+    const handle = renderDealerView(
+      this.champ,
+      (carId, colorHex) => {
+        this.champ.carModel = carId as CarModelType;
+        this.champ.carColor = colorHex;
+        this.callbacks.onChampionshipUpdated?.();
+        this.setScreen('hub');
+      },
+      (_colorHex) => {
+        this.callbacks.onChampionshipUpdated?.();
+      },
+    );
     this.activeDealerHandle = handle;
     this.overlay.appendChild(handle.element);
   }
@@ -312,6 +318,19 @@ export class ScreenManager {
     pwdBox.style.cssText = 'background: #090e1a; padding: 8px; font-size: 9px; color: #38bdf8; border: 1px solid #1e293b;';
     pwdBox.innerText = `PASSWORD: ${encodePassword(c)}`;
     body.appendChild(pwdBox);
+
+    // Hints by Floyd (docs/RESEARCH.md line 413)
+    const floydHints = [
+      "Keep your missiles primed for the corners—opponents can't dodge while sliding!",
+      "Upgrade your armor before buying fancy engines. Dead racers win zero points!",
+      "Drop mines right on the jump ramps. Sends them flying into the stratosphere!",
+      "Watch the minimap for rival positions before taking tight turns.",
+    ];
+    const hintBox = document.createElement('div');
+    hintBox.id = 'floyd-hint';
+    hintBox.style.cssText = 'background: #090e1a; border-left: 3px solid #facc15; padding: 8px 10px; font-size: 8px; text-align: left; color: #cbd5e1; line-height: 1.4;';
+    hintBox.innerHTML = `<span style="color:#facc15; font-weight:bold;">HINTS BY FLOYD:</span> "${floydHints[c.raceNumber % floydHints.length]}"`;
+    body.appendChild(hintBox);
 
     if (canAdv) {
       body.appendChild(this.createBtn(

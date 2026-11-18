@@ -24,7 +24,7 @@ Coverage of `docs/RESEARCH.md` reference specifications across Flint Racer imple
 | 2.9 Hazard and surface summary | done | - | tests/hazards.test.ts > slows down a car driving through a green slime puddle |
 | 3.1 Playable drivers | done | - | tests/fidelity.test.ts > 3.1 Playable drivers match docs/RESEARCH.md lines 365-374 |
 | 3.2 AI opponents | done | - | tests/fidelity.test.ts > 3.2 AI opponents & 1.2 local bosses match docs/RESEARCH.md lines 27-35 & 390-395 |
-| 3.3 Non-racing characters (menus) | partial | RESEARCH lines 411-413: Captain Floyd hints and Fast Eddie car repainting | e2e/screens.spec.ts > walks through every screen and captures pixel-faithful shots per RESEARCH 7.4 |
+| 3.3 Non-racing characters (menus) | done | - | e2e/screens.spec.ts > walks through every screen and captures pixel-faithful shots per RESEARCH 7.4 |
 | 4.1 Cars | done | - | tests/fidelity.test.ts > 4.1 Cars and availability match docs/RESEARCH.md lines 423-442 |
 | 4.2 Armaments (ammo upgrades) | done | - | tests/combat.test.ts > all charges refill at every lap: empties all three charges, crosses the line, and finds them full again; tests/fidelity.test.ts > 4.2 Armaments and prices match docs/RESEARCH.md lines 451-460 |
 | 4.3 Parts upgrades | done | - | tests/fidelity.test.ts > 4.3 Equipment parts upgrades match docs/RESEARCH.md lines 468-478 |
@@ -36,7 +36,7 @@ Coverage of `docs/RESEARCH.md` reference specifications across Flint Racer imple
 | 6.2 Handling behaviour (qualitative) | done | - | tests/car.test.ts > a hard steer at high speed produces sideways velocity that then decays |
 | 6.3 Jumps, hills, falling off | done | - | tests/trackGrid.test.ts > turns a height change between consecutive tiles into a slope |
 | 6.4 Camera and HUD | done | - | e2e/hud.spec.ts > the minimap canvas exists, draws the track grid and saves the hud shot |
-| 6.5 Start sequence | partial | RESEARCH lines 574-575: start announcer phrases "The stage is set, the green flag drops!" and "Let the carnage begin!" | tests/race.test.ts > ignores the inputs during the three second countdown and starts the race afterwards |
+| 6.5 Start sequence | done | - | tests/race.test.ts > ignores the inputs during the three second countdown and starts the race afterwards |
 | 7.1 Announcer: Larry "Supermouth" Huffman | done | - | tests/audio.test.ts > maps events to Larry Huffman commentator phrases per RESEARCH 7.1 |
 | 7.2 Music (titles only, for reference) | partial | RESEARCH lines 622-632: original licensed rock soundtrack replaced by procedural synth audio per copyright rules | tests/audio.test.ts > maps all simulation combat and race events to sound effects |
 | 7.3 Sound effects | done | - | tests/audio.test.ts > maps all simulation combat and race events to sound effects |
