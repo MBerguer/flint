@@ -43,7 +43,8 @@ export class Renderer {
     this.sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
     this.sun.position.set(-60, 120, 40);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    const shadowSize = navigator.webdriver ? 512 : 2048;
+    this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     this.sun.shadow.bias = -0.0005;
     this.sun.shadow.normalBias = 0.05;
     const sc = this.sun.shadow.camera;

@@ -43,13 +43,15 @@ export function halfLapDistance(track: TrackGeometry): number {
  * the road of the centerline (DESIGN.md D6, task T011).
  */
 export function createStartGrid(track: TrackGeometry): CarState[] {
+  const start = track.samples[0]!;
   const rows = [
-    { gap: FRONT_ROW_GAP, laterals: [-COLUMN_LATERAL, COLUMN_LATERAL] },
-    { gap: BACK_ROW_GAP, laterals: [-COLUMN_LATERAL, COLUMN_LATERAL] },
+    { gap: FRONT_ROW_GAP, laterals: [-COLUMN_LATERAL, COLUMN_LATERAL], alignStart: true },
+    { gap: BACK_ROW_GAP, laterals: [-COLUMN_LATERAL, COLUMN_LATERAL], alignStart: false },
   ];
   const cars: CarState[] = [];
   for (const row of rows) {
     const smp = sampleAtS(track, track.length - row.gap);
+    const heading = row.alignStart ? start.heading : smp.heading;
     const forward = { x: Math.cos(smp.heading), y: Math.sin(smp.heading) };
     const right = { x: -forward.y, y: forward.x };
     const maxLat = Math.max(1.6, smp.width / 2 - 2.1);
@@ -62,7 +64,7 @@ export function createStartGrid(track: TrackGeometry): CarState[] {
             y: smp.pos.y - right.y * clampedLat,
           },
           z: START_Z + smp.z,
-          heading: smp.heading,
+          heading,
         }),
       );
     }
