@@ -1,8 +1,15 @@
 # State of Flint Racer
 
-Last updated: Milestone AB03 complete (Visual & Sensory Overhaul Pass AB03 achieved: spring-damper chassis pitch/roll/suspension bounce, visual front-wheel steering, and zero-GC pooled skid marks; all 93 unit tests green and bench:combat at 154 fps with 0 slow frames and programsBefore=43 === programsAfter=43).
+Last updated: Milestone AB04 complete (Visual & Sensory Overhaul Pass AB04 achieved: 12 original 16-bit SNES-style art assets generated and integrated — 6 full-viewport scene backdrops + 6 high-detail driver portraits — documented in docs/ASSETS.md; screens, progression, and championship e2e tests all green).
 
 ## What Works
+
+- **Full-Screen Illustrated 16-Bit Menus & High-Detail Portraits (AB04):**
+  - Generated and optimized 12 original 16-bit heavy-metal sci-fi art assets in `public/assets/art/` (catalogued in `docs/ASSETS.md`):
+    - Full-viewport widescreen backdrops: `bg-title.jpg`, `bg-hub.jpg`, `bg-dealer.jpg`, `bg-shop.jpg`, `bg-bay2.jpg`, `bg-travel.jpg`.
+    - High-detail character portraits: `portrait-snake.jpg`, `portrait-tarquinn.jpg`, `portrait-jake.jpg`, `portrait-katarina.jpg`, `portrait-ivanzypher.jpg`, `portrait-cyberhawk.jpg` (with seamless procedural pixel-art fallback for remaining characters).
+  - Added `src/ui/artAssets.ts` and updated `src/ui/screens.ts` and `src/ui/dealerView.ts` with full-bleed CRT scanline + vignette backdrops and semi-transparent beveled arcade panels.
+  - Proved by `npx playwright test e2e/screens.spec.ts e2e/progression.spec.ts e2e/championship.spec.ts` (3 passed in 41.3s) and visual inspection of `latest-screen-title.png`, `latest-screen-driver.png`, `latest-screen-hub.png`, `latest-screen-dealer.png`, `latest-screen-shop.png`, and `latest-screen-bay2.png`.
 
 - **Visual Suspension Physics, Chassis Roll/Pitch & Pooled Skid Marks (AB03):**
   - Added pure presentation-layer spring-damper chassis physics in `src/render/carPhysicsFx.ts` driven strictly by sim deltas without mutating `src/sim/` (`CarState`): nose pitch up on accel/boost and dive on braking, outward roll in corners, and vertical squash/rebound on jump landings and damage hits.

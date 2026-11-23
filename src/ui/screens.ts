@@ -1,7 +1,8 @@
 import { DRIVERS, type ChampionshipState, canAdvance, advanceChampionship } from '../sim/championship';
 import { encodePassword, decodePassword } from '../sim/password';
 import type { ScreenName, ScreenManagerCallbacks } from './screenTypes';
-import { createPixelCanvas, drawDriverPortrait, drawNpcPortrait, drawHubIcon } from './portraits';
+import { createPixelCanvas, drawNpcPortrait, drawHubIcon } from './portraits';
+import { applyScreenBackdrop, createDriverPortraitEl } from './artAssets';
 import { renderShopView } from './shopView';
 import { renderDealerView, type DealerViewHandle } from './dealerView';
 import type { CarModelType } from '../render/carMesh';
@@ -68,6 +69,7 @@ export class ScreenManager {
     this.overlay.style.display = 'flex';
     this.overlay.style.alignItems = 'center';
     this.overlay.style.justifyContent = 'center';
+    applyScreenBackdrop(this.overlay, this.currentScreen);
 
     switch (this.currentScreen) {
       case 'title': this.renderTitle(); break;
@@ -87,11 +89,12 @@ export class ScreenManager {
   private createCard(title: string, width = '520px'): { box: HTMLElement; body: HTMLElement } {
     const box = document.createElement('div');
     box.style.cssText = `
-      background: #080f1e;
+      background: rgba(8, 15, 30, 0.86);
+      backdrop-filter: blur(3px);
       border: 4px outset #3b82f6;
       border-radius: 4px;
-      box-shadow: inset 0 0 16px rgba(0, 30, 80, 0.8), 0 0 28px rgba(0, 0, 0, 0.9);
-      padding: 20px;
+      box-shadow: inset 0 0 18px rgba(0, 30, 80, 0.85), 0 0 36px rgba(0, 0, 0, 0.92);
+      padding: 22px;
       width: ${width};
       max-width: 95vw;
       max-height: 90vh;
@@ -165,11 +168,7 @@ export class ScreenManager {
     const card = document.createElement('div');
     card.style.cssText = 'display: flex; gap: 16px; align-items: center; background: #0f172a; padding: 12px; border: 2px solid #334155; border-radius: 4px;';
 
-    const { canvas, ctx } = createPixelCanvas(64, 64);
-    canvas.style.width = '96px';
-    canvas.style.height = '96px';
-    drawDriverPortrait(ctx, d.id);
-    card.appendChild(canvas);
+    card.appendChild(createDriverPortraitEl(d.id, 112));
 
     const info = document.createElement('div');
     info.style.cssText = 'text-align: left; font-size: 10px; display: flex; flex-direction: column; gap: 6px;';
@@ -232,10 +231,7 @@ export class ScreenManager {
     // Player 1 portrait
     const p1Col = document.createElement('div');
     p1Col.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px;';
-    const { canvas: p1C, ctx: p1Ctx } = createPixelCanvas(64, 64);
-    p1C.style.width = '60px'; p1C.style.height = '60px';
-    drawDriverPortrait(p1Ctx, c.driver.id);
-    p1Col.append(p1C, Object.assign(document.createElement('div'), { innerText: c.driver.name, style: 'font-size: 9px; color: #facc15;' }));
+    p1Col.append(createDriverPortraitEl(c.driver.id, 72), Object.assign(document.createElement('div'), { innerText: c.driver.name, style: 'font-size: 9px; color: #facc15;' }));
 
     // Center metrics
     const mid = document.createElement('div');
@@ -250,10 +246,7 @@ export class ScreenManager {
     // Local rival portrait (Rip or Shred)
     const rivalCol = document.createElement('div');
     rivalCol.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px;';
-    const { canvas: rC, ctx: rCtx } = createPixelCanvas(64, 64);
-    rC.style.width = '60px'; rC.style.height = '60px';
-    drawDriverPortrait(rCtx, 'tarquinn');
-    rivalCol.append(rC, Object.assign(document.createElement('div'), { innerText: 'RIP', style: 'font-size: 9px; color: #f87171;' }));
+    rivalCol.append(createDriverPortraitEl('cyberhawk', 72), Object.assign(document.createElement('div'), { innerText: 'RIP', style: 'font-size: 9px; color: #f87171;' }));
 
     row.append(p1Col, mid, rivalCol);
     body.appendChild(row);

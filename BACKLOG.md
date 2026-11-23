@@ -312,7 +312,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   Done when: unit test proves roll/pitch/compression response without mutating `src/sim/`, `npm run bench:combat`
   writes `slowFrames: []` with `programsAfter === programsBefore`, and `npm run verify` passes.
 
-- [ ] AB04 Full-screen illustrated 16-bit menus and high-detail portraits
+- [x] AB04 Full-screen illustrated 16-bit menus and high-detail portraits
   - Generate original 16-bit heavy-metal sci-fi artwork (stored in `public/assets/art/`, catalogued in
     `docs/ASSETS.md`): portraits for all 7 drivers, twin rivals (Rip, Shred), and 3 NPCs (Fast Eddie, Gordo,
     Captain Floyd Braddock), plus full-screen illustrated backdrops for Title, Hub, Dealer ("The Claw"), Gordo's

@@ -31,9 +31,10 @@ export function renderDealerView(
     gap: 12px;
     width: 600px;
     max-width: 95vw;
-    background: #080e1c;
+    background: rgba(8, 14, 28, 0.86);
+    backdrop-filter: blur(3px);
     border: 3px solid #3b82f6;
-    box-shadow: 0 0 24px rgba(59, 130, 246, 0.4);
+    box-shadow: 0 0 28px rgba(59, 130, 246, 0.45), 0 0 40px rgba(0, 0, 0, 0.85);
     border-radius: 6px;
     padding: 16px;
     box-sizing: border-box;
