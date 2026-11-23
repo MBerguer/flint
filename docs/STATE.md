@@ -1,8 +1,14 @@
 # State of Flint Racer
 
-Last updated: Milestone AB01 complete (Visual & Sensory Overhaul Pass AB01 achieved: cached procedural PBR textures for all 6 planets' roads, curbs, walls, columns, and below-plateau ground; soft car contact shadows; horizon-covering ground plane eliminating black void cutoffs; start-grid curvature alignment fixing car 4 rail clipping; bench:combat at 161 fps with 0 slow frames).
+Last updated: Milestone AB02 complete (Visual & Sensory Overhaul Pass AB02 achieved: all 5 vehicles upgraded to sculpted multi-part metallic/clearcoat silhouettes with mounted weapons, suspension struts, V8 blower, cockpit driver, spoiler wing, armored turret, and plasma nacelles; showroom, refChem6, and probe e2e specs all passing).
 
 ## What Works
+
+- **High-Detail Sculpted Car Models & Mounted Weapons (AB02):**
+  - Upgraded Dirt Devil and Marauder in `src/render/monsterTruck.ts`: clearcoat metallic paint, flared wheel fenders, deep-dish chrome rims, visible red coil-over shock struts, chrome V8 supercharger blower with red intake (Marauder), seated driver with helmet/visor and full chrome roll cage (Dirt Devil), twin nose-mounted VK Plasma Rifle barrels, rear Slip Sauce oil chute, and dual Locust Jump Jet thruster nozzles.
+  - Upgraded Air Blade, Battle Trak, and Havac in `src/render/carModels.ts`: sculpted bevelled wedge chassis with carbon rear wing & Rogue Missile pods (Air Blade), sloped armored tank hull with dozer ram, turret missile pods, KO Scatter Pack rack, and tracked sponsons (Battle Trak), and multi-tier combat saucer with chrome collar, Sundog Beam cannons, swept plasma nacelles, and levitation ring (Havac).
+  - Exposed `bodyGroup` on `CarMeshHandle` (`src/render/carMesh.ts`) for sprung chassis visual physics in AB03.
+  - Proved by `npx playwright test e2e/showroom.spec.ts e2e/refChem6.spec.ts e2e/probe.spec.ts` (all passing) and visual inspection of `.run/shots/latest-showroom.png`.
 
 - **PBR Procedural Textures, Contact Shadows & Environmental Depth (AB01):**
   - Added deterministic procedural PBR texture generator in `src/render/textures.ts` (`createRoadPBR`, `createMetalPanelPBR`, `createGroundPBR`, `getContactShadowTexture`) generating cached albedo, bump, and roughness maps with zero per-frame allocations.

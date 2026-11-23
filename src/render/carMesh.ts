@@ -10,6 +10,7 @@ export { type CarModelType } from './carModels';
 export interface CarMeshHandle {
   group: THREE.Group;
   wheels: THREE.Object3D[];
+  bodyGroup?: THREE.Group;
   shadow?: THREE.Mesh;
 }
 

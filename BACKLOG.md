@@ -295,7 +295,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   of `.run/shots/latest-kit-chem6.png` and `latest-kit-inferno.png` confirms textured surfaces, contact shadows,
   and no rail clipping, and `npm run bench:combat` writes `slowFrames: []`.
 
-- [ ] AB02 High-detail sculpted car models and mounted weapons
+- [x] AB02 High-detail sculpted car models and mounted weapons
   - Upgrade all 5 vehicles (Dirt Devil, Marauder, Air Blade, Battle Trak, Havac) in `src/render/carModels.ts` and
     `src/render/monsterTruck.ts` (splitting into helper modules under 400 lines as needed) from primitive boxes to
     multi-part sculpted silhouettes with `MeshPhysicalMaterial` clearcoat, canvas livery/grill/rivet textures,
