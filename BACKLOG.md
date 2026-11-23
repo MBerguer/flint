@@ -280,3 +280,66 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
 
 - [x] AA05 Verify stays green
   Done when: `npm run verify` passes twice in a row, and STATE.md quotes the last lines of both runs.
+
+## Visual & Sensory Overhaul Pass (AB01-AB07): 2025 look faithful to Rock n' Roll Racing (1993)
+
+- [ ] AB01 PBR procedural textures, contact shadows, and environmental depth
+  - Add cached procedural PBR texture generator (`src/render/textures.ts`, pre-built at boot, zero runtime GC) with
+    albedo, bump/normal, and roughness maps for all 6 planets (Chem VI dark riveted metal + glowing red grid,
+    Drakonis alien slate, Bogmire wet mud, New Mojave cracked desert tarmac, Nho fractured ice, Inferno scorched
+    obsidian) and plateau cliff walls.
+  - Add soft contact shadow planes under every car (scaling/fading with jump height), PMREM/environment specular
+    reflections, and deep below-plateau terrain/horizon scenery so tracks never float in an empty black void.
+  - Fix the start-grid outer-rail clipping on car 4 (`4TH`) so all 4 cars sit cleanly inside the curbs.
+  Done when: `npm run verify` passes (all 6 planet kits, `probe.spec.ts`, `refChem6.spec.ts` green), visual review
+  of `.run/shots/latest-kit-chem6.png` and `latest-kit-inferno.png` confirms textured surfaces, contact shadows,
+  and no rail clipping, and `npm run bench:combat` writes `slowFrames: []`.
+
+- [ ] AB02 High-detail sculpted car models and mounted weapons
+  - Upgrade all 5 vehicles (Dirt Devil, Marauder, Air Blade, Battle Trak, Havac) in `src/render/carModels.ts` and
+    `src/render/monsterTruck.ts` (splitting into helper modules under 400 lines as needed) from primitive boxes to
+    multi-part sculpted silhouettes with `MeshPhysicalMaterial` clearcoat, canvas livery/grill/rivet textures,
+    wheel arches, deep-dish rims with treaded tires, visible coil-over suspension struts, chrome bumpers, twin
+    exhausts, tinted cockpit with visible driver helmet, and mounted weapon pods.
+  Done when: `npx playwright test e2e/showroom.spec.ts e2e/refChem6.spec.ts` passes, visual review of
+  `.run/shots/latest-showroom.png` and `.run/shots/latest-screen-dealer.png` confirms sculpted metallic vehicles,
+  and `npm run verify` passes.
+
+- [ ] AB03 Visual suspension physics, chassis roll/pitch, and pooled skid marks
+  - Keep `src/sim/` pure and deterministic; add a visual-physics presentation layer (`src/render/carPhysicsFx.ts`)
+    driven by sim deltas: chassis pitch on throttle/brake/boost, body roll in corners, spring-damper suspension
+    compression on jump landings and hits, spinning/steering wheels, and pooled zero-GC skid marks on hard drifts.
+  Done when: unit test proves roll/pitch/compression response without mutating `src/sim/`, `npm run bench:combat`
+  writes `slowFrames: []` with `programsAfter === programsBefore`, and `npm run verify` passes.
+
+- [ ] AB04 Full-screen illustrated 16-bit menus and high-detail portraits
+  - Generate original 16-bit heavy-metal sci-fi artwork (stored in `public/assets/art/`, catalogued in
+    `docs/ASSETS.md`): portraits for all 7 drivers, twin rivals (Rip, Shred), and 3 NPCs (Fast Eddie, Gordo,
+    Captain Floyd Braddock), plus full-screen illustrated backdrops for Title, Hub, Dealer ("The Claw"), Gordo's
+    Shop, Bay 2 Space Limo hangar, and Space Travel.
+  - Upgrade `src/ui/screens.ts`, `src/ui/dealerView.ts`, and `src/ui/shopView.ts` from centered modals on black
+    void to full-viewport 16-bit arcade screens while keeping all existing locators and flows intact.
+  Done when: `npx playwright test e2e/screens.spec.ts e2e/progression.spec.ts e2e/championship.spec.ts` passes,
+  all menu screenshots fill the viewport with cohesive art, and `docs/ASSETS.md` lists every asset.
+
+- [ ] AB05 Arcade HUD polish and combat/impact visual juice
+  - Polish in-race HUD (`src/ui/hud.ts`) with crisp beveled 16-bit weapon icons and pulsing low-armor warnings
+    matching `docs/ART-TARGET.md`.
+  - Upgrade pooled combat FX (`src/render/combatFx.ts`, `src/render/particles.ts`): glowing plasma bolts with
+    trails, shockwave explosion rings, hazard splash droplets, and dynamic exhaust nitro flames.
+  Done when: `npx playwright test e2e/hud.spec.ts e2e/raceCombat.spec.ts e2e/polish.spec.ts` passes, visual review
+  of `.run/shots/latest-hud-combat.png` and `.run/shots/latest-polish.png` confirms the upgrade, and
+  `npm run bench:combat` writes `slowFrames: []`.
+
+- [ ] AB06 Punchy heavy-metal audio and arena announcer overhaul
+  - Upgrade `src/audio/synthMusic.ts` to multi-channel 16-bit heavy-metal riffs (distorted palm-muted power chords,
+    punchy drum kit, bassline, lead melodies) with distinct race and menu energy.
+  - Upgrade `src/audio/voiceSynth.ts` and `src/audio/sfx.ts` with clearer stadium-PA announcer vocalization,
+    RPM-linked multi-harmonic engine + gear shifts, drift tire screech, and metallic ramming crunch.
+  Done when: `npx vitest run tests/audio.test.ts` passes with coverage for the upgraded music/SFX/announcer
+  without touching `window.speechSynthesis`, and `npm run verify` passes.
+
+- [ ] AB07 Final visual audit and double-green verification
+  - Run `npm run bench:combat` (`slowFrames: []`, `programsBefore === programsAfter`) and `npm run verify` twice
+    in a row; visually verify final screenshots and record both verify runs in `docs/STATE.md`.
+  Done when: `npm run verify` passes twice in a row and `docs/STATE.md` quotes the last lines of both runs.
