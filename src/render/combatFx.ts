@@ -11,9 +11,19 @@ export function buildCombatFx(): CombatFxHandle {
   const group = new THREE.Group();
   group.name = 'combat-fx';
 
-  // Projectile meshes
-  const projectileGeo = new THREE.SphereGeometry(0.38, 8, 8);
-  const projectileMat = new THREE.MeshBasicMaterial({ color: 0xffea00 });
+  // Directional glowing plasma bolt projectile meshes (hot core + outer trail aura)
+  const projCoreGeo = new THREE.CylinderGeometry(0.14, 0.14, 1.35, 8);
+  projCoreGeo.rotateZ(Math.PI / 2);
+  const projCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const projAuraGeo = new THREE.CylinderGeometry(0.28, 0.22, 1.85, 8);
+  projAuraGeo.rotateZ(Math.PI / 2);
+  const projAuraMat = new THREE.MeshBasicMaterial({
+    color: 0xffd000,
+    transparent: true,
+    opacity: 0.72,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
 
   // Spiked floating disk mine parts
   const mineBaseGeo = new THREE.CylinderGeometry(0.85, 0.95, 0.22, 16);
@@ -54,7 +64,7 @@ export function buildCombatFx(): CombatFxHandle {
   const explosionRingGeo = new THREE.RingGeometry(0.8, 1.5, 24);
 
   // Dynamic mesh pools
-  const projMeshes: THREE.Mesh[] = [];
+  const projMeshes: THREE.Group[] = [];
   const mineMeshes: THREE.Group[] = [];
   const pickupMeshes: THREE.Mesh[] = [];
   const explosionGroups: THREE.Group[] = [];
@@ -156,10 +166,11 @@ export function buildCombatFx(): CombatFxHandle {
   const MAX_EXPLOSIONS = 16;
 
   for (let k = 0; k < MAX_PROJECTILES; k++) {
-    const m = new THREE.Mesh(projectileGeo, projectileMat);
-    m.visible = false;
-    group.add(m);
-    projMeshes.push(m);
+    const pg = new THREE.Group();
+    pg.add(new THREE.Mesh(projCoreGeo, projCoreMat), new THREE.Mesh(projAuraGeo, projAuraMat));
+    pg.visible = false;
+    group.add(pg);
+    projMeshes.push(pg);
   }
 
   for (let k = 0; k < MAX_MINES; k++) {
@@ -208,6 +219,7 @@ export function buildCombatFx(): CombatFxHandle {
           const p = combat.projectiles[projOffset + i]!;
           m.visible = true;
           m.position.copy(toThree(p.pos.x, p.pos.y, p.z));
+          m.rotation.y = Math.atan2(p.vel.y, p.vel.x);
         } else {
           m.visible = false;
         }

@@ -14,11 +14,11 @@ export interface HudHandle {
 const FONT = `'Press Start 2P', monospace`;
 const SHADOW = '3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000';
 
-/** Small inline SVG icons for the three charge slots: forward gun, drop mine, boost. */
+/** Crisp beveled 16-bit inline SVG icons for forward weapon, drop mine, and boost. */
 const ICONS = {
-  forward: `<svg width="34" height="26" viewBox="0 0 34 26"><rect x="2" y="9" width="22" height="8" fill="#d8d8d8" stroke="#000" stroke-width="2"/><rect x="24" y="11" width="8" height="4" fill="#9a9a9a" stroke="#000" stroke-width="2"/><rect x="6" y="17" width="6" height="7" fill="#9a9a9a" stroke="#000" stroke-width="2"/></svg>`,
-  drop: `<svg width="30" height="26" viewBox="0 0 30 26"><rect x="4" y="6" width="22" height="16" rx="2" fill="#d8d8d8" stroke="#000" stroke-width="2"/><rect x="9" y="10" width="12" height="8" fill="#555" stroke="#000" stroke-width="2"/><rect x="12" y="2" width="6" height="4" fill="#9a9a9a" stroke="#000" stroke-width="2"/></svg>`,
-  boost: `<svg width="26" height="26" viewBox="0 0 26 26"><path d="M8 2 L18 2 L18 6 L14 6 L14 20 L18 24 L8 24 L12 20 L12 6 L8 6 Z" fill="#d8d8d8" stroke="#000" stroke-width="2"/><path d="M10 24 L13 18 L16 24" fill="#ff6a00"/></svg>`,
+  forward: `<svg width="36" height="26" viewBox="0 0 36 26"><rect x="2" y="8" width="22" height="9" rx="1" fill="#e2e8f0" stroke="#000" stroke-width="2"/><rect x="4" y="10" width="18" height="3" fill="#94a3b8"/><rect x="24" y="10" width="8" height="5" fill="#cbd5e1" stroke="#000" stroke-width="2"/><circle cx="33" cy="12.5" r="2.5" fill="#38bdf8"/><rect x="6" y="17" width="7" height="7" fill="#64748b" stroke="#000" stroke-width="2"/></svg>`,
+  drop: `<svg width="32" height="26" viewBox="0 0 32 26"><rect x="4" y="6" width="24" height="16" rx="3" fill="#cbd5e1" stroke="#000" stroke-width="2"/><rect x="9" y="10" width="14" height="8" fill="#334155" stroke="#000" stroke-width="2"/><circle cx="16" cy="14" r="2.6" fill="#ef4444"/><rect x="13" y="2" width="6" height="4" fill="#94a3b8" stroke="#000" stroke-width="2"/></svg>`,
+  boost: `<svg width="28" height="26" viewBox="0 0 28 26"><path d="M8 2 L20 2 L20 6 L16 6 L16 19 L20 23 L8 23 L12 19 L12 6 L8 6 Z" fill="#e2e8f0" stroke="#000" stroke-width="2"/><path d="M10 25 L14 17 L18 25" fill="#f97316"/><path d="M12 24 L14 19 L16 24" fill="#fde047"/></svg>`,
 };
 
 function slot(id: string, icon: string): HTMLDivElement {
@@ -80,7 +80,9 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
       forwardVal.textContent = String(player.charges ?? player.forwardCharges ?? 0);
       dropVal.textContent = String(player.dropCharges ?? 0);
       boostVal.textContent = String(player.boostCharges ?? 0);
-      laps.textContent = `LAPS ${Math.min(4, Math.max(1, (player.lap?.lap ?? 0) + 1))}`;
+      const lapNum = Math.min(4, Math.max(1, (player.lap?.lap ?? 0) + 1));
+      laps.textContent = `LAPS ${lapNum}`;
+      laps.style.color = lapNum === 4 ? '#facc15' : '#ffffff';
 
       const hp = Math.max(0, player.armor);
       const lit = Math.ceil(hp / 100);
@@ -94,6 +96,11 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
           : low
             ? 'radial-gradient(circle at 35% 35%, #ffb3b3, #e01010 55%, #600)'
             : 'radial-gradient(circle at 35% 35%, #d8ffb0, #2fd12f 55%, #0b5a0b)';
+        s.style.boxShadow = i >= lit
+          ? 'none'
+          : low
+            ? '0 0 10px rgba(239, 68, 68, 0.95)'
+            : '0 0 6px rgba(74, 222, 128, 0.55)';
       });
     },
   };

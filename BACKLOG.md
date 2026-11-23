@@ -322,7 +322,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   Done when: `npx playwright test e2e/screens.spec.ts e2e/progression.spec.ts e2e/championship.spec.ts` passes,
   all menu screenshots fill the viewport with cohesive art, and `docs/ASSETS.md` lists every asset.
 
-- [ ] AB05 Arcade HUD polish and combat/impact visual juice
+- [x] AB05 Arcade HUD polish and combat/impact visual juice
   - Polish in-race HUD (`src/ui/hud.ts`) with crisp beveled 16-bit weapon icons and pulsing low-armor warnings
     matching `docs/ART-TARGET.md`.
   - Upgrade pooled combat FX (`src/render/combatFx.ts`, `src/render/particles.ts`): glowing plasma bolts with

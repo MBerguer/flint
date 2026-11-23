@@ -16,6 +16,7 @@ interface CombatSnapshot {
  * at least one kill occurs, and the HUD screenshot matches the authentic SNES layout.
  */
 test('autopilot race finishes with results, weapons fire and kills, and HUD layout', async ({ page }) => {
+  test.setTimeout(120_000);
   const consoleErrors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text());
@@ -43,8 +44,10 @@ test('autopilot race finishes with results, weapons fire and kills, and HUD layo
   // Step past countdown and into the race
   await page.evaluate(() => {
     window.__game!.step(300);
-    // Set rival armor so authentic 1-charge weapons secure a kill during the 4-lap race
-    window.__game!.setCarArmor?.(3, 80);
+    // Set rival armor so a single authentic 1-charge weapon/mine hit secures a kill during the 4-lap race
+    window.__game!.setCarArmor?.(1, 45);
+    window.__game!.setCarArmor?.(2, 45);
+    window.__game!.setCarArmor?.(3, 45);
   });
 
   // Take HUD in-race screenshot

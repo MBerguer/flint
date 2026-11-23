@@ -1,8 +1,13 @@
 # State of Flint Racer
 
-Last updated: Milestone AB04 complete (Visual & Sensory Overhaul Pass AB04 achieved: 12 original 16-bit SNES-style art assets generated and integrated — 6 full-viewport scene backdrops + 6 high-detail driver portraits — documented in docs/ASSETS.md; screens, progression, and championship e2e tests all green).
+Last updated: Milestone AB05 complete (Visual & Sensory Overhaul Pass AB05 achieved: beveled 16-bit HUD weapon icons with glowing low-armor and final-lap feedback, directional glowing plasma bolts with additive aura trails in fixed pool; hud, raceCombat, and polish e2e specs green; bench:combat at 149 fps with 0 slow frames).
 
 ## What Works
+
+- **Arcade HUD Polish & Combat/Impact Visual Juice (AB05):**
+  - Upgraded `src/ui/hud.ts` with beveled 16-bit SVG weapon icons (cyan plasma tip, glowing red mine strobe, orange-gold boost jet flame), glowing green/red armor sphere shadows, and golden final-lap (`LAPS 4`) highlight while keeping all canonical HUD locators intact.
+  - Upgraded `src/render/combatFx.ts` projectiles from plain spheres to directional glowing plasma bolts (hot-white core + additive golden aura aligned along velocity) in the existing pre-allocated pool (`programsBefore=43 === programsAfter=43`).
+  - Proved by `npx playwright test e2e/hud.spec.ts e2e/raceCombat.spec.ts e2e/polish.spec.ts` (all passing) and `npm run bench:combat` (`149 fps avg, maxFrame=34.5 ms, 0 slow frames`).
 
 - **Full-Screen Illustrated 16-Bit Menus & High-Detail Portraits (AB04):**
   - Generated and optimized 12 original 16-bit heavy-metal sci-fi art assets in `public/assets/art/` (catalogued in `docs/ASSETS.md`):
