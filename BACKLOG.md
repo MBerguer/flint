@@ -331,7 +331,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   of `.run/shots/latest-hud-combat.png` and `.run/shots/latest-polish.png` confirms the upgrade, and
   `npm run bench:combat` writes `slowFrames: []`.
 
-- [ ] AB06 Punchy heavy-metal audio and arena announcer overhaul
+- [x] AB06 Punchy heavy-metal audio and arena announcer overhaul
   - Upgrade `src/audio/synthMusic.ts` to multi-channel 16-bit heavy-metal riffs (distorted palm-muted power chords,
     punchy drum kit, bassline, lead melodies) with distinct race and menu energy.
   - Upgrade `src/audio/voiceSynth.ts` and `src/audio/sfx.ts` with clearer stadium-PA announcer vocalization,

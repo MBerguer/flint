@@ -10,6 +10,8 @@ export type SfxId =
   | 'sfx_pickup_armor'
   | 'sfx_nitro'
   | 'sfx_jump'
+  | 'sfx_drift'
+  | 'sfx_ram'
   | 'sfx_finish';
 
 export interface AudioOptions {

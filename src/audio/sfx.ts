@@ -1,5 +1,5 @@
 import type { SfxId } from './types';
-import { calculateEngineFrequency } from './soundMap';
+import { calculateGearShiftFrequency } from './soundMap';
 
 /**
  * Procedural Sound Effects Synthesizer
@@ -86,6 +86,12 @@ export class SfxEngine {
       case 'sfx_jump':
         this.playJump(ctx, this.masterGain, now);
         break;
+      case 'sfx_drift':
+        this.playDrift(ctx, this.masterGain, now);
+        break;
+      case 'sfx_ram':
+        this.playRam(ctx, this.masterGain, now);
+        break;
       case 'sfx_finish':
         this.playFinish(ctx, this.masterGain, now);
         break;
@@ -111,7 +117,7 @@ export class SfxEngine {
 
     if (this.engineOsc && this.engineSubOsc && this.engineDetuneOsc && this.engineFilter && this.engineGain) {
       const now = ctx.currentTime;
-      const freq = calculateEngineFrequency(speed, maxSpeed);
+      const freq = calculateGearShiftFrequency(speed, maxSpeed);
       const targetFreq = grounded ? freq : freq * 1.35;
 
       this.engineOsc.frequency.setTargetAtTime(targetFreq, now, 0.04);
@@ -353,5 +359,34 @@ export class SfxEngine {
       osc.start(now + i * 0.08);
       osc.stop(now + i * 0.08 + 0.14);
     }
+  }
+
+  private playDrift(ctx: AudioContext, dest: AudioNode, now: number): void {
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.14), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.6;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1650, now);
+    bp.Q.setValueAtTime(6.0, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    src.connect(bp); bp.connect(gain); gain.connect(dest);
+    src.start(now); src.stop(now + 0.14);
+  }
+
+  private playRam(ctx: AudioContext, dest: AudioNode, now: number): void {
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.16);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.45, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain); gain.connect(dest);
+    osc.start(now); osc.stop(now + 0.16);
   }
 }

@@ -86,3 +86,15 @@ export function calculateEngineFrequency(speed: number, maxSpeed: number): numbe
   // Idle at 55 Hz (A1), redline up to 260 Hz
   return 55 + ratio * 205;
 }
+
+/**
+ * Calculates a 4-gear stepped RPM frequency curve for punchier arcade engine revving.
+ */
+export function calculateGearShiftFrequency(speed: number, maxSpeed: number): number {
+  const ratio = Math.max(0, Math.min(1.2, speed / Math.max(1, maxSpeed)));
+  if (ratio < 0.05) return 55;
+  const gear = Math.min(3, Math.floor(ratio * 3.8));
+  const gearMin = gear * 0.25;
+  const inGear = Math.max(0, Math.min(1, (ratio - gearMin) / 0.28));
+  return 72 + gear * 26 + inGear * 115;
+}

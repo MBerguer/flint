@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mapEventToSfx, mapEventToLarryPhrase, calculateEngineFrequency } from '../src/audio/soundMap';
+import { mapEventToSfx, mapEventToLarryPhrase, calculateEngineFrequency, calculateGearShiftFrequency } from '../src/audio/soundMap';
 import { AudioSystem } from '../src/audio/audioSystem';
 import type { SimEvent } from '../src/sim/events';
 
@@ -140,5 +140,25 @@ describe('audio system options & muting', () => {
     const voiceSpy = vi.spyOn(audio.announcer.voice, 'speakPhrase');
     audio.announcer.speak('Snake jams into first!', true);
     expect(voiceSpy).toHaveBeenCalledWith('Snake jams into first!');
+  });
+
+  it('supports gear-shift RPM curve, race/menu track switching, and drift/ram SFX', () => {
+    const idle = calculateGearShiftFrequency(0, 38);
+    const gear1High = calculateGearShiftFrequency(9, 38);
+    const gear2Low = calculateGearShiftFrequency(10.5, 38);
+    const topGear = calculateGearShiftFrequency(38, 38);
+    expect(idle).toBe(55);
+    expect(gear1High).toBeGreaterThan(gear2Low); // upshift drops RPM
+    expect(topGear).toBeGreaterThan(220);
+
+    const audio = new AudioSystem();
+    expect(audio.music.getTrack()).toBe('race');
+    audio.setMusicTrack('menu');
+    expect(audio.music.getTrack()).toBe('menu');
+    audio.setMusicTrack('race');
+    expect(audio.music.getTrack()).toBe('race');
+
+    expect(() => audio.sfx.play('sfx_drift')).not.toThrow();
+    expect(() => audio.sfx.play('sfx_ram')).not.toThrow();
   });
 });

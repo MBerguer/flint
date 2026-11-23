@@ -16,9 +16,14 @@ export class SynthMusic {
   private loopTimer: number | null = null;
   private currentTrack: MusicTrack = 'race';
   private stepIndex = 0;
+  private cachedDistCurve: Float32Array<ArrayBuffer> | null = null;
 
   constructor(muted = false) {
     this.isMuted = muted;
+  }
+
+  public getTrack(): MusicTrack {
+    return this.currentTrack;
   }
 
   private initContext(): AudioContext | null {
@@ -95,19 +100,28 @@ export class SynthMusic {
 
   private playPowerChord(ctx: AudioContext, dest: AudioNode, time: number, rootFreq: number, dur: number): void {
     const freqs = [rootFreq, rootFreq * 1.498, rootFreq * 2.0];
+    if (!this.cachedDistCurve) this.cachedDistCurve = this.makeDistortionCurve(36);
     const waveShaper = ctx.createWaveShaper();
-    waveShaper.curve = this.makeDistortionCurve(32);
+    waveShaper.curve = this.cachedDistCurve;
     waveShaper.oversample = '2x';
+
+    // Guitar amp cabinet EQ: crunchy midrange presence + tight cabinet lowpass
+    const presence = ctx.createBiquadFilter();
+    presence.type = 'peaking';
+    presence.frequency.setValueAtTime(2400, time);
+    presence.Q.setValueAtTime(1.6, time);
+    presence.gain.setValueAtTime(6, time);
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(2600, time);
+    filter.frequency.setValueAtTime(3200, time);
 
     const chordGain = ctx.createGain();
-    chordGain.gain.setValueAtTime(0.22, time);
+    chordGain.gain.setValueAtTime(0.24, time);
     chordGain.gain.exponentialRampToValueAtTime(0.001, time + dur);
 
-    waveShaper.connect(filter);
+    waveShaper.connect(presence);
+    presence.connect(filter);
     filter.connect(chordGain);
     chordGain.connect(dest);
 

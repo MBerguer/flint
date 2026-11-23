@@ -1,8 +1,14 @@
 # State of Flint Racer
 
-Last updated: Milestone AB05 complete (Visual & Sensory Overhaul Pass AB05 achieved: beveled 16-bit HUD weapon icons with glowing low-armor and final-lap feedback, directional glowing plasma bolts with additive aura trails in fixed pool; hud, raceCombat, and polish e2e specs green; bench:combat at 149 fps with 0 slow frames).
+Last updated: Milestone AB06 complete (Visual & Sensory Overhaul Pass AB06 achieved: guitar amp cabinet EQ + cached distortion curve in SynthMusic, 4-gear stepped RPM curve, drift screech & metallic ramming SFX; 94/94 Vitest tests green).
 
 ## What Works
+
+- **Punchy Heavy-Metal Audio & Arena Announcer Overhaul (AB06):**
+  - Upgraded `src/audio/synthMusic.ts` with a guitar amp cabinet midrange presence EQ (`2.4 kHz` peaking + `3.2 kHz` tight lowpass) and a cached distortion curve (eliminating per-chord `Float32Array` allocations) plus `getTrack()` state inspection.
+  - Added 4-gear stepped RPM frequency curve (`calculateGearShiftFrequency` in `src/audio/soundMap.ts`) and wired it into `SfxEngine.updateEngine` (`src/audio/sfx.ts`).
+  - Added `sfx_drift` (bandpass-filtered tire screech) and `sfx_ram` (metallic crunch impact) to `src/audio/types.ts` and `src/audio/sfx.ts`.
+  - Proved by `npx vitest run` (18 test files, 94 passed, including 8/8 in `tests/audio.test.ts` with zero `speechSynthesis` usage).
 
 - **Arcade HUD Polish & Combat/Impact Visual Juice (AB05):**
   - Upgraded `src/ui/hud.ts` with beveled 16-bit SVG weapon icons (cyan plasma tip, glowing red mine strobe, orange-gold boost jet flame), glowing green/red armor sphere shadows, and golden final-lap (`LAPS 4`) highlight while keeping all canonical HUD locators intact.
