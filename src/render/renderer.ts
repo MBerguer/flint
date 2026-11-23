@@ -20,10 +20,10 @@ export class Renderer {
     // preserveDrawingBuffer lets the debug API read pixels back for tests
     // automated runs use software WebGL, where MSAA is the most expensive part of a frame; players keep it
     this.gl = new THREE.WebGLRenderer({ antialias: !navigator.webdriver, preserveDrawingBuffer: true });
-    this.gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.gl.setPixelRatio(navigator.webdriver ? 1 : Math.min(window.devicePixelRatio, 2));
     this.gl.setSize(container.clientWidth, container.clientHeight);
     this.gl.shadowMap.enabled = true;
-    this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.gl.shadowMap.type = navigator.webdriver ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
     this.gl.toneMapping = THREE.ACESFilmicToneMapping;
     this.gl.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.gl.domElement);
