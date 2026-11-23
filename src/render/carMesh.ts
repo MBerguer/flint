@@ -4,6 +4,11 @@ import { carSpeed, type CarState } from '../sim/car';
 import { toThree } from './coords';
 import { createVehicleModel, type CarModelType } from './carModels';
 import { getContactShadowTexture } from './textures';
+import {
+  createCarVisualPhysics,
+  stepCarVisualPhysics,
+  type CarVisualPhysicsState,
+} from './carPhysicsFx';
 
 export { type CarModelType } from './carModels';
 
@@ -12,6 +17,7 @@ export interface CarMeshHandle {
   wheels: THREE.Object3D[];
   bodyGroup?: THREE.Group;
   shadow?: THREE.Mesh;
+  visualPhysics?: CarVisualPhysicsState;
 }
 
 export const CAR_COLORS: number[] = [
@@ -38,15 +44,30 @@ export function buildCar(color: number = 0xff3b30, model: CarModelType = 'dirtDe
   shadow.renderOrder = 1;
   handle.group.add(shadow);
   handle.shadow = shadow;
+  handle.visualPhysics = createCarVisualPhysics(handle.bodyGroup?.position.y ?? 0);
   return handle;
 }
 
-/** Follows the sim car: position, heading, contact shadow height, and wheels spinning with the car speed. */
+/** Follows the sim car: position, heading, spring-damper roll/pitch/suspension bounce, shadow, and spinning wheels. */
 export function updateCar(handle: CarMeshHandle, car: CarState, dt: number): void {
   handle.group.position.copy(toThree(car.pos.x, car.pos.y, car.z));
   handle.group.rotation.y = car.heading;
   const spin = (carSpeed(car) * dt) / 0.35;
   for (const wheel of handle.wheels) wheel.rotation.x += spin;
+
+  if (handle.visualPhysics && handle.bodyGroup) {
+    stepCarVisualPhysics(handle.visualPhysics, car, dt);
+    handle.bodyGroup.position.y = handle.visualPhysics.baseBodyY + handle.visualPhysics.bounceY;
+    handle.bodyGroup.rotation.z = handle.visualPhysics.pitch;
+    handle.bodyGroup.rotation.x = handle.visualPhysics.roll;
+
+    // Subtle visual front-wheel steering yaw for 4-wheeled vehicles (first 2 wheels are front axle)
+    if (handle.wheels.length === 4) {
+      const steerYaw = Math.max(-0.28, Math.min(0.28, -handle.visualPhysics.lateralSpeed * 0.025));
+      handle.wheels[0]!.rotation.y = Math.PI / 2 + steerYaw;
+      handle.wheels[1]!.rotation.y = Math.PI / 2 + steerYaw;
+    }
+  }
 
   if (handle.shadow) {
     const airHeight = car.grounded ? 0 : Math.max(0, car.z - PLATEAU_BASE);

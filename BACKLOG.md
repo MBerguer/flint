@@ -305,7 +305,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   `.run/shots/latest-showroom.png` and `.run/shots/latest-screen-dealer.png` confirms sculpted metallic vehicles,
   and `npm run verify` passes.
 
-- [ ] AB03 Visual suspension physics, chassis roll/pitch, and pooled skid marks
+- [x] AB03 Visual suspension physics, chassis roll/pitch, and pooled skid marks
   - Keep `src/sim/` pure and deterministic; add a visual-physics presentation layer (`src/render/carPhysicsFx.ts`)
     driven by sim deltas: chassis pitch on throttle/brake/boost, body roll in corners, spring-damper suspension
     compression on jump landings and hits, spinning/steering wheels, and pooled zero-GC skid marks on hard drifts.

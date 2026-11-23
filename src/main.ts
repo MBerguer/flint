@@ -318,12 +318,10 @@ const loop = new FixedLoop({
     }
     for (const c of cars) {
       if (c.grounded) {
-        if (c.boostTimer > 0 || Math.hypot(c.vel.x, c.vel.y) > 18) {
-          particles.emitExhaust(c.pos, c.z, c.heading, c.boostTimer > 0);
-        }
-        if (c.armor < 300) {
-          particles.emitDamageSmoke(c.pos, c.z, c.heading, (300 - c.armor) / 300);
-        }
+        if (c.boostTimer > 0 || Math.hypot(c.vel.x, c.vel.y) > 18) particles.emitExhaust(c.pos, c.z, c.heading, c.boostTimer > 0);
+        if (c.armor < 300) particles.emitDamageSmoke(c.pos, c.z, c.heading, (300 - c.armor) / 300);
+        const lat = Math.abs(-c.vel.x * Math.sin(c.heading) + c.vel.y * Math.cos(c.heading));
+        if (lat > 5.5 && c.model !== 'havac') particles.emitSkidMark(c.pos, c.z, c.heading);
       }
     }
     if (hazards.length > 0) {

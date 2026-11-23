@@ -1,8 +1,14 @@
 # State of Flint Racer
 
-Last updated: Milestone AB02 complete (Visual & Sensory Overhaul Pass AB02 achieved: all 5 vehicles upgraded to sculpted multi-part metallic/clearcoat silhouettes with mounted weapons, suspension struts, V8 blower, cockpit driver, spoiler wing, armored turret, and plasma nacelles; showroom, refChem6, and probe e2e specs all passing).
+Last updated: Milestone AB03 complete (Visual & Sensory Overhaul Pass AB03 achieved: spring-damper chassis pitch/roll/suspension bounce, visual front-wheel steering, and zero-GC pooled skid marks; all 93 unit tests green and bench:combat at 154 fps with 0 slow frames and programsBefore=43 === programsAfter=43).
 
 ## What Works
+
+- **Visual Suspension Physics, Chassis Roll/Pitch & Pooled Skid Marks (AB03):**
+  - Added pure presentation-layer spring-damper chassis physics in `src/render/carPhysicsFx.ts` driven strictly by sim deltas without mutating `src/sim/` (`CarState`): nose pitch up on accel/boost and dive on braking, outward roll in corners, and vertical squash/rebound on jump landings and damage hits.
+  - Wired chassis roll/pitch/bounce and front-wheel steering yaw in `src/render/carMesh.ts`.
+  - Added zero-GC ring-buffered `InstancedMesh` tire skid-mark pool (`src/render/skidMarks.ts`, 280 pre-allocated instances compiled at boot) wired into `src/render/particles.ts` and triggered during hard lateral drifts in `src/main.ts`.
+  - Proved by `tests/carPhysicsFx.test.ts` (2 tests passing; 93/93 total Vitest tests) and `npm run bench:combat` (`154 fps avg, 0 slow frames, programsBefore=43, programsAfter=43`).
 
 - **High-Detail Sculpted Car Models & Mounted Weapons (AB02):**
   - Upgraded Dirt Devil and Marauder in `src/render/monsterTruck.ts`: clearcoat metallic paint, flared wheel fenders, deep-dish chrome rims, visible red coil-over shock struts, chrome V8 supercharger blower with red intake (Marauder), seated driver with helmet/visor and full chrome roll cage (Dirt Devil), twin nose-mounted VK Plasma Rifle barrels, rear Slip Sauce oil chute, and dual Locust Jump Jet thruster nozzles.

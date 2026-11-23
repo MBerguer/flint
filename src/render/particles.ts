@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { toThree } from './coords';
+import { createSkidMarks } from './skidMarks';
 import type { Vec2 } from '../sim/types';
 
 export interface Particle {
@@ -20,12 +21,15 @@ export interface ParticlesHandle {
   emitExplosion(pos: Vec2, z: number): void;
   emitMuzzleFlash(pos: Vec2, z: number, heading: number): void;
   emitSparks(pos: Vec2, z: number): void;
+  emitSkidMark(pos: Vec2, z: number, heading: number): void;
   update(dt: number): void;
 }
 
 export function createParticlesSystem(): ParticlesHandle {
   const group = new THREE.Group();
   group.name = 'particles-system';
+  const skidMarks = createSkidMarks();
+  group.add(skidMarks.mesh);
 
   const MAX_PARTICLES = 600;
   interface PooledParticle {
@@ -317,6 +321,10 @@ export function createParticlesSystem(): ParticlesHandle {
           -0.4,
         );
       }
+    },
+
+    emitSkidMark(pos: Vec2, z: number, heading: number) {
+      skidMarks.emit(pos.x, pos.y, z, heading);
     },
 
     update(dt: number) {
