@@ -1,8 +1,15 @@
 # State of Flint Racer
 
-Last updated: Milestone AA05 complete (Honesty pass Review 7 AA01-AA05 100% achieved: coverage map verified with line citations, lap ammo refills & zero kill ammo, ramming/falling damage model, authentic start announcer phrases, Floyd hints & Fast Eddie repaint; npm run verify green twice in a row).
+Last updated: Milestone AB01 complete (Visual & Sensory Overhaul Pass AB01 achieved: cached procedural PBR textures for all 6 planets' roads, curbs, walls, columns, and below-plateau ground; soft car contact shadows; horizon-covering ground plane eliminating black void cutoffs; start-grid curvature alignment fixing car 4 rail clipping; bench:combat at 161 fps with 0 slow frames).
 
 ## What Works
+
+- **PBR Procedural Textures, Contact Shadows & Environmental Depth (AB01):**
+  - Added deterministic procedural PBR texture generator in `src/render/textures.ts` (`createRoadPBR`, `createMetalPanelPBR`, `createGroundPBR`, `getContactShadowTexture`) generating cached albedo, bump, and roughness maps with zero per-frame allocations.
+  - Wired PBR materials and proper UV tiling across road, curbs, cliff walls, plateau columns, and below-plateau ground in `src/render/trackKit.ts`, and expanded `MARGIN_TILES` to `18` so planetary terrain extends past the horizon on all 6 planets with zero black void cutoffs.
+  - Added height-reactive soft contact shadow planes under every car in `src/render/carMesh.ts`.
+  - Updated `createStartGrid` in `src/sim/race.ts` to follow centerline arc-length curvature behind the start line with clamped lateral offsets, eliminating outer-rail clipping on car `4TH`.
+  - Proved by `npx playwright test e2e/trackKit.spec.ts e2e/probe.spec.ts e2e/refChem6.spec.ts` (8 passed) and `npm run bench:combat` (`161 fps avg, 0 slow frames, programsBefore=41, programsAfter=41`).
 
 - **Verify Stays Green (AA05):**
   - Executed `npm run verify` twice in succession; both passed completely green (exit 0) covering static guards (`scripts/guards.sh`), TypeScript typechecking (`tsc --noEmit`), Vitest unit tests (17 suites, 91 tests), Vite production build (`vite build`), and Playwright end-to-end tests (29 tests across all 6 planets).

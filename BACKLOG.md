@@ -283,7 +283,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
 
 ## Visual & Sensory Overhaul Pass (AB01-AB07): 2025 look faithful to Rock n' Roll Racing (1993)
 
-- [ ] AB01 PBR procedural textures, contact shadows, and environmental depth
+- [x] AB01 PBR procedural textures, contact shadows, and environmental depth
   - Add cached procedural PBR texture generator (`src/render/textures.ts`, pre-built at boot, zero runtime GC) with
     albedo, bump/normal, and roughness maps for all 6 planets (Chem VI dark riveted metal + glowing red grid,
     Drakonis alien slate, Bogmire wet mud, New Mojave cracked desert tarmac, Nho fractured ice, Inferno scorched

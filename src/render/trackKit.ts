@@ -3,6 +3,7 @@ import { PLATEAU_BASE } from '../data/tuning';
 import { TILE, type TrackGeometry, type TrackSample } from '../sim/track';
 import { toThree } from './coords';
 import type { TrackKitStyle } from './trackStyles';
+import { createGroundPBR, createMetalPanelPBR, createRoadPBR } from './textures';
 
 export type { TrackKitStyle } from './trackStyles';
 export {
@@ -44,31 +45,6 @@ const frameOf = (s: TrackSample): Frame => ({
 /** Point at signed lateral offset `d` from the centerline (positive = left), at height `z`. */
 const at = (f: Frame, d: number, z: number, out = new THREE.Vector3()) =>
   toThree(f.s.pos.x + f.nx * d, f.s.pos.y + f.ny * d, z, out);
-
-function roadTexture(style: TrackKitStyle): THREE.CanvasTexture {
-  const size = 256;
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const g = c.getContext('2d')!;
-  g.fillStyle = `#${new THREE.Color(style.road).getHexString()}`;
-  g.fillRect(0, 0, size, size);
-  // subtle speckle so the asphalt is not a flat colour
-  for (let i = 0; i < 1400; i++) {
-    const v = Math.random() * 18;
-    g.fillStyle = `rgba(${v},${v},${v},0.5)`;
-    g.fillRect(Math.random() * size, Math.random() * size, 2, 2);
-  }
-  g.strokeStyle = `#${new THREE.Color(style.gridLine).getHexString()}`;
-  g.lineWidth = 5;
-  g.strokeRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
-}
 
 function checkerTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -147,7 +123,16 @@ function buildRoad(track: TrackGeometry, style: TrackKitStyle): THREE.Mesh {
     quad(pos, v[0], v[1], v[2], v[3]);
     for (const p of [v[0], v[1], v[2], v[0], v[2], v[3]]) uv.push(...uvOf(p));
   });
-  const mat = new THREE.MeshStandardMaterial({ map: roadTexture(style), roughness: 0.25, metalness: 0, envMapIntensity: 0.2 });
+  const roadPbr = createRoadPBR(style);
+  const mat = new THREE.MeshStandardMaterial({
+    map: roadPbr.map,
+    bumpMap: roadPbr.bumpMap,
+    bumpScale: 0.08,
+    roughnessMap: roadPbr.roughnessMap,
+    roughness: 0.42,
+    metalness: 0.15,
+    envMapIntensity: 0.45,
+  });
   const m = mesh(pos, mat, uv);
   m.name = 'road';
   return m;
@@ -155,28 +140,56 @@ function buildRoad(track: TrackGeometry, style: TrackKitStyle): THREE.Mesh {
 
 function buildCurbsAndWalls(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
   const curb: number[] = [];
+  const curbUv: number[] = [];
   const wall: number[] = [];
+  const wallUv: number[] = [];
   const v = Array.from({ length: 4 }, () => new THREE.Vector3());
+  const pushUvQuad = (out: number[], u0: number, u1: number, v0: number, v1: number) => {
+    out.push(u0, v0, u0, v1, u1, v1, u0, v0, u1, v1, u1, v0);
+  };
   eachSpan(track, (a, b) => {
+    const u0 = a.s.s / 4;
+    const u1 = b.s.s / 4;
     for (const side of [1, -1]) {
       const outer = (f: Frame) => side * (f.s.width / 2);
       const inner = (f: Frame) => side * (f.s.width / 2 - CURB_WIDTH);
       // curb top
       quad(curb, at(a, inner(a), a.z + CURB_HEIGHT, v[0]), at(a, outer(a), a.z + CURB_HEIGHT, v[1]),
         at(b, outer(b), b.z + CURB_HEIGHT, v[2]), at(b, inner(b), b.z + CURB_HEIGHT, v[3]));
+      pushUvQuad(curbUv, u0, u1, 0, 0.5);
       // curb inner face
       quad(curb, at(a, inner(a), a.z, v[0]), at(a, inner(a), a.z + CURB_HEIGHT, v[1]),
         at(b, inner(b), b.z + CURB_HEIGHT, v[2]), at(b, inner(b), b.z, v[3]));
+      pushUvQuad(curbUv, u0, u1, 0.5, 1);
       // cliff wall: from the curb top straight down to the ground
       quad(wall, at(a, outer(a), a.z + CURB_HEIGHT, v[0]), at(a, outer(a), 0, v[1]),
         at(b, outer(b), 0, v[2]), at(b, outer(b), b.z + CURB_HEIGHT, v[3]));
+      pushUvQuad(wallUv, u0, u1, 0, (a.z + CURB_HEIGHT) / 4);
     }
   });
   const g = new THREE.Group();
-  const curbMat = new THREE.MeshStandardMaterial({ color: style.curb, roughness: 0.35, metalness: 0.8, side: THREE.DoubleSide });
-  const wallMat = new THREE.MeshStandardMaterial({ color: style.wall, roughness: 0.8, metalness: 0.3, side: THREE.DoubleSide });
-  const curbMesh = mesh(curb, curbMat);
-  const wallMesh = mesh(wall, wallMat);
+  const curbPbr = createMetalPanelPBR(style.curb, 17);
+  const wallPbr = createMetalPanelPBR(style.wall, 31);
+  const curbMat = new THREE.MeshStandardMaterial({
+    map: curbPbr.map,
+    bumpMap: curbPbr.bumpMap,
+    bumpScale: 0.06,
+    roughnessMap: curbPbr.roughnessMap,
+    roughness: 0.4,
+    metalness: 0.78,
+    side: THREE.DoubleSide,
+  });
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: wallPbr.map,
+    bumpMap: wallPbr.bumpMap,
+    bumpScale: 0.12,
+    roughnessMap: wallPbr.roughnessMap,
+    roughness: 0.78,
+    metalness: 0.35,
+    side: THREE.DoubleSide,
+  });
+  const curbMesh = mesh(curb, curbMat, curbUv);
+  const wallMesh = mesh(wall, wallMat, wallUv);
   // only the road shows car shadows; shadow lookups on the tall walls are pure cost
   curbMesh.receiveShadow = false;
   wallMesh.receiveShadow = false;
@@ -253,12 +266,27 @@ function buildColumns(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
     }
   });
   const g = new THREE.Group();
-  const canMat = new THREE.MeshStandardMaterial({ color: style.column, roughness: 0.25, metalness: 0.9 });
-  const capMat = new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.5, metalness: 0.8 });
+  const canPbr = createMetalPanelPBR(style.column, 53);
+  const canMat = new THREE.MeshStandardMaterial({
+    map: canPbr.map,
+    bumpMap: canPbr.bumpMap,
+    bumpScale: 0.08,
+    roughnessMap: canPbr.roughnessMap,
+    roughness: 0.32,
+    metalness: 0.85,
+  });
+  const capMat = new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.45, metalness: 0.85 });
   const lightMat = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: style.columnLight, emissiveIntensity: 1.2 });
-  const pillarMat = new THREE.MeshStandardMaterial({ color: style.pillar, roughness: 0.7, metalness: 0.2 });
-  g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS, COLUMN_RADIUS, TIER_HEIGHT - 0.5, 10), canMat, cans));
-  g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS * 1.05, COLUMN_RADIUS * 1.05, 0.35, 10, 1, true), capMat, caps));
+  const pillarPbr = createMetalPanelPBR(style.pillar, 79);
+  const pillarMat = new THREE.MeshStandardMaterial({
+    map: pillarPbr.map,
+    bumpMap: pillarPbr.bumpMap,
+    bumpScale: 0.1,
+    roughness: 0.72,
+    metalness: 0.25,
+  });
+  g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS, COLUMN_RADIUS, TIER_HEIGHT - 0.5, 12), canMat, cans));
+  g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS * 1.05, COLUMN_RADIUS * 1.05, 0.35, 12, 1, true), capMat, caps));
   g.add(instanced(new THREE.BoxGeometry(0.3, 0.3, 0.3), lightMat, lights));
   g.add(instanced(new THREE.BoxGeometry(0.9, 1, 0.9), pillarMat, pillars));
   return g;
@@ -292,16 +320,24 @@ export function buildTrackKit(track: TrackGeometry, style: TrackKitStyle): THREE
 }
 
 const GRID_TILES = 8;
-const MARGIN_TILES = 6;
+const MARGIN_TILES = 18;
 const GROUND_COLOR = 0x6b5a3f;
 
-/** Ground plane at z = 0 covering the track and extending to the horizon. */
+/** Ground plane at z = 0 covering the track and extending well beyond the horizon in all directions. */
 export function buildGround(color: THREE.ColorRepresentation = GROUND_COLOR): THREE.Mesh {
   const size = (GRID_TILES + MARGIN_TILES * 2) * TILE;
   const cx = (GRID_TILES / 2) * TILE;
+  const groundPbr = createGroundPBR(color);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(size, size),
-    new THREE.MeshStandardMaterial({ color, roughness: 1 }),
+    new THREE.MeshStandardMaterial({
+      map: groundPbr.map,
+      bumpMap: groundPbr.bumpMap,
+      bumpScale: 0.25,
+      roughnessMap: groundPbr.roughnessMap,
+      roughness: 0.92,
+      metalness: 0.15,
+    }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cx, 0, -cx);

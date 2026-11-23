@@ -14,9 +14,24 @@ const START_Z = PLATEAU_BASE;
  * Start grid of task T011: the 2 x 2 cars behind the start line of DESIGN.md D6. The front row sits one car length
  * behind the line, the back row a full grid further back, two columns wide.
  */
-const FRONT_ROW_GAP = 4;
-const BACK_ROW_GAP = 10;
-const COLUMN_LATERAL = 4;
+const FRONT_ROW_GAP = 3.5;
+const BACK_ROW_GAP = 8.5;
+const COLUMN_LATERAL = 2.3;
+
+/** Finds the closest centerline sample at wrapped arc-length `s`. */
+function sampleAtS(track: TrackGeometry, targetS: number) {
+  const s = ((targetS % track.length) + track.length) % track.length;
+  let best = track.samples[0]!;
+  let bestDiff = Infinity;
+  for (const smp of track.samples) {
+    const diff = Math.abs(smp.s - s);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = smp;
+    }
+  }
+  return best;
+}
 
 /** Half-lap checkpoint distance along the centerline, in world units (DESIGN.md D6). */
 export function halfLapDistance(track: TrackGeometry): number {
@@ -25,27 +40,29 @@ export function halfLapDistance(track: TrackGeometry): number {
 
 /**
  * Creates the start grid: four cars in a 2 x 2 formation behind the start line, all at the plateau height and on
- * the road of the first tile of the centerline (DESIGN.md D6, task T011).
+ * the road of the centerline (DESIGN.md D6, task T011).
  */
 export function createStartGrid(track: TrackGeometry): CarState[] {
-  const start = track.samples[0]!;
-  const forward = { x: Math.cos(start.heading), y: Math.sin(start.heading) };
-  const right = { x: -forward.y, y: forward.x };
   const rows = [
     { gap: FRONT_ROW_GAP, laterals: [-COLUMN_LATERAL, COLUMN_LATERAL] },
     { gap: BACK_ROW_GAP, laterals: [-COLUMN_LATERAL, COLUMN_LATERAL] },
   ];
   const cars: CarState[] = [];
   for (const row of rows) {
+    const smp = sampleAtS(track, track.length - row.gap);
+    const forward = { x: Math.cos(smp.heading), y: Math.sin(smp.heading) };
+    const right = { x: -forward.y, y: forward.x };
+    const maxLat = Math.max(1.6, smp.width / 2 - 2.1);
     for (const lateral of row.laterals) {
+      const clampedLat = Math.max(-maxLat, Math.min(maxLat, lateral));
       cars.push(
         createCar({
           pos: {
-            x: start.pos.x - forward.x * row.gap - right.x * lateral,
-            y: start.pos.y - forward.y * row.gap - right.y * lateral,
+            x: smp.pos.x - right.x * clampedLat,
+            y: smp.pos.y - right.y * clampedLat,
           },
-          z: START_Z,
-          heading: start.heading,
+          z: START_Z + smp.z,
+          heading: smp.heading,
         }),
       );
     }
