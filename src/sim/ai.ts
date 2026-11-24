@@ -7,8 +7,9 @@ import type { InputState, Vec2 } from './types';
  */
 function pointAhead(track: TrackGeometry, s: number, ahead: number): Vec2 {
   const samples = track.samples;
+  const targetS = ((s + ahead) % track.length + track.length) % track.length;
   let j = 0;
-  while (j < samples.length && samples[j]!.s < s + ahead - 1e-9) j += 1;
+  while (j < samples.length && samples[j]!.s < targetS - 1e-9) j += 1;
   if (j >= samples.length) j = 0;
   const smp: TrackSample = samples[j]!;
   return { x: smp.pos.x, y: smp.pos.y };
@@ -19,13 +20,13 @@ function pointAhead(track: TrackGeometry, s: number, ahead: number): Vec2 {
  * drops mines when chased from behind, and activates boost on open straights.
  */
 export function autopilotInput(car: CarState, track: TrackGeometry, cars?: CarState[]): InputState {
-  const proj = projectOnTrack(track, car.pos);
-  const ahead = pointAhead(track, proj.s, 1.5 * TILE);
+  const proj = projectOnTrack(track, car.pos, car.trackIndex);
+  const ahead = pointAhead(track, proj.s, 0.9 * TILE);
   const desired = Math.atan2(ahead.y - car.pos.y, ahead.x - car.pos.x);
   const error = ((desired - car.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-  const steer = Math.max(-1, Math.min(1, error * 1.6));
-  const throttle = Math.max(0.4, 1 - Math.abs(error) * 0.8);
-  const hardTurn = Math.abs(error) > 0.6;
+  const steer = Math.max(-1, Math.min(1, error * 2.2));
+  const throttle = Math.max(0.45, 1 - Math.abs(error) * 0.65);
+  const hardTurn = Math.abs(error) > 0.5;
 
   let fire = false;
   let drop = false;

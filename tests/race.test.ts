@@ -116,4 +116,20 @@ describe('race flow', () => {
     expect(race.results[0]).toEqual({ carIndex: 0, place: 1, points: 400, prize: 10000 });
     expect(race.position).toBe(1);
   }, 20_000);
+
+  it('drops the player to 4th place when stopped and rivals drive past', () => {
+    const cars = createStartGrid(TRACK);
+    const race = createRace();
+    while (race.phase === 'countdown') {
+      stepRace(cars, cars.map(() => controls(0, 0)), TRACK, race, SIM_DT);
+    }
+    for (let i = 0; i < 300; i += 1) {
+      const inputs = cars.map((car, idx) => (idx === 0 ? controls(0, 0) : autopilot(car)));
+      stepRace(cars, inputs, TRACK, race, SIM_DT);
+    }
+    expect(cars[1]!.lap.progress).toBeGreaterThan(50);
+    expect(cars[2]!.lap.progress).toBeGreaterThan(50);
+    expect(cars[3]!.lap.progress).toBeGreaterThan(50);
+    expect(race.position).toBe(4);
+  });
 });

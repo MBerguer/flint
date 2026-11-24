@@ -161,10 +161,13 @@ function buildCurbsAndWalls(track: TrackGeometry, style: TrackKitStyle): THREE.G
       quad(curb, at(a, inner(a), a.z, v[0]), at(a, inner(a), a.z + CURB_HEIGHT, v[1]),
         at(b, inner(b), b.z + CURB_HEIGHT, v[2]), at(b, inner(b), b.z, v[3]));
       pushUvQuad(curbUv, u0, u1, 0.5, 1);
-      // cliff wall: from the curb top straight down to the ground
-      quad(wall, at(a, outer(a), a.z + CURB_HEIGHT, v[0]), at(a, outer(a), 0, v[1]),
-        at(b, outer(b), 0, v[2]), at(b, outer(b), b.z + CURB_HEIGHT, v[3]));
-      pushUvQuad(wallUv, u0, u1, 0, (a.z + CURB_HEIGHT) / 4);
+      // cliff wall: solid cliff down to ground on normal road, sleek 1.8-unit steel bridge deck on elevated overpasses
+      const isOverpass = a.s.z > 2.5 && b.s.z > 2.5;
+      const wallBottomA = isOverpass ? a.z - 1.8 : 0;
+      const wallBottomB = isOverpass ? b.z - 1.8 : 0;
+      quad(wall, at(a, outer(a), a.z + CURB_HEIGHT, v[0]), at(a, outer(a), wallBottomA, v[1]),
+        at(b, outer(b), wallBottomB, v[2]), at(b, outer(b), b.z + CURB_HEIGHT, v[3]));
+      pushUvQuad(wallUv, u0, u1, 0, (a.z + CURB_HEIGHT - wallBottomA) / 4);
     }
   });
   const g = new THREE.Group();
@@ -243,6 +246,7 @@ function buildColumns(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
   const pillars: THREE.Matrix4[] = [];
   const p = new THREE.Vector3();
   everyStep(track, COLUMN_EVERY, (f) => {
+    if (f.s.z > 2.5) return; // keep overpass bridges clear underneath for the lower road
     for (const side of [1, -1]) {
       const edge = side * (f.s.width / 2);
       const top = f.z - 0.4;

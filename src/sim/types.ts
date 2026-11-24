@@ -31,6 +31,8 @@ export interface LapData {
   wrongWayTime: number;
   /** True once the car moved backwards along the centerline for more than the wrong-way threshold. */
   wrongWay: boolean;
+  /** Last projected arc-length s along the track, used to compute exact signed progress deltas. */
+  lastS?: number;
 }
 
 export const createLapData = (): LapData => ({ lap: 0, progress: 0, wrongWayTime: 0, wrongWay: false });

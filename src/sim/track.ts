@@ -147,8 +147,13 @@ export function projectOnTrack(track: TrackGeometry, pos: Vec2, hint?: number): 
       }
     }
   };
-  if (hint === undefined) scan(0, n - 1);
-  else scan(hint - 80, hint + 80);
+  if (hint === undefined) {
+    scan(0, n - 1);
+  } else {
+    scan(hint - 50, hint + 50);
+    // Fallback to global scan only if car was teleported far from previous track sample
+    if (bestD > 400) scan(0, n - 1);
+  }
   const smp = track.samples[best]!;
   const nx = -Math.sin(smp.heading);
   const ny = Math.cos(smp.heading);

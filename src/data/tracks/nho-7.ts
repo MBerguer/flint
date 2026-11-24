@@ -97,8 +97,20 @@ export const NHO_7_PIECES: Piece[] = [
     "width": 0.6
   },
   {
+    "kind": "slope",
+    "len": 2,
+    "rise": 0.3,
+    "width": 0.6
+  },
+  {
     "kind": "straight",
-    "len": 8,
+    "len": 4,
+    "width": 0.6
+  },
+  {
+    "kind": "slope",
+    "len": 2,
+    "rise": -0.3,
     "width": 0.6
   },
   {

@@ -10,6 +10,11 @@ import {
   PLANET_RACES_COUNT,
   type PlanetType,
 } from '../src/sim/championship';
+import { createCar, stepCar } from '../src/sim/car';
+import { autopilotInput } from '../src/sim/ai';
+import { stepLaps } from '../src/sim/race';
+import { PLATEAU_BASE } from '../src/data/tuning';
+import { SIM_DT } from '../src/core/loop';
 
 describe('All 36 tracks build and close', () => {
   it('builds all 36 distinct tracks in the game', () => {
@@ -63,4 +68,41 @@ describe('Championship season visits each track twice', () => {
       }
     }
   });
+});
+
+describe('All 36 tracks overpass & racing trajectory audit', () => {
+  it('has zero flat 2D self-crossings (every crossing has >= 2 units of overpass elevation clearance)', () => {
+    for (const track of getAllTracks()) {
+      const n = track.samples.length;
+      for (let i = 0; i < n; i += 4) {
+        for (let j = i + 60; j < n; j += 4) {
+          if (n - (j - i) < 60) continue;
+          const a = track.samples[i]!;
+          const b = track.samples[j]!;
+          const dist2d = Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y);
+          if (dist2d < 10) {
+            expect(
+              Math.abs(a.z - b.z),
+              `${track.def.id} flat crossing between sample ${i} and ${j}`,
+            ).toBeGreaterThanOrEqual(2.0);
+          }
+        }
+      }
+    }
+  });
+
+  it('completes a clean lap under 30s with zero wrong-way triggers on all 36 tracks', () => {
+    for (const track of getAllTracks()) {
+      const start = track.samples[0]!;
+      const car = createCar({ pos: { x: start.pos.x, y: start.pos.y }, z: PLATEAU_BASE + start.z, heading: start.heading });
+      let wrongWayTicks = 0;
+      for (let step = 0; step < 1800 && car.lap.lap < 1; step++) {
+        stepCar(car, autopilotInput(car, track), track, SIM_DT);
+        stepLaps([car], track, SIM_DT);
+        if (car.lap.wrongWay) wrongWayTicks++;
+      }
+      expect(car.lap.lap, `${track.def.id} must complete lap 1 within 30s`).toBe(1);
+      expect(wrongWayTicks, `${track.def.id} must not trigger false wrongWay`).toBe(0);
+    }
+  }, 20_000);
 });

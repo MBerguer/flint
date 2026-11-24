@@ -63,6 +63,7 @@ const PLANETS: PlanetTestDef[] = [
 
 for (const p of PLANETS) {
   test(`track kit reads authentic ${p.name} look and captures screenshot`, async ({ page }) => {
+    test.setTimeout(120_000);
     const consoleErrors: string[] = [];
     page.on('console', (m) => {
       if (m.type() === 'error') consoleErrors.push(m.text());

@@ -39,8 +39,20 @@ export const DRAKONIS_4_PIECES: Piece[] = [
     "width": 0.6
   },
   {
+    "kind": "slope",
+    "len": 1.5,
+    "rise": 0.3,
+    "width": 0.6
+  },
+  {
     "kind": "straight",
-    "len": 6,
+    "len": 3,
+    "width": 0.6
+  },
+  {
+    "kind": "slope",
+    "len": 1.5,
+    "rise": -0.3,
     "width": 0.6
   },
   {

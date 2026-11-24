@@ -82,7 +82,9 @@ export function stepLaps(cars: CarState[], track: TrackGeometry, dt: number): vo
   const halfLap = halfLapDistance(track);
   for (const car of cars) {
     const data: LapData = car.lap;
-    const sample = track.samples[projectOnTrack(track, car.pos).index]!;
+    const proj = projectOnTrack(track, car.pos, car.trackIndex);
+    car.trackIndex = proj.index;
+    const sample = track.samples[proj.index]!;
     const forward = { x: Math.cos(sample.heading), y: Math.sin(sample.heading) };
     const forwardSpeed = car.vel.x * forward.x + car.vel.y * forward.y;
     const movingBackwards = forwardSpeed < -STOP_EPSILON;
@@ -95,22 +97,27 @@ export function stepLaps(cars: CarState[], track: TrackGeometry, dt: number): vo
       data.wrongWay = false;
     }
 
-    if (movingBackwards) return;
-
-    data.progress += forwardSpeed * dt;
-    if (data.progress < track.length) return;
-
-    const crossedLine = data.progress > halfLap;
-    data.progress -= track.length;
-    if (crossedLine) {
-      data.lap += 1;
-      data.progress = 0;
-      // docs/RESEARCH.md line 449: All charges refill at the end of every lap.
-      car.forwardCharges = car.maxForwardCharges ?? 7;
-      car.dropCharges = car.maxDropCharges ?? 7;
-      car.boostCharges = car.maxBoostCharges ?? 7;
-      car.charges = car.forwardCharges;
+    let ds: number;
+    if (data.lastS === undefined) {
+      ds = forwardSpeed * dt;
+      data.lastS = proj.s;
+    } else {
+      ds = proj.s - data.lastS;
+      if (ds > halfLap) ds -= track.length;
+      else if (ds < -halfLap) ds += track.length;
+      data.lastS = proj.s;
     }
+
+    data.progress = Math.max(-halfLap, data.progress + ds);
+    if (data.progress < track.length) continue;
+
+    data.lap += 1;
+    data.progress -= track.length;
+    // docs/RESEARCH.md line 449: All charges refill at the end of every lap.
+    car.forwardCharges = car.maxForwardCharges ?? 7;
+    car.dropCharges = car.maxDropCharges ?? 7;
+    car.boostCharges = car.maxBoostCharges ?? 7;
+    car.charges = car.forwardCharges;
   }
 }
 

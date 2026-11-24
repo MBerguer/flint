@@ -28,6 +28,8 @@ export interface CarState {
   money: number;
   model?: CarModelType;
   stats?: CarPhysicsStats;
+  /** Cached nearest track sample index so projections stay locked to the current branch on overpasses/hairpins. */
+  trackIndex?: number;
   /** Lap bookkeeping: completed laps, progress along the centerline, wrong-way flag (DESIGN.md D6). */
   lap: LapData;
 }
@@ -131,8 +133,9 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   car.vel.x = forwardComp * forward.x + lateral * right.x;
   car.vel.y = forwardComp * forward.y + lateral * right.y;
 
-  // Track height, slope and jump physics per DESIGN.md 5.3
-  const proj = projectOnTrack(track, car.pos);
+  // Track height, slope and jump physics per DESIGN.md 5.3 — use trackIndex hint so crossings never snap branches
+  const proj = projectOnTrack(track, car.pos, car.trackIndex);
+  car.trackIndex = proj.index;
   const rail = track.samples[proj.index]!;
   const roadZ = PLATEAU_BASE + proj.z;
 

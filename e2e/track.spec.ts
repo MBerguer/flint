@@ -35,3 +35,36 @@ test('loads the chem6 track, renders a real frame and saves the track shot', asy
   const gameErrors = await page.evaluate(() => window.__game!.errors);
   expect([...consoleErrors, ...gameErrors]).toEqual([]);
 });
+
+test('chem6-3 elevated overpass renders cleanly and climbs above the lower road without wrong-way', async ({ page }) => {
+  test.setTimeout(180_000);
+  const consoleErrors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') consoleErrors.push(m.text());
+  });
+  page.on('pageerror', (e) => consoleErrors.push(String(e)));
+
+  await page.goto('/?planet=chem6&race=3');
+  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 60_000 });
+
+  const reachedPeakZ = await page.evaluate(() => {
+    const g = window.__game!;
+    g.setManual(true);
+    g.setAutopilot(true);
+    let maxZ = 0;
+    for (let i = 0; i < 1600; i += 20) {
+      g.step(20);
+      const p = g.snapshot().player as { z: number };
+      if (p.z > maxZ) maxZ = p.z;
+      if (p.z > 19) break;
+    }
+    return maxZ;
+  });
+
+  expect(reachedPeakZ, 'car should climb onto the elevated overpass bridge (z > 19)').toBeGreaterThan(19);
+  mkdirSync('.run/shots', { recursive: true });
+  await page.screenshot({ path: '.run/shots/latest-chem6-overpass.png' });
+
+  const gameErrors = await page.evaluate(() => window.__game!.errors);
+  expect([...consoleErrors, ...gameErrors]).toEqual([]);
+});
