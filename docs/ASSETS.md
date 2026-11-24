@@ -18,6 +18,11 @@ All assets in this repository are either procedurally generated in code or origi
 | `public/assets/art/portrait-katarina.jpg` | 16-bit portrait: Katarina Lyons | Original generated artwork for Flint Racer (CC0 / Project original) |
 | `public/assets/art/portrait-ivanzypher.jpg` | 16-bit portrait: Ivanzypher | Original generated artwork for Flint Racer (CC0 / Project original) |
 | `public/assets/art/portrait-cyberhawk.jpg` | 16-bit portrait: Cyberhawk | Original generated artwork for Flint Racer (CC0 / Project original) |
+| `public/assets/art/portrait-olaf.jpg` | 16-bit portrait: Olaf the Stout | Original generated artwork for Flint Racer (CC0 / Project original) |
+| `public/assets/art/portrait-rip.jpg` | 16-bit portrait: Rip (cybernetic rival) | Original generated artwork for Flint Racer (CC0 / Project original) |
+| `public/assets/art/portrait-eddie.jpg` | 16-bit portrait: Fast Eddie (Car Dealer) | Original generated artwork for Flint Racer (CC0 / Project original) |
+| `public/assets/art/portrait-gordo.jpg` | 16-bit portrait: Gordo the Saurion (Shop) | Original generated artwork for Flint Racer (CC0 / Project original) |
+| `public/assets/art/portrait-braddock.jpg` | 16-bit portrait: Captain Floyd Braddock (Bay 2) | Original generated artwork for Flint Racer (CC0 / Project original) |
 
 ## Bundled Fonts
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CAR_CATALOG, type CarCatalogItem } from '../sim/catalog';
 import type { ChampionshipState } from '../sim/championship';
-import { createPixelCanvas, drawNpcPortrait } from './portraits';
+import { createNpcPortraitEl } from './artAssets';
 import { buildDirtDevil, buildMarauder, buildAirBlade, buildBattleTrak, buildHavac } from '../render/carModels';
 import type { CarMeshHandle } from '../render/carMesh';
 
@@ -61,11 +61,7 @@ export function renderDealerView(
     border-radius: 4px;
     box-sizing: border-box;
   `;
-  const { canvas: eddieCanvas, ctx: eddieCtx } = createPixelCanvas(64, 64);
-  eddieCanvas.style.width = '64px';
-  eddieCanvas.style.height = '64px';
-  drawNpcPortrait(eddieCtx, 'eddie');
-  npcCard.appendChild(eddieCanvas);
+  npcCard.appendChild(createNpcPortraitEl('eddie', 72));
 
   const quote = document.createElement('div');
   quote.style.cssText = 'font-size: 9px; color: #fef08a; line-height: 1.5; text-align: left;';

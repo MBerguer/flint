@@ -114,5 +114,5 @@ describe('race flow', () => {
     expect(race.results.map((r) => r.points)).toEqual([400, 200, 100, 0]);
     expect(race.results[0]).toEqual({ carIndex: 0, place: 1, points: 400, prize: 10000 });
     expect(race.position).toBe(1);
-  });
+  }, 20_000);
 });

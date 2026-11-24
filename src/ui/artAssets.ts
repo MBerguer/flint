@@ -21,6 +21,14 @@ const DRIVER_PORTRAIT_ART: Record<string, string> = {
   katarina: '/assets/art/portrait-katarina.jpg',
   ivanzypher: '/assets/art/portrait-ivanzypher.jpg',
   cyberhawk: '/assets/art/portrait-cyberhawk.jpg',
+  olaf: '/assets/art/portrait-olaf.jpg',
+  rip: '/assets/art/portrait-rip.jpg',
+};
+
+const NPC_PORTRAIT_ART: Record<'eddie' | 'gordo' | 'braddock', string> = {
+  eddie: '/assets/art/portrait-eddie.jpg',
+  gordo: '/assets/art/portrait-gordo.jpg',
+  braddock: '/assets/art/portrait-braddock.jpg',
 };
 
 /**
@@ -74,8 +82,25 @@ export function createDriverPortraitEl(driverId: string, sizePx: number): HTMLEl
   return canvas;
 }
 
-/** Creates a framed NPC portrait element. */
+/** Creates a framed NPC portrait element using generated 16-bit art with canvas fallback. */
 export function createNpcPortraitEl(npc: 'eddie' | 'gordo' | 'braddock', sizePx: number): HTMLElement {
+  const artUrl = NPC_PORTRAIT_ART[npc];
+  if (artUrl) {
+    const img = document.createElement('img');
+    img.src = artUrl;
+    img.alt = npc;
+    img.style.cssText = `
+      width: ${sizePx}px;
+      height: ${sizePx}px;
+      object-fit: cover;
+      border: 3px solid #facc15;
+      border-radius: 3px;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
+      display: block;
+      flex-shrink: 0;
+    `;
+    return img;
+  }
   const { canvas, ctx } = createPixelCanvas(64, 64);
   canvas.style.width = `${sizePx}px`;
   canvas.style.height = `${sizePx}px`;

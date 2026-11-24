@@ -1,8 +1,8 @@
 import { DRIVERS, type ChampionshipState, canAdvance, advanceChampionship } from '../sim/championship';
 import { encodePassword, decodePassword } from '../sim/password';
 import type { ScreenName, ScreenManagerCallbacks } from './screenTypes';
-import { createPixelCanvas, drawNpcPortrait, drawHubIcon } from './portraits';
-import { applyScreenBackdrop, createDriverPortraitEl } from './artAssets';
+import { createPixelCanvas, drawHubIcon } from './portraits';
+import { applyScreenBackdrop, createDriverPortraitEl, createNpcPortraitEl } from './artAssets';
 import { renderShopView } from './shopView';
 import { renderDealerView, type DealerViewHandle } from './dealerView';
 import type { CarModelType } from '../render/carMesh';
@@ -246,7 +246,7 @@ export class ScreenManager {
     // Local rival portrait (Rip or Shred)
     const rivalCol = document.createElement('div');
     rivalCol.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px;';
-    rivalCol.append(createDriverPortraitEl('cyberhawk', 72), Object.assign(document.createElement('div'), { innerText: 'RIP', style: 'font-size: 9px; color: #f87171;' }));
+    rivalCol.append(createDriverPortraitEl('rip', 72), Object.assign(document.createElement('div'), { innerText: 'RIP', style: 'font-size: 9px; color: #f87171;' }));
 
     row.append(p1Col, mid, rivalCol);
     body.appendChild(row);
@@ -294,10 +294,7 @@ export class ScreenManager {
 
     const row = document.createElement('div');
     row.style.cssText = 'display: flex; gap: 12px; align-items: center; background: #0f172a; padding: 10px; border-radius: 4px;';
-    const { canvas, ctx } = createPixelCanvas(64, 64);
-    canvas.style.width = '72px'; canvas.style.height = '72px';
-    drawNpcPortrait(ctx, 'braddock');
-    row.appendChild(canvas);
+    row.appendChild(createNpcPortraitEl('braddock', 76));
 
     const speech = document.createElement('div');
     speech.style.cssText = 'font-size: 8px; color: #facc15; text-align: left; line-height: 1.5;';

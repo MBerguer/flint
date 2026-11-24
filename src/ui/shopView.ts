@@ -8,7 +8,7 @@ import {
   ARMAMENTS,
   MAX_ARMAMENT_CHARGES,
 } from '../sim/catalog';
-import { createPixelCanvas, drawNpcPortrait } from './portraits';
+import { createNpcPortraitEl } from './artAssets';
 
 export interface ShopCatalogItem {
   id: string;
@@ -177,11 +177,7 @@ export function renderShopView(
   // Header row with Gordo's Saurion portrait and dialogue
   const row = document.createElement('div');
   row.style.cssText = 'display: flex; gap: 12px; align-items: center; background: #0f172a; padding: 10px; border-radius: 4px;';
-  const { canvas, ctx } = createPixelCanvas(64, 64);
-  canvas.style.width = '72px';
-  canvas.style.height = '72px';
-  drawNpcPortrait(ctx, 'gordo');
-  row.appendChild(canvas);
+  row.appendChild(createNpcPortraitEl('gordo', 76));
 
   const txt = document.createElement('div');
   txt.style.cssText = 'font-size: 8px; color: #4ade80; text-align: left; line-height: 1.4;';
