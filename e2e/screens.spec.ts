@@ -80,12 +80,21 @@ test('walks through every screen and captures pixel-faithful shots per RESEARCH 
   await page.screenshot({ path: '.run/shots/latest-screen-bay2.png' });
   await page.locator('#flow-container button', { hasText: 'RETURN TO HUB' }).click();
 
-  // 9. Space Travel Screen
+  // 9. Space Travel Cutscene (animated Space Limo + hyperspace starfield)
   await page.evaluate(() => window.__game!.setScreen?.('travel'));
   await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-travel.png' });
 
-  // 10. Password Screen
+  // 9b. Division Promotion & Championship Ending Cutscenes
+  await page.evaluate(() => window.__game!.setScreen?.('promotion'));
+  await assertScreenCoversRaceAndPaused(page);
+  await page.screenshot({ path: '.run/shots/latest-screen-promotion.png' });
+
+  await page.evaluate(() => window.__game!.setScreen?.('ending'));
+  await assertScreenCoversRaceAndPaused(page);
+  await page.screenshot({ path: '.run/shots/latest-screen-ending.png' });
+
+  // 10. Password Screen (with 12-char virtual keypad)
   await page.evaluate(() => window.__game!.setScreen?.('password'));
   await assertScreenCoversRaceAndPaused(page);
   await page.screenshot({ path: '.run/shots/latest-screen-password.png' });

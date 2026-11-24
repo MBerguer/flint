@@ -39,12 +39,12 @@ test('plays from title screen through one race and back to the hub with points a
   snap = (await page.evaluate(() => window.__game!.snapshot())) as any;
   expect(snap.championship.screen).toBe('dealer');
 
-  // 5. Dealer Screen -> Purchase vehicle
+  // 5. Dealer Screen -> Purchase vehicle ($20,000 loan - $18,000 starter car = $2,000 remaining)
   await page.locator('#flow-container button', { hasText: 'PURCHASE VEHICLE' }).click();
   snap = (await page.evaluate(() => window.__game!.snapshot())) as any;
   expect(snap.championship.screen).toBe('hub');
   expect(snap.championship.score).toBe(0);
-  expect(snap.championship.money).toBe(20000);
+  expect(snap.championship.money).toBe(2000);
   expect(snap.championship.raceNumber).toBe(1);
   await page.screenshot({ path: '.run/shots/latest-hub.png' });
 
@@ -78,7 +78,7 @@ test('plays from title screen through one race and back to the hub with points a
   snap = (await page.evaluate(() => window.__game!.snapshot())) as any;
   expect(snap.championship.screen).toBe('hub');
   expect(snap.championship.score).toBeGreaterThan(0);
-  expect(snap.championship.money).toBeGreaterThan(10000);
+  expect(snap.championship.money).toBeGreaterThan(2000);
   expect(snap.championship.raceNumber).toBe(2);
 
   await page.screenshot({ path: '.run/shots/latest-hub-after-race.png' });

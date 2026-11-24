@@ -43,7 +43,7 @@ export interface PlanetSetup {
 export function getPlanetSetup(search: string, raceNumberOverride?: number): PlanetSetup {
   const isInferno = search.includes('planet=inferno');
   const isNho = search.includes('planet=nho');
-  const isMojave = search.includes('planet=mojave') || search.includes('planet=new-mojave');
+  const isMojave = search.includes('planet=mojave') || search.includes('planet=new-mojave') || search.includes('planet=newMojave');
   const isBogmire = search.includes('planet=bogmire');
   const isDrakonis = search.includes('planet=drakonis');
 

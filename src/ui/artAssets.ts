@@ -12,6 +12,9 @@ const SCREEN_BACKDROPS: Partial<Record<ScreenName, string>> = {
   shop: '/assets/art/bg-shop.jpg',
   bay2: '/assets/art/bg-bay2.jpg',
   travel: '/assets/art/bg-travel.jpg',
+  promotion: '/assets/art/bg-bay2.jpg',
+  seasonEnd: '/assets/art/bg-bay2.jpg',
+  ending: '/assets/art/bg-travel.jpg',
 };
 
 const DRIVER_PORTRAIT_ART: Record<string, string> = {

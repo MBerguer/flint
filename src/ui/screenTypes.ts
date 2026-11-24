@@ -10,6 +10,9 @@ export type ScreenName =
   | 'shop'
   | 'bay2'
   | 'travel'
+  | 'promotion'
+  | 'seasonEnd'
+  | 'ending'
   | 'password'
   | 'race';
 
@@ -17,6 +20,7 @@ export interface ScreenManagerCallbacks {
   onStartRace: () => void;
   onOptions: () => void;
   onChampionshipUpdated?: () => void;
+  onNewGame?: () => void;
 }
 
 export interface ScreenContext {

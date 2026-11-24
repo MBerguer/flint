@@ -1,0 +1,158 @@
+// src/ui/raceBanner.ts - In-race countdown/lap/wrong-way banner and ESC pause menu
+
+import type { CarState } from '../sim/car';
+import type { RaceState } from '../sim/race';
+import { ensureArcadeStyles } from './transitions';
+
+export interface RaceBannerHandle {
+  isPaused(): boolean;
+  setPaused(paused: boolean): void;
+  update(race: RaceState, player: CarState, isRacing: boolean): void;
+}
+
+export interface RaceBannerCallbacks {
+  onOptions: () => void;
+  onReturnToHub: () => void;
+  onQuitToTitle: () => void;
+}
+
+export function createRaceBanner(parent: HTMLElement, cb: RaceBannerCallbacks): RaceBannerHandle {
+  ensureArcadeStyles();
+
+  // Top-center arcade status banner (3-2-1-GO, FINAL LAP, WRONG WAY)
+  const banner = document.createElement('div');
+  banner.id = 'race-banner';
+  banner.style.cssText = `
+    display: none;
+    position: fixed;
+    top: 86px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 20px;
+    background: rgba(6, 11, 24, 0.86);
+    border: 3px outset #facc15;
+    border-radius: 4px;
+    color: #facc15;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 16px;
+    text-shadow: 0 2px 0 #7f1d1d, 0 0 12px rgba(250, 204, 21, 0.8);
+    letter-spacing: 2px;
+    pointer-events: none;
+    z-index: 400;
+    text-align: center;
+  `;
+  parent.appendChild(banner);
+
+  // ESC Pause menu overlay
+  const pauseEl = document.createElement('div');
+  pauseEl.id = 'pause-overlay';
+  pauseEl.style.cssText = `
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 7, 18, 0.8);
+    backdrop-filter: blur(3px);
+    z-index: 550;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Press Start 2P', monospace;
+    pointer-events: auto;
+  `;
+
+  const card = document.createElement('div');
+  card.className = 'rnr-screen-enter';
+  card.style.cssText = `
+    background: rgba(8, 15, 30, 0.94);
+    border: 4px outset #3b82f6;
+    border-radius: 6px;
+    padding: 22px;
+    width: 380px;
+    max-width: 92vw;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+  `;
+
+  const title = document.createElement('div');
+  title.innerText = 'PAUSED';
+  title.style.cssText = 'font-size: 16px; color: #facc15; margin-bottom: 6px;';
+  card.appendChild(title);
+
+  let paused = false;
+  let currentlyRacing = false;
+  let goFlashTicks = 0;
+  let lastPhase = '';
+
+  const setPaused = (v: boolean) => {
+    paused = v;
+    pauseEl.style.display = paused ? 'flex' : 'none';
+  };
+
+  const makeBtn = (label: string, onClick: () => void, bg = '#1e3a8a') => {
+    const b = document.createElement('button');
+    b.innerText = label;
+    b.style.cssText = `background:${bg}; border:3px outset #60a5fa; border-radius:4px; color:#fff; font-family:inherit; font-size:10px; padding:10px 12px; cursor:pointer;`;
+    b.onclick = onClick;
+    return b;
+  };
+
+  card.append(
+    makeBtn('RESUME RACE', () => setPaused(false), '#16a34a'),
+    makeBtn('OPTIONS / F/X', () => cb.onOptions(), '#4f46e5'),
+    makeBtn('RETURN TO HUB', () => { setPaused(false); cb.onReturnToHub(); }, '#ea580c'),
+    makeBtn('QUIT TO TITLE', () => { setPaused(false); cb.onQuitToTitle(); }, '#dc2626'),
+  );
+  pauseEl.appendChild(card);
+  parent.appendChild(pauseEl);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && currentlyRacing) {
+      setPaused(!paused);
+    }
+  });
+
+  return {
+    isPaused: () => paused,
+    setPaused,
+    update(race: RaceState, player: CarState, isRacing: boolean): void {
+      currentlyRacing = isRacing;
+      if (!isRacing) {
+        banner.style.display = 'none';
+        if (paused) setPaused(false);
+        return;
+      }
+
+      if (lastPhase === 'countdown' && race.phase === 'race') {
+        goFlashTicks = 75;
+      }
+      lastPhase = race.phase;
+
+      if (race.phase === 'countdown') {
+        const secs = Math.max(1, Math.ceil(race.countdown));
+        banner.textContent = secs === 3 ? 'READY... 3' : secs === 2 ? 'SET... 2' : '1...';
+        banner.style.color = secs === 1 ? '#4ade80' : '#facc15';
+        banner.style.borderColor = secs === 1 ? '#4ade80' : '#facc15';
+        banner.style.display = 'block';
+      } else if (goFlashTicks > 0) {
+        goFlashTicks -= 1;
+        banner.textContent = 'GO! LET THE CARNAGE BEGIN!';
+        banner.style.color = '#4ade80';
+        banner.style.borderColor = '#4ade80';
+        banner.style.display = 'block';
+      } else if (race.phase === 'race' && player.lap.wrongWay) {
+        banner.textContent = '◄ WRONG WAY! ►';
+        banner.style.color = '#ef4444';
+        banner.style.borderColor = '#ef4444';
+        banner.style.display = 'block';
+      } else if (race.phase === 'race' && player.lap.lap === race.laps - 1 && player.lap.progress < 45) {
+        banner.textContent = '★ FINAL LAP! ★';
+        banner.style.color = '#facc15';
+        banner.style.borderColor = '#facc15';
+        banner.style.display = 'block';
+      } else {
+        banner.style.display = 'none';
+      }
+    },
+  };
+}

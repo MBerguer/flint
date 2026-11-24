@@ -168,48 +168,88 @@ export function getShopCatalogItems(champ: ChampionshipState): ShopCatalogItem[]
   return items;
 }
 
+const GORDO_JOKES = [
+  '"Gordo got prime racing hardware! What you buying?"',
+  '"Sold! Buy two more and we\'ll give you a free haircut!"',
+  '"Prime Saurion steel — bolted on tight! No refunds, no returns!"',
+  '"Heh heh! That\'ll make Shred eat your exhaust!"',
+  '"Installed! Try not to blow it up on lap one, kid!"',
+];
+let gordoJokeIdx = 0;
+
+function renderPips(level: number, max: number, filledChar: string, emptyChar: string, color: string): string {
+  return `<span style="color:${color}; letter-spacing:2px;">${filledChar.repeat(level)}</span><span style="color:#334155; letter-spacing:2px;">${emptyChar.repeat(Math.max(0, max - level))}</span>`;
+}
+
 export function renderShopView(
   body: HTMLElement,
   champ: ChampionshipState,
   onUpdated: () => void,
   onReturn: () => void,
 ): void {
-  // Header row with Gordo's Saurion portrait and dialogue
+  // Header row with Gordo's Saurion portrait and rotating joke dialogue (RESEARCH 4.4)
   const row = document.createElement('div');
-  row.style.cssText = 'display: flex; gap: 12px; align-items: center; background: #0f172a; padding: 10px; border-radius: 4px;';
+  row.style.cssText = 'display: flex; gap: 12px; align-items: center; background: #0f172a; border: 2px solid #1e293b; padding: 10px; border-radius: 4px;';
   row.appendChild(createNpcPortraitEl('gordo', 76));
 
   const txt = document.createElement('div');
-  txt.style.cssText = 'font-size: 8px; color: #4ade80; text-align: left; line-height: 1.4;';
-  txt.innerText = `"Gordo got prime racing hardware! What you buying?"`;
+  txt.style.cssText = 'font-size: 8px; color: #4ade80; text-align: left; line-height: 1.5;';
+  txt.innerText = GORDO_JOKES[gordoJokeIdx % GORDO_JOKES.length]!;
   row.appendChild(txt);
   body.appendChild(row);
 
-  const balance = document.createElement('div');
-  balance.style.cssText = 'color: #facc15; font-size: 10px; margin: 4px 0; text-align: right;';
-  balance.innerText = `CASH: $${champ.money.toLocaleString()}`;
-  body.appendChild(balance);
+  const balanceRow = document.createElement('div');
+  balanceRow.style.cssText = 'display: flex; justify-content: space-between; align-items: center; font-size: 9px; margin: 2px 0;';
+  balanceRow.innerHTML = `<span style="color:#38bdf8;">CAR: ${champ.carModel.toUpperCase()}</span><span style="color:#facc15;">CASH: $${champ.money.toLocaleString()}</span>`;
+  body.appendChild(balanceRow);
 
   const container = document.createElement('div');
-  container.style.cssText = 'display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto;';
+  container.style.cssText = 'display: flex; flex-direction: column; gap: 6px; max-height: 310px; overflow-y: auto;';
 
   const items = getShopCatalogItems(champ);
+  let lastCat: string | null = null;
   for (const item of items) {
+    if (item.category !== lastCat) {
+      lastCat = item.category;
+      const sec = document.createElement('div');
+      sec.style.cssText = 'font-size: 7px; color: #facc15; text-align: left; margin-top: 4px; border-bottom: 1px solid #334155; padding-bottom: 3px;';
+      sec.innerText = item.category === 'parts'
+        ? 'EQUIPMENT PARTS (PERMANENT FOR THIS CAR)'
+        : 'ARMAMENTS (+1 SHOT — ALL CHARGES REFILL EVERY LAP)';
+      container.appendChild(sec);
+    }
+
     const r = document.createElement('div');
-    r.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #090e1a; padding: 6px 8px; font-size: 8px; border: 1px solid #1e293b;';
+    r.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #090e1a; padding: 7px 9px; font-size: 8px; border: 1px solid #1e293b; border-radius: 3px;';
 
     const info = document.createElement('div');
-    info.style.cssText = 'display: flex; flex-direction: column; gap: 2px; text-align: left;';
+    info.style.cssText = 'display: flex; flex-direction: column; gap: 3px; text-align: left;';
     const titleSpan = document.createElement('span');
     titleSpan.style.cssText = 'color: #f8fafc; font-weight: bold;';
     titleSpan.innerText = item.label;
+
+    const pipsHtml = item.category === 'parts'
+      ? renderPips(
+          item.id === 'armor' ? champ.upgrades.armor
+            : item.id === 'engine' ? champ.upgrades.engine
+              : item.id === 'shocks' ? (champ.upgrades.shocks ?? 0)
+                : champ.upgrades.tires,
+          3, '■', '□', '#38bdf8',
+        )
+      : renderPips(
+          item.id === 'forward' ? champ.upgrades.forward
+            : item.id === 'drop' ? champ.upgrades.drop
+              : champ.upgrades.boost,
+          MAX_ARMAMENT_CHARGES, '●', '○', '#f97316',
+        );
+
     const subSpan = document.createElement('span');
     subSpan.style.cssText = 'color: #94a3b8; font-size: 7px;';
-    subSpan.innerText = item.detail;
+    subSpan.innerHTML = `${pipsHtml} &nbsp; ${item.detail}`;
     info.append(titleSpan, subSpan);
 
     const btn = document.createElement('button');
-    btn.style.cssText = 'padding: 6px 10px; font-family: inherit; font-size: 8px; border: none; border-radius: 3px; cursor: pointer;';
+    btn.style.cssText = 'padding: 6px 10px; font-family: inherit; font-size: 8px; border: 2px outset #64748b; border-radius: 3px; cursor: pointer; min-width: 82px;';
 
     if (item.maxed) {
       btn.innerText = 'MAX';
@@ -230,6 +270,8 @@ export function renderShopView(
       if (canAfford) {
         btn.onclick = () => {
           item.buy();
+          gordoJokeIdx = (gordoJokeIdx + 1) % GORDO_JOKES.length;
+          if (gordoJokeIdx === 0) gordoJokeIdx = 1;
           onUpdated();
         };
       }
@@ -244,7 +286,7 @@ export function renderShopView(
   // Return button
   const returnBtn = document.createElement('button');
   returnBtn.innerText = 'RETURN TO HUB';
-  returnBtn.style.cssText = 'margin-top: 8px; padding: 10px; font-family: inherit; font-size: 9px; background: #dc2626; color: #fff; border: none; border-radius: 4px; cursor: pointer; width: 100%;';
+  returnBtn.style.cssText = 'margin-top: 8px; padding: 10px; font-family: inherit; font-size: 9px; background: #dc2626; color: #fff; border: 3px outset #f87171; border-radius: 4px; cursor: pointer; width: 100%;';
   returnBtn.onclick = onReturn;
   body.appendChild(returnBtn);
 }

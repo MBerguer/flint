@@ -1,10 +1,26 @@
-import { DRIVERS, type ChampionshipState, canAdvance, advanceChampionship } from '../sim/championship';
-import { encodePassword, decodePassword } from '../sim/password';
+import {
+  DRIVERS,
+  PLANET_BOSSES,
+  PLANET_RACES_COUNT,
+  type ChampionshipState,
+  canAdvance,
+  advanceChampionship,
+} from '../sim/championship';
+import { encodePassword } from '../sim/password';
 import type { ScreenName, ScreenManagerCallbacks } from './screenTypes';
 import { createPixelCanvas, drawHubIcon } from './portraits';
 import { applyScreenBackdrop, createDriverPortraitEl, createNpcPortraitEl } from './artAssets';
 import { renderShopView } from './shopView';
 import { renderDealerView, type DealerViewHandle } from './dealerView';
+import { renderPasswordView } from './passwordView';
+import {
+  renderTravelCutscene,
+  renderPromotionCutscene,
+  renderSeasonEndCutscene,
+  renderEndingCutscene,
+  type CutsceneHandle,
+} from './cutscenes';
+import { applyScreenTransition, ensureArcadeStyles } from './transitions';
 import type { CarModelType } from '../render/carMesh';
 
 export { type ScreenName, type ScreenManagerCallbacks } from './screenTypes';
@@ -16,33 +32,18 @@ export class ScreenManager {
   private callbacks: ScreenManagerCallbacks;
   private overlay: HTMLElement;
   private selectedDriverIdx = 0;
-  private activeDealerHandle: DealerViewHandle | null = null;
+  private dealerFromHub = false;
+  private activeHandle: DealerViewHandle | CutsceneHandle | null = null;
 
   constructor(parent: HTMLElement, champ: ChampionshipState, callbacks: ScreenManagerCallbacks) {
+    ensureArcadeStyles();
     this.container = parent;
     this.champ = champ;
     this.callbacks = callbacks;
 
     this.overlay = document.createElement('div');
     this.overlay.id = 'flow-container';
-    this.overlay.style.cssText = `
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      background: #030712;
-      background-image: repeating-linear-gradient(0deg, rgba(0,0,0,0.35) 0px, rgba(0,0,0,0.35) 2px, transparent 2px, transparent 4px);
-      pointer-events: auto;
-      font-family: 'Press Start 2P', monospace;
-      user-select: none;
-      z-index: 500;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      box-sizing: border-box;
-      padding: 16px;
-    `;
+    this.overlay.style.cssText = `position:fixed;inset:0;width:100vw;height:100vh;background:#030712;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,0.35) 0px,rgba(0,0,0,0.35) 2px,transparent 2px,transparent 4px);pointer-events:auto;font-family:'Press Start 2P',monospace;user-select:none;z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;padding:16px;`;
     this.container.appendChild(this.overlay);
     this.render();
   }
@@ -57,9 +58,9 @@ export class ScreenManager {
   }
 
   public render(): void {
-    if (this.activeDealerHandle) {
-      this.activeDealerHandle.dispose();
-      this.activeDealerHandle = null;
+    if (this.activeHandle) {
+      this.activeHandle.dispose();
+      this.activeHandle = null;
     }
     this.overlay.innerHTML = '';
     if (this.currentScreen === 'race') {
@@ -80,35 +81,33 @@ export class ScreenManager {
       case 'hub': this.renderHub(); break;
       case 'shop': this.renderShop(); break;
       case 'bay2': this.renderBay2(); break;
-      case 'travel': this.renderTravel(); break;
+      case 'travel': this.mountCutscene(renderTravelCutscene(this.champ, () => this.setScreen('hub'))); break;
+      case 'promotion': this.mountCutscene(renderPromotionCutscene(this.champ, () => this.setScreen('hub'))); break;
+      case 'seasonEnd': this.mountCutscene(renderSeasonEndCutscene(this.champ, () => this.setScreen('hub'))); break;
+      case 'ending':
+        this.mountCutscene(renderEndingCutscene(
+          this.champ,
+          () => { this.callbacks.onNewGame?.(); this.setScreen('players'); },
+          () => this.setScreen('title'),
+        ));
+        break;
       case 'password': this.renderPassword(); break;
       default: break;
     }
   }
 
-  private createCard(title: string, width = '520px'): { box: HTMLElement; body: HTMLElement } {
+  private mountCutscene(handle: CutsceneHandle): void {
+    this.activeHandle = handle;
+    this.overlay.appendChild(handle.element);
+  }
+
+  private createCard(title: string, width = '520px', glowTitle = false): { box: HTMLElement; body: HTMLElement } {
     const box = document.createElement('div');
-    box.style.cssText = `
-      background: rgba(8, 15, 30, 0.86);
-      backdrop-filter: blur(3px);
-      border: 4px outset #3b82f6;
-      border-radius: 4px;
-      box-shadow: inset 0 0 18px rgba(0, 30, 80, 0.85), 0 0 36px rgba(0, 0, 0, 0.92);
-      padding: 22px;
-      width: ${width};
-      max-width: 95vw;
-      max-height: 90vh;
-      overflow-y: auto;
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      text-align: center;
-      box-sizing: border-box;
-    `;
+    box.style.cssText = `background:rgba(8,15,30,0.88);backdrop-filter:blur(3px);border:4px outset #3b82f6;border-radius:4px;box-shadow:inset 0 0 18px rgba(0,30,80,0.85),0 0 36px rgba(0,0,0,0.92);padding:22px;width:${width};max-width:95vw;max-height:90vh;overflow-y:auto;color:#fff;display:flex;flex-direction:column;gap:14px;text-align:center;box-sizing:border-box;`;
     const h = document.createElement('div');
     h.innerText = title;
-    h.style.cssText = 'font-size: 13px; font-weight: bold; color: #facc15; letter-spacing: 1px; text-shadow: 0 0 8px rgba(250, 204, 21, 0.6); text-transform: uppercase;';
+    if (glowTitle) h.className = 'rnr-logo-title';
+    h.style.cssText = `font-size: ${glowTitle ? '18px' : '13px'}; font-weight: bold; color: #facc15; letter-spacing: 1px; text-shadow: 0 0 8px rgba(250, 204, 21, 0.6); text-transform: uppercase;`;
     box.appendChild(h);
 
     const body = document.createElement('div');
@@ -116,6 +115,7 @@ export class ScreenManager {
     box.appendChild(body);
 
     this.overlay.appendChild(box);
+    applyScreenTransition(box);
     return { box, body };
   }
 
@@ -130,14 +130,29 @@ export class ScreenManager {
   }
 
   private renderTitle(): void {
-    const { body } = this.createCard("ROCK N' ROLL RACING", '500px');
+    const { body } = this.createCard("ROCK N' ROLL RACING", '520px', true);
     const sub = document.createElement('div');
-    sub.innerText = 'INTERPLANETARY MOTOR COMBAT';
-    sub.style.cssText = 'font-size: 9px; color: #38bdf8; margin-bottom: 8px;';
+    sub.innerText = 'INTERPLANETARY MOTOR COMBAT • 1993 EDITION';
+    sub.style.cssText = 'font-size: 8px; color: #38bdf8; margin-bottom: 6px; letter-spacing: 1px;';
     body.appendChild(sub);
 
+    const newBtn = this.createBtn('NEW GAME', () => {
+      this.callbacks.onNewGame?.();
+      this.dealerFromHub = false;
+      this.setScreen('players');
+    }, '#dc2626');
+    newBtn.classList.add('rnr-btn-pulse');
+    body.appendChild(newBtn);
+
+    if (this.champ.raceNumber > 1 || this.champ.score > 0 || this.champ.planet !== 'chem6') {
+      body.appendChild(this.createBtn(
+        `CONTINUE (${this.champ.planet.toUpperCase()} DIV ${this.champ.division})`,
+        () => this.setScreen('hub'),
+        '#16a34a',
+      ));
+    }
+
     body.append(
-      this.createBtn('NEW GAME', () => this.setScreen('players'), '#dc2626'),
       this.createBtn('VS. MODE (2 PLAYERS)', () => { this.champ.players = 2; this.callbacks.onStartRace(); }, '#ea580c'),
       this.createBtn('ENTER PASSWORD', () => this.setScreen('password'), '#0d9488'),
       this.createBtn('OPTIONS / F/X', () => this.callbacks.onOptions(), '#4f46e5'),
@@ -149,34 +164,35 @@ export class ScreenManager {
     body.append(
       this.createBtn('ONE PLAYER', () => { this.champ.players = 1; this.setScreen('difficulty'); }),
       this.createBtn('TWO PLAYERS (SPLIT)', () => { this.champ.players = 2; this.setScreen('difficulty'); }, '#ea580c'),
+      this.createBtn('BACK', () => this.setScreen('title'), '#475569'),
     );
   }
 
   private renderDifficulty(): void {
-    const { body } = this.createCard('SKILL LEVEL', '450px');
+    const { body } = this.createCard('SKILL LEVEL', '460px');
     body.append(
       this.createBtn('ROOKIE (CHEM VI - BOGMIRE)', () => { this.champ.difficulty = 'rookie'; this.setScreen('driverSelect'); }, '#16a34a'),
-      this.createBtn('VETERAN (UP TO NHO)', () => { this.champ.difficulty = 'veteran'; this.setScreen('driverSelect'); }, '#2563eb'),
+      this.createBtn('VETERAN (UP TO N.H.O.)', () => { this.champ.difficulty = 'veteran'; this.setScreen('driverSelect'); }, '#2563eb'),
       this.createBtn('WARRIOR (ALL 6 PLANETS)', () => { this.champ.difficulty = 'warrior'; this.setScreen('driverSelect'); }, '#dc2626'),
+      this.createBtn('BACK', () => this.setScreen('players'), '#475569'),
     );
   }
 
   private renderDriverSelect(): void {
-    const { body } = this.createCard("WHAT'S YOUR NAME, KID?", '500px');
+    const { body } = this.createCard("WHAT'S YOUR NAME, KID?", '520px');
     const d = DRIVERS[this.selectedDriverIdx]!;
 
     const card = document.createElement('div');
     card.style.cssText = 'display: flex; gap: 16px; align-items: center; background: #0f172a; padding: 12px; border: 2px solid #334155; border-radius: 4px;';
-
     card.appendChild(createDriverPortraitEl(d.id, 112));
 
     const info = document.createElement('div');
-    info.style.cssText = 'text-align: left; font-size: 10px; display: flex; flex-direction: column; gap: 6px;';
+    info.style.cssText = 'text-align: left; font-size: 9px; display: flex; flex-direction: column; gap: 6px;';
     info.innerHTML = `
       <div style="font-size: 13px; color: ${d.accentColor}; font-weight: bold;">${d.name}</div>
-      <div style="color: #94a3b8;">PLANET: ${d.planet.toUpperCase()}</div>
-      <div style="color: #4ade80; margin-top: 4px;">${d.bonus1}</div>
-      <div style="color: #4ade80;">${d.bonus2}</div>
+      <div style="color: #94a3b8;">HOMEWORLD: ${d.planet.toUpperCase()}</div>
+      <div style="color: #4ade80; margin-top: 4px;">★ ${d.bonus1}</div>
+      ${d.bonus2 ? `<div style="color: #4ade80;">★ ${d.bonus2}</div>` : '<div style="color:#38bdf8;">★ SECRET VIKING CHAMPION</div>'}
     `;
     card.appendChild(info);
     body.appendChild(card);
@@ -193,71 +209,81 @@ export class ScreenManager {
     }));
     body.appendChild(nav);
 
-    body.appendChild(this.createBtn('CHOOSE DRIVER', () => {
+    const chooseBtn = this.createBtn('CHOOSE DRIVER', () => {
       this.champ.driver = d;
+      this.dealerFromHub = false;
       this.callbacks.onChampionshipUpdated?.();
       this.setScreen('dealer');
-    }, '#16a34a'));
+    }, '#16a34a');
+    chooseBtn.classList.add('rnr-btn-pulse');
+    body.appendChild(chooseBtn);
   }
 
   private renderDealer(): void {
-    if (this.activeDealerHandle) {
-      this.activeDealerHandle.dispose();
-      this.activeDealerHandle = null;
-    }
     const handle = renderDealerView(
       this.champ,
       (carId, colorHex) => {
         this.champ.carModel = carId as CarModelType;
         this.champ.carColor = colorHex;
+        this.dealerFromHub = true;
         this.callbacks.onChampionshipUpdated?.();
         this.setScreen('hub');
       },
       (_colorHex) => {
         this.callbacks.onChampionshipUpdated?.();
       },
+      this.dealerFromHub ? () => this.setScreen('hub') : undefined,
     );
-    this.activeDealerHandle = handle;
+    this.activeHandle = handle;
     this.overlay.appendChild(handle.element);
   }
 
   private renderHub(): void {
-    const { body } = this.createCard('CHAMPIONSHIP HUB', '540px');
+    const { body } = this.createCard('CHAMPIONSHIP HUB', '560px');
     const c = this.champ;
+    const boss = PLANET_BOSSES[c.planet];
+    const totalRaces = PLANET_RACES_COUNT[c.planet];
+    const readyToAdvance = canAdvance(c);
 
     const row = document.createElement('div');
-    row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px; border: 2px solid #334155; border-radius: 4px;';
+    row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 12px; border: 2px solid #334155; border-radius: 4px; gap: 8px;';
 
-    // Player 1 portrait
     const p1Col = document.createElement('div');
-    p1Col.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px;';
-    p1Col.append(createDriverPortraitEl(c.driver.id, 72), Object.assign(document.createElement('div'), { innerText: c.driver.name, style: 'font-size: 9px; color: #facc15;' }));
+    p1Col.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 90px;';
+    p1Col.append(
+      createDriverPortraitEl(c.driver.id, 72),
+      Object.assign(document.createElement('div'), { innerText: c.driver.name, style: 'font-size: 8px; color: #facc15;' }),
+      Object.assign(document.createElement('div'), { innerText: c.carModel.toUpperCase(), style: 'font-size: 7px; color: #38bdf8;' }),
+    );
 
-    // Center metrics
     const mid = document.createElement('div');
-    mid.style.cssText = 'font-size: 9px; text-align: center; line-height: 1.6; display: flex; flex-direction: column; gap: 3px;';
+    mid.style.cssText = 'font-size: 9px; text-align: center; line-height: 1.7; display: flex; flex-direction: column; gap: 2px;';
     mid.innerHTML = `
       <div style="color: #38bdf8;">PLANET: ${c.planet.toUpperCase()} (DIV ${c.division})</div>
       <div style="color: #4ade80;">CASH: $${c.money.toLocaleString()}</div>
-      <div style="color: #fb923c;">RACE: ${c.raceNumber} OF 8</div>
+      <div style="color: #fb923c;">RACE: ${Math.min(c.raceNumber, totalRaces)} OF ${totalRaces}</div>
       <div style="color: #cbd5e1;">POINTS: ${c.score} / NEEDED: ${c.pointsNeeded}</div>
+      ${readyToAdvance ? '<div style="color:#facc15; font-size:8px; margin-top:2px;">★ BAY 2 READY TO ADVANCE! ★</div>' : ''}
     `;
 
-    // Local rival portrait (Rip or Shred)
     const rivalCol = document.createElement('div');
-    rivalCol.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px;';
-    rivalCol.append(createDriverPortraitEl('rip', 72), Object.assign(document.createElement('div'), { innerText: 'RIP', style: 'font-size: 9px; color: #f87171;' }));
+    rivalCol.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 90px;';
+    rivalCol.append(
+      createDriverPortraitEl('rip', 72),
+      Object.assign(document.createElement('div'), { innerText: boss.name.toUpperCase(), style: 'font-size: 8px; color: #f87171;' }),
+      Object.assign(document.createElement('div'), { innerText: boss.carModel.toUpperCase(), style: 'font-size: 7px; color: #94a3b8;' }),
+    );
 
     row.append(p1Col, mid, rivalCol);
     body.appendChild(row);
 
-    // Five original icon buttons from RESEARCH.md 7.4
     const iconsContainer = document.createElement('div');
-    iconsContainer.style.cssText = 'display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px;';
+    iconsContainer.style.cssText = 'display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 4px;';
 
-    const addHubIcon = (iconId: 'race' | 'shop' | 'bay2' | 'dealer' | 'fx', label: string, onClick: () => void) => {
+    const addHubIcon = (iconId: 'race' | 'shop' | 'bay2' | 'dealer' | 'fx', label: string, onClick: () => void, highlight = false) => {
       const b = document.createElement('button');
-      b.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px; background: #1e293b; border: 2px outset #475569; padding: 6px 2px; cursor: pointer; color: #fff; font-family: inherit; font-size: 7px;';
+      b.style.cssText = `display: flex; flex-direction: column; align-items: center; gap: 4px; background: ${highlight ? '#14532d' : '#1e293b'}; border: 2px outset ${highlight ? '#facc15' : '#475569'}; padding: 6px 2px; cursor: pointer; color: #fff; font-family: inherit; font-size: 7px;`;
+      if (highlight) b.classList.add('rnr-btn-pulse');
       const { canvas, ctx } = createPixelCanvas(36, 36);
       drawHubIcon(ctx, iconId);
       b.append(canvas, Object.assign(document.createElement('span'), { innerText: label }));
@@ -267,15 +293,15 @@ export class ScreenManager {
 
     addHubIcon('race', 'START RACE', () => this.callbacks.onStartRace());
     addHubIcon('shop', 'SHOP', () => this.setScreen('shop'));
-    addHubIcon('bay2', 'BAY 2', () => this.setScreen('bay2'));
-    addHubIcon('dealer', 'DEALER', () => this.setScreen('dealer'));
+    addHubIcon('bay2', 'BAY 2', () => this.setScreen('bay2'), readyToAdvance);
+    addHubIcon('dealer', 'DEALER', () => { this.dealerFromHub = true; this.setScreen('dealer'); });
     addHubIcon('fx', 'F/X', () => this.callbacks.onOptions());
 
     body.appendChild(iconsContainer);
   }
 
   private renderShop(): void {
-    const { body } = this.createCard("GORDO'S HARDWARE", '520px');
+    const { body } = this.createCard("GORDO'S HARDWARE", '540px');
     renderShopView(
       body,
       this.champ,
@@ -288,7 +314,7 @@ export class ScreenManager {
   }
 
   private renderBay2(): void {
-    const { body } = this.createCard('BAY 2 / CAPTAIN BRADDOCK', '500px');
+    const { body } = this.createCard('BAY 2 / CAPTAIN BRADDOCK', '520px');
     const c = this.champ;
     const canAdv = canAdvance(c);
 
@@ -300,7 +326,7 @@ export class ScreenManager {
     speech.style.cssText = 'font-size: 8px; color: #facc15; text-align: left; line-height: 1.5;';
     speech.innerText = canAdv
       ? `"Outstanding driving, hero! You're cleared for launch!"`
-      : `"You ain't earned the right yet! Need ${c.pointsNeeded - c.score} more points to advance."`;
+      : `"You ain't earned the right yet! Need ${Math.max(0, c.pointsNeeded - c.score)} more points to advance."`;
     row.appendChild(speech);
     body.appendChild(row);
 
@@ -309,7 +335,6 @@ export class ScreenManager {
     pwdBox.innerText = `PASSWORD: ${encodePassword(c)}`;
     body.appendChild(pwdBox);
 
-    // Hints by Floyd (docs/RESEARCH.md line 413)
     const floydHints = [
       "Keep your missiles primed for the corners—opponents can't dodge while sliding!",
       "Upgrade your armor before buying fancy engines. Dead racers win zero points!",
@@ -323,48 +348,37 @@ export class ScreenManager {
     body.appendChild(hintBox);
 
     if (canAdv) {
-      body.appendChild(this.createBtn(
+      const advBtn = this.createBtn(
         c.division === 'B' ? 'ADVANCE TO DIVISION A' : 'LAUNCH SPACE TRAVEL',
-        () => { advanceChampionship(c); if (c.division === 'B') this.setScreen('travel'); else this.render(); },
+        () => {
+          const res = advanceChampionship(c);
+          this.callbacks.onChampionshipUpdated?.();
+          if (res.status === 'promoted_division') this.setScreen('promotion');
+          else if (res.status === 'promoted_planet') this.setScreen('travel');
+          else if (res.status === 'won_game') this.setScreen('ending');
+          else if (res.status === 'replayed_division') this.setScreen('seasonEnd');
+          else this.render();
+        },
         '#16a34a',
-      ));
+      );
+      advBtn.classList.add('rnr-btn-pulse');
+      body.appendChild(advBtn);
     }
     body.appendChild(this.createBtn('RETURN TO HUB', () => this.setScreen('hub')));
   }
 
-  private renderTravel(): void {
-    const { body } = this.createCard('HYPERSPACE SPACE TRAVEL', '500px');
-    const warpBox = document.createElement('div');
-    warpBox.style.cssText = 'background: #030712; border: 2px solid #38bdf8; border-radius: 4px; padding: 20px; text-align: center; color: #38bdf8; font-size: 10px; line-height: 1.6;';
-    warpBox.innerHTML = `<div>&starf; &starf; &starf;</div><div style="color: #facc15; margin: 6px 0;">WARPING TO: ${this.champ.planet.toUpperCase()}</div><div>INTERPLANETARY TRANSIT ENGAGED</div>`;
-    body.append(warpBox, this.createBtn('ENTER NEW PLANET', () => this.setScreen('hub'), '#16a34a'));
-  }
-
   private renderPassword(): void {
-    const { body } = this.createCard('ENTER PASSWORD', '420px');
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.placeholder = 'XXXX-XXXX-XXXX';
-    input.maxLength = 14;
-    input.style.cssText = 'background: #090e1a; border: 2px solid #3b82f6; color: #facc15; font-family: inherit; font-size: 12px; padding: 10px; text-align: center; text-transform: uppercase;';
-
-    const feedback = document.createElement('div');
-    feedback.style.cssText = 'color: #ef4444; font-size: 8px; min-height: 12px;';
-
-    body.append(
-      input,
-      feedback,
-      this.createBtn('RESTORE GAME', () => {
-        const restored = decodePassword(input.value);
-        if (restored) {
-          Object.assign(this.champ, restored);
-          this.callbacks.onChampionshipUpdated?.();
-          this.setScreen('hub');
-        } else {
-          feedback.innerText = 'INVALID PASSWORD CHECKSUM';
-        }
-      }, '#16a34a'),
-      this.createBtn('BACK TO TITLE', () => this.setScreen('title'), '#475569')
+    const { body } = this.createCard('ENTER PASSWORD', '480px');
+    renderPasswordView(
+      body,
+      this.champ,
+      (l, fn, col) => this.createBtn(l, fn, col),
+      () => {
+        this.dealerFromHub = true;
+        this.callbacks.onChampionshipUpdated?.();
+        this.setScreen('hub');
+      },
+      () => this.setScreen('title'),
     );
   }
 }
