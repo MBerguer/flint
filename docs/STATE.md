@@ -1,8 +1,25 @@
 # State of Flint Racer
 
-Last updated: Milestone AB06 complete (Visual & Sensory Overhaul Pass AB06 achieved: guitar amp cabinet EQ + cached distortion curve in SynthMusic, 4-gear stepped RPM curve, drift screech & metallic ramming SFX; 94/94 Vitest tests green).
+Last updated: Milestone AB07 complete (Visual & Sensory Overhaul Pass AB01-AB07 100% achieved: PBR procedural textures across all 6 planets + horizon ground + contact shadows, sculpted clearcoat car models with mounted weapons, spring-damper visual suspension + pooled skid marks, 17 original 16-bit art assets covering all 6 backdrops and all 11 driver/rival/NPC portraits, arcade HUD + directional plasma bolts, heavy-metal amp-EQ music + 4-gear RPM + drift/ram SFX; bench:combat at 194 fps with 0 slow frames; npm run verify green twice in a row).
 
 ## What Works
+
+- **Final Visual Audit & Double-Green Verification (AB07):**
+  - Completed all 17 original 16-bit art assets (including Olaf, Rip, Fast Eddie, Gordo the Saurion, and Captain Floyd Braddock) and visually verified `latest-screen-dealer.png`, `latest-screen-shop.png`, `latest-screen-bay2.png`, `latest-screen-hub.png`, `latest-kit-chem6.png`, `latest-showroom.png`, and `latest-hud-combat.png`.
+  - Proved by `npm run bench:combat`:
+    `COMBAT Benchmark: 194 fps (avg), warmupMax=12.8 ms, maxFrame=23.7 ms, p99=11.1 ms, programsBefore=43, programsAfter=43, 0 slow frames` (wrote `slowFrames: []` to `.run/bench-combat.json`).
+  - Proved by `npm run verify` Run 1 last lines (18/18 Vitest suites, 94/94 unit tests, 29/29 Playwright e2e tests):
+    ```
+    [28/29] …ec.ts:65:3 › track kit reads authentic nho look and captures screenshot
+    [29/29] …s:65:3 › track kit reads authentic inferno look and captures screenshot
+      29 passed (12.2m)
+    ```
+  - Proved by `npm run verify` Run 2 last lines (18/18 Vitest suites, 94/94 unit tests, 29/29 Playwright e2e tests):
+    ```
+    [28/29] …ec.ts:65:3 › track kit reads authentic nho look and captures screenshot
+    [29/29] …s:65:3 › track kit reads authentic inferno look and captures screenshot
+      29 passed (5.5m)
+    ```
 
 - **Punchy Heavy-Metal Audio & Arena Announcer Overhaul (AB06):**
   - Upgraded `src/audio/synthMusic.ts` with a guitar amp cabinet midrange presence EQ (`2.4 kHz` peaking + `3.2 kHz` tight lowpass) and a cached distortion curve (eliminating per-chord `Float32Array` allocations) plus `getTrack()` state inspection.

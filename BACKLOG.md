@@ -339,7 +339,7 @@ Use the W0x prefix in commits. Every "Done when" names a command; paste its last
   Done when: `npx vitest run tests/audio.test.ts` passes with coverage for the upgraded music/SFX/announcer
   without touching `window.speechSynthesis`, and `npm run verify` passes.
 
-- [ ] AB07 Final visual audit and double-green verification
+- [x] AB07 Final visual audit and double-green verification
   - Run `npm run bench:combat` (`slowFrames: []`, `programsBefore === programsAfter`) and `npm run verify` twice
     in a row; visually verify final screenshots and record both verify runs in `docs/STATE.md`.
   Done when: `npm run verify` passes twice in a row and `docs/STATE.md` quotes the last lines of both runs.
