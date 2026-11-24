@@ -12,12 +12,21 @@ import {
 
 export { type CarModelType } from './carModels';
 
+export interface CarPose {
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+  ready: boolean;
+}
+
 export interface CarMeshHandle {
   group: THREE.Group;
   wheels: THREE.Object3D[];
   bodyGroup?: THREE.Group;
   shadow?: THREE.Mesh;
   visualPhysics?: CarVisualPhysicsState;
+  prevPose?: CarPose;
 }
 
 export const CAR_COLORS: number[] = [
@@ -45,18 +54,72 @@ export function buildCar(color: number = 0xff3b30, model: CarModelType = 'dirtDe
   handle.group.add(shadow);
   handle.shadow = shadow;
   handle.visualPhysics = createCarVisualPhysics(handle.bodyGroup?.position.y ?? 0);
+  handle.prevPose = { x: 0, y: 0, z: 0, heading: 0, ready: false };
   return handle;
 }
 
-/** Follows the sim car: position, heading, spring-damper roll/pitch/suspension bounce, shadow, and spinning wheels. */
-export function updateCar(handle: CarMeshHandle, car: CarState, dt: number): void {
-  handle.group.position.copy(toThree(car.pos.x, car.pos.y, car.z));
-  handle.group.rotation.y = car.heading;
+/** Captures the current sim pose of every car before a fixed 60 Hz step for smooth render interpolation. */
+export function captureCarPoses(handles: CarMeshHandle[], cars: CarState[]): void {
+  for (let i = 0; i < cars.length; i++) {
+    const h = handles[i];
+    const c = cars[i];
+    if (!h || !c) continue;
+    if (!h.prevPose) h.prevPose = { x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, ready: true };
+    else {
+      h.prevPose.x = c.pos.x;
+      h.prevPose.y = c.pos.y;
+      h.prevPose.z = c.z;
+      h.prevPose.heading = c.heading;
+      h.prevPose.ready = true;
+    }
+  }
+}
+
+/** Advances visual spring-damper suspension physics at the fixed 60 Hz sim rate (prevents acceleration flicker). */
+export function stepAllCarVisuals(handles: CarMeshHandle[], cars: CarState[], dt: number): void {
+  for (let i = 0; i < cars.length; i++) {
+    const h = handles[i];
+    const c = cars[i];
+    if (h?.visualPhysics && c) stepCarVisualPhysics(h.visualPhysics, c, dt);
+  }
+}
+
+function lerpAngle(a: number, b: number, t: number): number {
+  let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  return a + diff * t;
+}
+
+/** Returns the interpolated Three.js world position of a car between the previous and current sim tick. */
+export function interpolatedCarPos(handle: CarMeshHandle, car: CarState, alpha: number): THREE.Vector3 {
+  const prev = handle.prevPose;
+  if (!prev || !prev.ready || alpha >= 1 || Math.hypot(car.pos.x - prev.x, car.pos.y - prev.y) > 8) {
+    return toThree(car.pos.x, car.pos.y, car.z);
+  }
+  const a = Math.max(0, Math.min(1, alpha));
+  return toThree(
+    prev.x + (car.pos.x - prev.x) * a,
+    prev.y + (car.pos.y - prev.y) * a,
+    prev.z + (car.z - prev.z) * a,
+  );
+}
+
+/** Follows the sim car: interpolated position & heading, suspension roll/pitch/bounce, shadow, and spinning wheels. */
+export function updateCar(handle: CarMeshHandle, car: CarState, dt: number, alpha = 1): void {
+  const prev = handle.prevPose;
+  const canLerp = Boolean(prev && prev.ready && alpha < 1 && Math.hypot(car.pos.x - prev.x, car.pos.y - prev.y) <= 8);
+  const a = canLerp ? Math.max(0, Math.min(1, alpha)) : 1;
+  const x = canLerp ? prev!.x + (car.pos.x - prev!.x) * a : car.pos.x;
+  const y = canLerp ? prev!.y + (car.pos.y - prev!.y) * a : car.pos.y;
+  const z = canLerp ? prev!.z + (car.z - prev!.z) * a : car.z;
+  const heading = canLerp ? lerpAngle(prev!.heading, car.heading, a) : car.heading;
+
+  handle.group.position.copy(toThree(x, y, z));
+  handle.group.rotation.y = heading;
   const spin = (carSpeed(car) * dt) / 0.35;
   for (const wheel of handle.wheels) wheel.rotation.x += spin;
 
   if (handle.visualPhysics && handle.bodyGroup) {
-    stepCarVisualPhysics(handle.visualPhysics, car, dt);
     handle.bodyGroup.position.y = handle.visualPhysics.baseBodyY + handle.visualPhysics.bounceY;
     handle.bodyGroup.rotation.z = handle.visualPhysics.pitch;
     handle.bodyGroup.rotation.x = handle.visualPhysics.roll;
@@ -70,7 +133,7 @@ export function updateCar(handle: CarMeshHandle, car: CarState, dt: number): voi
   }
 
   if (handle.shadow) {
-    const airHeight = car.grounded ? 0 : Math.max(0, car.z - PLATEAU_BASE);
+    const airHeight = car.grounded ? 0 : Math.max(0, z - PLATEAU_BASE);
     handle.shadow.position.y = 0.06 - airHeight;
     const scale = Math.max(0.55, 1 - airHeight * 0.06);
     handle.shadow.scale.set(scale, scale, 1);

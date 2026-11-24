@@ -93,6 +93,29 @@ describe('rails', () => {
     expect(Math.abs(finalProj.lateral)).toBeLessThanOrEqual(railLimit);
     expect(carSpeed(car)).toBeLessThan(impactSpeed);
   });
+
+  it('holding full throttle and right steer into a rail never explodes, teleports, or leaves the road', () => {
+    const railLimit = TRACK.samples[0]!.width / 2;
+    const car = createCar({ pos: { x: 0, y: 0 }, z: PLATEAU_BASE, heading: 0 });
+    let prevX = car.pos.x;
+    let prevY = car.pos.y;
+
+    for (let i = 0; i < 600; i += 1) {
+      stepCar(car, controls(1, -1), TRACK, SIM_DT);
+      expect(Number.isFinite(car.pos.x)).toBe(true);
+      expect(Number.isFinite(car.pos.y)).toBe(true);
+      expect(Number.isFinite(car.z)).toBe(true);
+      expect(Number.isFinite(car.vel.x)).toBe(true);
+      expect(Number.isFinite(car.vel.y)).toBe(true);
+      const stepDist = Math.hypot(car.pos.x - prevX, car.pos.y - prevY);
+      expect(stepDist).toBeLessThan(2.5);
+      const proj = projectOnTrack(TRACK, car.pos);
+      expect(Math.abs(proj.lateral)).toBeLessThanOrEqual(railLimit + 0.05);
+      expect(car.z).toBeGreaterThanOrEqual(PLATEAU_BASE - 0.1);
+      prevX = car.pos.x;
+      prevY = car.pos.y;
+    }
+  });
 });
 
 describe('car to car collisions', () => {

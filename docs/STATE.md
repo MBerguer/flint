@@ -1,8 +1,14 @@
 # State of Flint Racer
 
-Last updated: Milestone AB07 complete (Visual & Sensory Overhaul Pass AB01-AB07 100% achieved: PBR procedural textures across all 6 planets + horizon ground + contact shadows, sculpted clearcoat car models with mounted weapons, spring-damper visual suspension + pooled skid marks, 17 original 16-bit art assets covering all 6 backdrops and all 11 driver/rival/NPC portraits, arcade HUD + directional plasma bolts, heavy-metal amp-EQ music + 4-gear RPM + drift/ram SFX; bench:combat at 194 fps with 0 slow frames; npm run verify green twice in a row).
+Last updated: Playtest hotfix pass complete (fixed rail-collision explosion/black-screen bug, fixed inverted keyboard/gamepad steering controls, eliminated acceleration flickering/frame-skip jitter via 60 Hz visual physics + render pose interpolation + dt-scaled camera smoothing; npm run verify green: 18/18 Vitest suites, 96/96 unit tests, 29/29 Playwright e2e tests).
 
 ## What Works
+
+- **Playtest Bugfix Pass (Wall Collision, Steering Sign, Acceleration Smoothness):**
+  - **Wall collision stability (`src/sim/car.ts`):** Replaced car-local `right` vector clamping/reflection with track-frame normal `(railNx, railNy)` clamping and outward-only normal velocity reflection. Holding throttle + steer into any rail now slides cleanly along the barrier instead of diverging/teleporting off the track. Added regression test in `tests/car.test.ts` and aligned `tests/race.test.ts` backwards-crossing spawn with `TRACK.samples[0]`.
+  - **Steering direction (`src/core/input.ts`):** Fixed inverted left/right steering for keyboard (`ArrowLeft`/`KeyA` -> `+1` CCW/left, `ArrowRight`/`KeyD` -> `-1` CW/right) and gamepad (`dpadLeft - dpadRight`, `-axes[0]`). Added keyboard & gamepad steering sign tests in `tests/production.test.ts`.
+  - **Eliminated acceleration flicker/jitter (`src/render/carMesh.ts`, `src/render/camera.ts`, `src/main.ts`):** Moved `stepCarVisualPhysics` into the fixed 60 Hz sim tick (`stepAllCarVisuals`) so longitudinal acceleration no longer oscillates to 0 on 0-step render frames; added per-tick pose capture (`captureCarPoses`) + render-time `alpha` interpolation (`updateCar`, `interpolatedCarPos`); made `IsoCamera.follow` frame-rate independent (`1 - Math.exp(-14 * dt)`).
+  - Proved by `npm run verify` (guards, typecheck, 18/18 Vitest suites / 96/96 unit tests, Vite build, and 29/29 Playwright e2e tests in 7.8m).
 
 - **Final Visual Audit & Double-Green Verification (AB07):**
   - Completed all 17 original 16-bit art assets (including Olaf, Rip, Fast Eddie, Gordo the Saurion, and Captain Floyd Braddock) and visually verified `latest-screen-dealer.png`, `latest-screen-shop.png`, `latest-screen-bay2.png`, `latest-screen-hub.png`, `latest-kit-chem6.png`, `latest-showroom.png`, and `latest-hud-combat.png`.

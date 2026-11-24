@@ -169,20 +169,30 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
     }
   }
 
-  // D5.4: road edge rails — collide when the projectOnTrack lateral offset leaves the road. Reflect the velocity
-  // component into the rail with the restitution, lose the speed fraction, and keep the car from crossing.
+  // D5.4: road edge rails — collide when the projectOnTrack lateral offset leaves the road. Clamp position along
+  // the track's own lateral normal (not the car's local right vector, which diverges when angled into the wall),
+  // and reflect only the outward normal velocity component.
   const railLimit = rail.width / 2;
   if (!proj.gap && Math.abs(proj.lateral) > railLimit) {
-    const reflected = -lateralComp * COLLIDE.RAIL_RESTITUTION;
-    car.vel.x = forwardComp * forward.x + reflected * right.x;
-    car.vel.y = forwardComp * forward.y + reflected * right.y;
+    const railTx = Math.cos(rail.heading);
+    const railTy = Math.sin(rail.heading);
+    const railNx = -railTy;
+    const railNy = railTx;
+
+    const clampedLateral = Math.max(-railLimit, Math.min(railLimit, proj.lateral));
+    const delta = proj.lateral - clampedLateral;
+    car.pos.x -= delta * railNx;
+    car.pos.y -= delta * railNy;
+
+    const vTan = car.vel.x * railTx + car.vel.y * railTy;
+    let vNorm = car.vel.x * railNx + car.vel.y * railNy;
+    const pushingOutward = (proj.lateral > 0 && vNorm > 0) || (proj.lateral < 0 && vNorm < 0);
+    if (pushingOutward) {
+      vNorm = -vNorm * COLLIDE.RAIL_RESTITUTION;
+    }
     const loss = 1 - COLLIDE.RAIL_SPEED_LOSS;
-    car.vel.x *= loss;
-    car.vel.y *= loss;
-    const lateral = Math.max(-railLimit, Math.min(railLimit, proj.lateral));
-    const delta = proj.lateral - lateral;
-    car.pos.x -= delta * right.x;
-    car.pos.y -= delta * right.y;
+    car.vel.x = (vTan * railTx + vNorm * railNx) * loss;
+    car.vel.y = (vTan * railTy + vNorm * railNy) * loss;
   }
 }
 

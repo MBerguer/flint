@@ -8,8 +8,8 @@ export const ISO_ELEVATION = Math.atan(0.5);
 export const ISO_AZIMUTH = Math.PI / 4;
 /** Seconds of car velocity the camera looks ahead (DESIGN.md D8). */
 export const ISO_LOOKAHEAD_SECONDS = 0.25;
-/** Light smoothing per frame while following the player. */
-const ISO_SMOOTH = 0.2;
+/** Exponential smoothing rate (per second) while following the player (frame-rate independent). */
+const ISO_SMOOTH_RATE = 14;
 
 export class IsoCamera {
   readonly camera: THREE.OrthographicCamera;
@@ -53,7 +53,8 @@ export class IsoCamera {
       this.smoothed.copy(ahead);
       this.hasFollowed = true;
     } else {
-      this.smoothed.lerp(ahead, ISO_SMOOTH);
+      const smooth = 1 - Math.exp(-ISO_SMOOTH_RATE * Math.max(0, Math.min(dt, 0.1)));
+      this.smoothed.lerp(ahead, smooth);
     }
 
     // Camera trauma shake

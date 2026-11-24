@@ -11,7 +11,7 @@ export class KeyboardInput {
   /** Inputs injected by the debug API override the keyboard for that player. */
   private readonly overrides = new Map<number, InputState>();
 
-  constructor(target?: Window) {
+  constructor(target?: { addEventListener: (type: string, listener: (e: { code: string }) => void) => void }) {
     const t = target || (typeof window !== 'undefined' ? window : undefined);
     if (t?.addEventListener) {
       t.addEventListener('keydown', (e) => this.down.add(e.code));
@@ -45,14 +45,14 @@ export class KeyboardInput {
       const gp = gps[player];
       if (gp && gp.connected) {
         const deadzone = 0.25;
-        const stickX = Math.abs(gp.axes[0] ?? 0) > deadzone ? (gp.axes[0] ?? 0) : 0;
+        const stickX = Math.abs(gp.axes[0] ?? 0) > deadzone ? -(gp.axes[0] ?? 0) : 0;
         const stickY = Math.abs(gp.axes[1] ?? 0) > deadzone ? -(gp.axes[1] ?? 0) : 0;
         const dpadUp = gp.buttons[12]?.pressed ? 1 : 0;
         const dpadDown = gp.buttons[13]?.pressed ? 1 : 0;
         const dpadLeft = gp.buttons[14]?.pressed ? 1 : 0;
         const dpadRight = gp.buttons[15]?.pressed ? 1 : 0;
 
-        const dpadSteer = dpadRight - dpadLeft;
+        const dpadSteer = dpadLeft - dpadRight;
         const dpadThrottle = dpadUp - dpadDown;
 
         gpThrottle = gp.buttons[0]?.pressed ? 1 : (dpadThrottle !== 0 ? dpadThrottle : stickY);
@@ -66,7 +66,7 @@ export class KeyboardInput {
 
     return {
       throttle: gpThrottle || ((k(b.up) ? 1 : 0) - (k(b.down) ? 1 : 0)),
-      steer: gpSteer || ((k(b.right) ? 1 : 0) - (k(b.left) ? 1 : 0)),
+      steer: gpSteer || ((k(b.left) ? 1 : 0) - (k(b.right) ? 1 : 0)),
       fire: gpFire || k(b.fire),
       drop: gpDrop || k(b.drop),
       boost: gpBoost || k(b.boost),

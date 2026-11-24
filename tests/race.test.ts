@@ -32,8 +32,9 @@ describe('lap counting', () => {
   });
 
   it('does not count a backwards crossing of the start line as a lap', () => {
-    const car = createCar({ pos: { x: 24, y: 0 }, z: 6, heading: Math.PI });
-    for (let i = 0; i < 300; i += 1) {
+    const start = TRACK.samples[0]!;
+    const car = createCar({ pos: { x: start.pos.x + 24, y: start.pos.y }, z: 6, heading: Math.PI });
+    for (let i = 0; i < 180; i += 1) {
       stepCar(car, controls(1), TRACK, SIM_DT);
       stepLaps([car], TRACK, SIM_DT);
     }

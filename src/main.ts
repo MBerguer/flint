@@ -6,7 +6,7 @@ import { Renderer } from './render/renderer';
 import { buildTrackKit, buildGround, getTrackKitStyle } from './render/trackKit';
 import { buildTrackDecorations } from './render/trackDecorations';
 import { buildTrackMesh } from './render/trackMesh';
-import { CAR_COLORS, buildCar, updateCar, type CarMeshHandle, type CarModelType } from './render/carMesh';
+import { CAR_COLORS, buildCar, updateCar, captureCarPoses, stepAllCarVisuals, interpolatedCarPos, type CarMeshHandle, type CarModelType } from './render/carMesh';
 import { buildShowroom, type ShowroomHandle } from './render/showroom';
 import { getPlanetSetup } from './render/planetConfig';
 import { stepHazards, type SurfaceHazard } from './sim/hazards';
@@ -194,7 +194,7 @@ function markReady(): void {
 }
 
 /** Updates everything that follows the sim (meshes, camera, HUD); draws the frame only when `draw` is true. */
-function renderFrame(dt: number, draw = true): void {
+function renderFrame(dt: number, draw = true, alpha = 1): void {
   if (photoMode.isActive()) {
     photoMode.update();
     markReady();
@@ -234,14 +234,14 @@ function renderFrame(dt: number, draw = true): void {
     if (splitDivider) splitDivider.style.display = isRacing ? 'block' : 'none';
   }
   for (let i = 0; i < cars.length; i++) {
-    updateCar(carMeshes[i]!, cars[i]!, dt);
+    updateCar(carMeshes[i]!, cars[i]!, dt, alpha);
   }
   updatePositionNumbers(positionNumbers, cars, renderer.iso.camera);
   if (isSplit) {
-    renderer.iso.follow(toThree(cars[0]!.pos.x, cars[0]!.pos.y, cars[0]!.z), toThree(cars[0]!.vel.x, cars[0]!.vel.y, cars[0]!.vz));
-    renderer.iso2.follow(toThree(cars[1]!.pos.x, cars[1]!.pos.y, cars[1]!.z), toThree(cars[1]!.vel.x, cars[1]!.vel.y, cars[1]!.vz));
+    renderer.iso.follow(interpolatedCarPos(carMeshes[0]!, cars[0]!, alpha), toThree(cars[0]!.vel.x, cars[0]!.vel.y, cars[0]!.vz), false, dt);
+    renderer.iso2.follow(interpolatedCarPos(carMeshes[1]!, cars[1]!, alpha), toThree(cars[1]!.vel.x, cars[1]!.vel.y, cars[1]!.vz), false, dt);
   } else {
-    renderer.iso.follow(toThree(player.pos.x, player.pos.y, player.z), toThree(player.vel.x, player.vel.y, player.vz));
+    renderer.iso.follow(interpolatedCarPos(carMeshes[0]!, player, alpha), toThree(player.vel.x, player.vel.y, player.vz), false, dt);
   }
   if (draw) drawScene();
   else needsDraw = true;
@@ -291,8 +291,10 @@ const loop = new FixedLoop({
       }
     }
     const prevArmors = cars.map((c) => c.armor);
+    captureCarPoses(carMeshes, cars);
     stepRace(cars, inputs, track, race, dt);
     stepCombat(combat, cars, inputs, track, dt);
+    stepAllCarVisuals(carMeshes, cars, dt);
     for (let i = 0; i < cars.length; i++) {
       if (prevArmors[i]! > 0 && cars[i]!.armor <= 0) logEvent('wreck');
       else if (prevArmors[i]! <= 0 && cars[i]!.armor > 0) logEvent('respawn');
@@ -336,13 +338,13 @@ const loop = new FixedLoop({
       audio.handleEvents(race.events);
     }
   },
-  render() {
+  render(alpha: number) {
     const now = performance.now();
     const dt = Math.min((now - lastFrame) / 1000, 0.25);
     lastFrame = now;
     // while a script steps the sim, draw only frames that changed (the photo mode keeps accumulating regardless)
     if (loop.manual && !needsDraw && !photoMode.isActive()) return;
-    renderFrame(dt);
+    renderFrame(dt, true, alpha);
   },
 });
 

@@ -87,10 +87,33 @@ describe('production readiness & persistence', () => {
 
     const state = input.read(0);
     expect(state.throttle).toBe(1);
-    expect(state.steer).toBe(0.8);
+    expect(state.steer).toBe(-0.8);
     expect(state.fire).toBe(true);
     expect(state.drop).toBe(false);
     expect(state.hardTurn).toBe(true);
+  });
+
+  it('maps ArrowLeft to positive (CCW/left) steer and ArrowRight to negative (CW/right) steer', () => {
+    const listeners = new Map<string, (e: { code: string }) => void>();
+    const fakeWindow = {
+      addEventListener: (type: string, cb: (e: { code: string }) => void) => {
+        listeners.set(type, cb);
+      },
+    };
+    const input = new KeyboardInput(fakeWindow);
+    Object.defineProperty(globalThis.navigator, 'getGamepads', {
+      value: () => [],
+      configurable: true,
+      writable: true,
+    });
+
+    listeners.get('keydown')?.({ code: 'ArrowLeft' });
+    expect(input.read(0).steer).toBe(1);
+    listeners.get('keyup')?.({ code: 'ArrowLeft' });
+
+    listeners.get('keydown')?.({ code: 'ArrowRight' });
+    expect(input.read(0).steer).toBe(-1);
+    listeners.get('keyup')?.({ code: 'ArrowRight' });
   });
 
   it('measures frame timing performance and calculates benchmark statistics', async () => {
