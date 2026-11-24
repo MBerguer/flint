@@ -88,7 +88,9 @@ export function buildRaceSession(
   renderer.scene.add(particles.group);
   for (const mesh of carMeshes) renderer.scene.add(mesh.group);
   for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
-  renderer.compile();
+  if (renderer.getProgramCount() === 0) {
+    renderer.compile();
+  }
 
   return {
     activePlanet,

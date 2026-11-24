@@ -14,7 +14,8 @@ export type SimEventType =
   | 'rival_destroyed'
   | 'jump'
   | 'about_to_blow'
-  | 'race_start';
+  | 'race_start'
+  | 'spin_out';
 
 export interface SimEvent {
   type: SimEventType;

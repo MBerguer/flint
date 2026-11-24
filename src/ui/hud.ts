@@ -74,34 +74,51 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
   const dropVal = container.querySelector('#charge-drop')!;
   const boostVal = container.querySelector('#charge-boost')!;
 
+  let lastFwd = -1;
+  let lastDrop = -1;
+  let lastBoost = -1;
+  let lastLap = -1;
+  let lastLit = -1;
+  let lastLow = false;
+
   return {
     container,
     update(player: CarState) {
-      forwardVal.textContent = String(player.charges ?? player.forwardCharges ?? 0);
-      dropVal.textContent = String(player.dropCharges ?? 0);
-      boostVal.textContent = String(player.boostCharges ?? 0);
+      const fwd = player.charges ?? player.forwardCharges ?? 0;
+      const drop = player.dropCharges ?? 0;
+      const boost = player.boostCharges ?? 0;
       const lapNum = Math.min(4, Math.max(1, (player.lap?.lap ?? 0) + 1));
-      laps.textContent = `LAPS ${lapNum}`;
-      laps.style.color = lapNum === 4 ? '#facc15' : '#ffffff';
+
+      if (fwd !== lastFwd) { forwardVal.textContent = String(fwd); lastFwd = fwd; }
+      if (drop !== lastDrop) { dropVal.textContent = String(drop); lastDrop = drop; }
+      if (boost !== lastBoost) { boostVal.textContent = String(boost); lastBoost = boost; }
+      if (lapNum !== lastLap) {
+        laps.textContent = `LAPS ${lapNum}`;
+        laps.style.color = lapNum === 4 ? '#facc15' : '#ffffff';
+        lastLap = lapNum;
+      }
 
       const hp = Math.max(0, player.armor);
       const lit = Math.ceil(hp / 100);
-      // a new car has 3 spheres; upgraded armor shows up as more lit spheres
-      const max = Math.max(3, lit);
       const low = hp <= 100;
-      spheres.forEach((s, i) => {
-        s.style.display = i < max ? 'block' : 'none';
-        s.style.background = i >= lit
-          ? '#1c2228'
-          : low
-            ? 'radial-gradient(circle at 35% 35%, #ffb3b3, #e01010 55%, #600)'
-            : 'radial-gradient(circle at 35% 35%, #d8ffb0, #2fd12f 55%, #0b5a0b)';
-        s.style.boxShadow = i >= lit
-          ? 'none'
-          : low
-            ? '0 0 10px rgba(239, 68, 68, 0.95)'
-            : '0 0 6px rgba(74, 222, 128, 0.55)';
-      });
+      if (lit !== lastLit || low !== lastLow) {
+        lastLit = lit;
+        lastLow = low;
+        const max = Math.max(3, Math.ceil((player.maxArmor ?? 300) / 100), lit);
+        spheres.forEach((s, i) => {
+          s.style.display = i < max ? 'block' : 'none';
+          s.style.background = i >= lit
+            ? '#1c2228'
+            : low
+              ? 'radial-gradient(circle at 35% 35%, #ffb3b3, #e01010 55%, #600)'
+              : 'radial-gradient(circle at 35% 35%, #d8ffb0, #2fd12f 55%, #0b5a0b)';
+          s.style.boxShadow = i >= lit
+            ? 'none'
+            : low
+              ? '0 0 10px rgba(239, 68, 68, 0.95)'
+              : '0 0 6px rgba(74, 222, 128, 0.55)';
+        });
+      }
     },
   };
 }

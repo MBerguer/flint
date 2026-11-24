@@ -90,22 +90,36 @@ function lerpAngle(a: number, b: number, t: number): number {
   return a + diff * t;
 }
 
-/** Returns the interpolated Three.js world position of a car between the previous and current sim tick. */
-export function interpolatedCarPos(handle: CarMeshHandle, car: CarState, alpha: number): THREE.Vector3 {
+const lerpPosScratch = new THREE.Vector3();
+const updatePosScratch = new THREE.Vector3();
+
+/** Returns the interpolated Three.js world position of a car between the previous and current sim tick (zero alloc). */
+export function interpolatedCarPos(handle: CarMeshHandle, car: CarState, alpha: number, out = lerpPosScratch): THREE.Vector3 {
   const prev = handle.prevPose;
   if (!prev || !prev.ready || alpha >= 1 || Math.hypot(car.pos.x - prev.x, car.pos.y - prev.y) > 8) {
-    return toThree(car.pos.x, car.pos.y, car.z);
+    return toThree(car.pos.x, car.pos.y, car.z, out);
   }
   const a = Math.max(0, Math.min(1, alpha));
   return toThree(
     prev.x + (car.pos.x - prev.x) * a,
     prev.y + (car.pos.y - prev.y) * a,
     prev.z + (car.z - prev.z) * a,
+    out,
   );
 }
 
-/** Follows the sim car: interpolated position & heading, suspension roll/pitch/bounce, shadow, and spinning wheels. */
+/** Follows the sim car: interpolated position & heading, suspension roll/pitch/bounce, death hide & respawn blink. */
 export function updateCar(handle: CarMeshHandle, car: CarState, dt: number, alpha = 1): void {
+  if (car.armor <= 0) {
+    handle.group.visible = false;
+    return;
+  }
+  if ((car.invulnTimer ?? 0) > 0) {
+    handle.group.visible = Math.floor(car.invulnTimer! * 14) % 2 === 0;
+  } else {
+    handle.group.visible = true;
+  }
+
   const prev = handle.prevPose;
   const canLerp = Boolean(prev && prev.ready && alpha < 1 && Math.hypot(car.pos.x - prev.x, car.pos.y - prev.y) <= 8);
   const a = canLerp ? Math.max(0, Math.min(1, alpha)) : 1;
@@ -114,7 +128,7 @@ export function updateCar(handle: CarMeshHandle, car: CarState, dt: number, alph
   const z = canLerp ? prev!.z + (car.z - prev!.z) * a : car.z;
   const heading = canLerp ? lerpAngle(prev!.heading, car.heading, a) : car.heading;
 
-  handle.group.position.copy(toThree(x, y, z));
+  handle.group.position.copy(toThree(x, y, z, updatePosScratch));
   handle.group.rotation.y = heading;
   const spin = (carSpeed(car) * dt) / 0.35;
   for (const wheel of handle.wheels) wheel.rotation.x += spin;

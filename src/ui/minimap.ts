@@ -87,15 +87,38 @@ function strokeTrack(ctx: CanvasRenderingContext2D, track: TrackGeometry, width:
   ctx.stroke();
 }
 
+const trackCaches = new WeakMap<TrackGeometry, HTMLCanvasElement>();
+
+function getTrackLayer(track: TrackGeometry): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const cached = trackCaches.get(track);
+  if (cached) return cached;
+  const off = document.createElement('canvas');
+  off.width = MINIMAP_SIZE;
+  off.height = MINIMAP_SIZE;
+  const octx = off.getContext('2d');
+  if (!octx) return null;
+  strokeTrack(octx, track, 9, OUTLINE);
+  strokeTrack(octx, track, 5, LINE);
+  trackCaches.set(track, off);
+  return off;
+}
+
 export function drawMinimap(canvas: HTMLCanvasElement, track: TrackGeometry, cars: CarState[]): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.clearRect(0, 0, MINIMAP_SIZE, MINIMAP_SIZE);
-  strokeTrack(ctx, track, 9, OUTLINE);
-  strokeTrack(ctx, track, 5, LINE);
+  const layer = getTrackLayer(track);
+  if (layer) {
+    ctx.drawImage(layer, 0, 0);
+  } else {
+    strokeTrack(ctx, track, 9, OUTLINE);
+    strokeTrack(ctx, track, 5, LINE);
+  }
   // draw the player last so its dot is always on top
   for (let i = cars.length - 1; i >= 0; i -= 1) {
     const car = cars[i]!;
+    if (car.armor <= 0) continue;
     const p = minimapPoint(track, car.pos.x, car.pos.y);
     ctx.fillStyle = '#000';
     ctx.beginPath();

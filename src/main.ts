@@ -88,13 +88,8 @@ const hud: HudHandle = createHud(uiRoot, 0);
 const audio = new AudioSystem();
 if (navigator.webdriver || window.location.search.includes('mute=1')) audio.setSilent(true);
 const initialSettings = loadSettings();
-renderer.setBloom(initialSettings.quality !== 'low');
-renderer.gl.setPixelRatio(initialSettings.quality === 'low' ? 1.0 : window.devicePixelRatio);
-
-const optionsOverlay: OptionsHandle = createOptionsOverlay(uiRoot, audio, (q) => {
-  renderer.setBloom(q !== 'low');
-  renderer.gl.setPixelRatio(q === 'low' ? 1.0 : window.devicePixelRatio);
-});
+renderer.setQuality(initialSettings.quality);
+const optionsOverlay: OptionsHandle = createOptionsOverlay(uiRoot, audio, (q) => renderer.setQuality(q));
 
 const photoMode: PhotoModeHandle = createPhotoMode(renderer, uiRoot, () => ({
   pos: session.cars[0]!.pos,
@@ -202,6 +197,10 @@ function markReady(): void {
   }
 }
 
+const camVelScratch = new THREE.Vector3();
+const camPosScratch1 = new THREE.Vector3();
+const camPosScratch2 = new THREE.Vector3();
+
 function renderFrame(dt: number, draw = true, alpha = 1): void {
   if (photoMode.isActive()) {
     photoMode.update();
@@ -242,16 +241,14 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
     hudP2.update(session.cars[1]!, session.race);
     if (splitDivider) splitDivider.style.display = 'block';
   }
-  for (let i = 0; i < session.cars.length; i++) {
-    updateCar(session.carMeshes[i]!, session.cars[i]!, dt, alpha);
-  }
-  updatePositionNumbers(session.positionNumbers, session.cars, renderer.iso.camera);
+  for (let i = 0; i < session.cars.length; i++) updateCar(session.carMeshes[i]!, session.cars[i]!, dt, alpha);
   if (isSplit) {
-    renderer.iso.follow(interpolatedCarPos(session.carMeshes[0]!, session.cars[0]!, alpha), toThree(session.cars[0]!.vel.x, session.cars[0]!.vel.y, session.cars[0]!.vz), false, dt);
-    renderer.iso2.follow(interpolatedCarPos(session.carMeshes[1]!, session.cars[1]!, alpha), toThree(session.cars[1]!.vel.x, session.cars[1]!.vel.y, session.cars[1]!.vz), false, dt);
+    renderer.iso.follow(interpolatedCarPos(session.carMeshes[0]!, session.cars[0]!, alpha, camPosScratch1), toThree(session.cars[0]!.vel.x, session.cars[0]!.vel.y, session.cars[0]!.vz, camVelScratch), false, dt);
+    renderer.iso2.follow(interpolatedCarPos(session.carMeshes[1]!, session.cars[1]!, alpha, camPosScratch2), toThree(session.cars[1]!.vel.x, session.cars[1]!.vel.y, session.cars[1]!.vz, camVelScratch), false, dt);
   } else {
-    renderer.iso.follow(interpolatedCarPos(session.carMeshes[0]!, player, alpha), toThree(player.vel.x, player.vel.y, player.vz), false, dt);
+    renderer.iso.follow(interpolatedCarPos(session.carMeshes[0]!, player, alpha, camPosScratch1), toThree(player.vel.x, player.vel.y, player.vz, camVelScratch), false, dt);
   }
+  updatePositionNumbers(session.positionNumbers, session.cars, renderer.iso.camera, window.innerWidth, window.innerHeight, session.carMeshes);
   if (draw) drawScene();
   else needsDraw = true;
   drawMinimap(minimap, session.track, session.cars);
@@ -301,7 +298,7 @@ const loop = new FixedLoop({
       if (phase === 'countdown') inputs.push(NO_INPUT);
       else if (i === 0 && !autopilotEnabled) inputs.push(input.read(0) ?? NO_INPUT);
       else if (i === 1 && isSplit && !autopilotEnabled) inputs.push(input.read(1) ?? NO_INPUT);
-      else inputs.push(autopilotInput(cars[i]!, track, cars));
+      else inputs.push(autopilotInput(cars[i]!, track, cars, i));
     }
     const prevArmors = cars.map((c) => c.armor);
     captureCarPoses(carMeshes, cars);

@@ -140,6 +140,27 @@ describe('combat mechanics & events', () => {
     expect(car.charges).toBe(5);
   });
 
+  it('triggers explosion, respawn delay, and invulnerable drop-in when armor drops to zero from ramming/fall', () => {
+    const combat = createCombatState(TRACK);
+    const start = TRACK.samples[0]!;
+    const car = createCar({ pos: { x: start.pos.x, y: start.pos.y }, z: 14, heading: start.heading });
+    car.maxArmor = 400;
+    car.armor = 0; // killed by ramming or falling (respawnTimer starts at 0)
+    car.vel = { x: 20, y: 0 };
+
+    stepCombat(combat, [car], [testInput()], TRACK, 1 / 60);
+    expect(car.respawnTimer).toBeGreaterThan(0);
+    expect(combat.events.some((e) => e.type === 'explosion')).toBe(true);
+    expect(combat.explosions.length).toBeGreaterThan(0);
+
+    // Advance past respawn delay
+    for (let i = 0; i < 180; i++) {
+      stepCombat(combat, [car], [testInput()], TRACK, 1 / 60);
+    }
+    expect(car.armor).toBe(400);
+    expect(car.invulnTimer).toBeGreaterThan(0);
+  });
+
   it('a kill awards money but adds no charge', () => {
     const combat = createCombatState(TRACK);
     const car0 = createCar({ pos: { x: 0, y: 0 }, z: 6, heading: 0 });

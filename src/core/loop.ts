@@ -21,14 +21,17 @@ export class FixedLoop {
     this.last = performance.now();
     const frame = (now: number) => {
       if (!this.running) return;
-      const elapsed = Math.min((now - this.last) / 1000, 0.25);
+      const elapsed = Math.min((now - this.last) / 1000, 0.05);
       this.last = now;
       if (!this.manual) {
         this.acc += elapsed;
-        while (this.acc >= SIM_DT) {
+        let steps = 0;
+        while (this.acc >= SIM_DT && steps < 3) {
           this.cb.step(SIM_DT);
           this.acc -= SIM_DT;
+          steps += 1;
         }
+        if (this.acc >= SIM_DT) this.acc = SIM_DT * 0.99;
       }
       // in manual mode the render callback decides whether anything changed and needs a draw
       this.cb.render(this.manual ? 1 : this.acc / SIM_DT);

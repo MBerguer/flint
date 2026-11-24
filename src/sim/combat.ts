@@ -1,4 +1,4 @@
-import { WEAPON, RACE, COLLIDE, JUMP } from '../data/tuning';
+import { WEAPON, RACE, JUMP, PLATEAU_BASE } from '../data/tuning';
 import type { Vec2, InputState } from './types';
 import type { CarState } from './car';
 import { carSpeed } from './car';
@@ -64,7 +64,7 @@ export function createCombatState(track: TrackGeometry): CombatState {
         id: nextId++,
         kind: i % 2 === 0 ? 'money' : 'armor',
         pos: { x: smp.pos.x, y: smp.pos.y },
-        z: smp.z + 6 + 0.5,
+        z: PLATEAU_BASE + smp.z + 0.8,
         active: true,
         respawnTime: 0,
       });
@@ -98,7 +98,7 @@ export function stepCombat(
   for (let i = 0; i < cars.length; i++) {
     const car = cars[i]!;
     const input = inputs[i] ?? { fire: false, drop: false, boost: false };
-    if (!car.grounded) continue;
+    if (car.armor <= 0 || !car.grounded) continue;
 
     if (car.fireCooldown > 0) car.fireCooldown -= dt;
     if (car.dropCooldown > 0) car.dropCooldown -= dt;
@@ -172,6 +172,7 @@ export function stepCombat(
     for (let cIdx = 0; cIdx < cars.length; cIdx++) {
       if (cIdx === p.ownerIndex) continue; // Owner cannot be hit by their own projectile
       const target = cars[cIdx]!;
+      if (target.armor <= 0 || (target.invulnTimer ?? 0) > 0) continue;
       const d = Math.hypot(p.pos.x - target.pos.x, p.pos.y - target.pos.y);
       if (d < PROJECTILE_HIT_RADIUS) {
         const prevArmor = target.armor;
@@ -210,10 +211,15 @@ export function stepCombat(
     let detonated = false;
     for (let cIdx = 0; cIdx < cars.length; cIdx++) {
       const target = cars[cIdx]!;
+      if (target.armor <= 0 || (target.invulnTimer ?? 0) > 0) continue;
       const d = Math.hypot(m.pos.x - target.pos.x, m.pos.y - target.pos.y);
       if (d < MINE_TRIGGER_RADIUS) {
         const prevArmor = target.armor;
         target.armor -= m.damage;
+        if (target.armor > 0) {
+          target.spinTimer = 0.55;
+          combat.events.push({ type: 'spin_out', carIndex: cIdx });
+        }
         detonated = true;
         combat.explosions.push({ pos: { x: m.pos.x, y: m.pos.y }, z: m.z, time: 1.0 });
         combat.events.push({ type: 'hit', targetIndex: cIdx, sourceIndex: m.ownerIndex });
@@ -250,6 +256,7 @@ export function stepCombat(
     }
     for (let i = 0; i < cars.length; i++) {
       const car = cars[i]!;
+      if (car.armor <= 0) continue;
       const d = Math.hypot(pickup.pos.x - car.pos.x, pickup.pos.y - car.pos.y);
       if (d < PICKUP_TRIGGER_RADIUS) {
         pickup.active = false;
@@ -258,7 +265,7 @@ export function stepCombat(
           (car as any).money = ((car as any).money ?? 0) + RACE.MONEY_BONUS;
           combat.events.push({ type: 'pickup_money', carIndex: i });
         } else {
-          car.armor = Math.min(300, car.armor + 100);
+          car.armor = Math.min(car.maxArmor ?? 300, car.armor + 100);
           combat.events.push({ type: 'pickup_armor', carIndex: i });
         }
         break;
@@ -266,25 +273,38 @@ export function stepCombat(
     }
   }
 
-  // 5. Handle car destruction & respawn
+  // 5. Handle car destruction (including ramming & fall deaths) & Fast Eddie replacement respawn
   for (let i = 0; i < cars.length; i++) {
     const car = cars[i]!;
     if (car.armor <= 0) {
-      if (car.respawnTimer > 0) {
-        car.respawnTimer -= dt;
-      }
       if (car.respawnTimer <= 0) {
-        // Respawn on centerline
-        const proj = projectOnTrack(track, car.pos);
-        const smp = track.samples[proj.index]!;
-        car.pos.x = smp.pos.x;
-        car.pos.y = smp.pos.y;
-        car.z = smp.z + 6;
-        car.heading = smp.heading;
+        // Trigger explosion for non-weapon deaths (ramming / falling off track)
+        car.respawnTimer = WEAPON.RESPAWN_DELAY;
         car.vel.x = 0;
         car.vel.y = 0;
-        car.armor = 300;
-        car.respawnTimer = 0;
+        combat.explosions.push({ pos: { x: car.pos.x, y: car.pos.y }, z: car.z, time: 1.0 });
+        combat.events.push({ type: 'explosion', carIndex: i });
+        combat.events.push({ type: i === 0 ? 'player_destroyed' : 'rival_destroyed', carIndex: i });
+      } else {
+        car.respawnTimer -= dt;
+        if (car.respawnTimer <= 0) {
+          // Fast Eddie drops a fresh replacement car onto the centerline from above
+          const proj = projectOnTrack(track, car.pos, car.trackIndex);
+          car.trackIndex = proj.index;
+          const smp = track.samples[proj.index]!;
+          car.pos.x = smp.pos.x;
+          car.pos.y = smp.pos.y;
+          car.z = PLATEAU_BASE + smp.z + 5.0;
+          car.grounded = false;
+          car.vz = 0;
+          car.heading = smp.heading;
+          car.vel.x = 0;
+          car.vel.y = 0;
+          car.armor = car.maxArmor ?? 300;
+          car.respawnTimer = 0;
+          car.invulnTimer = 1.8;
+          car.spinTimer = 0;
+        }
       }
     }
   }

@@ -24,6 +24,10 @@ export interface CarState {
   fireCooldown: number;
   dropCooldown: number;
   respawnTimer: number;
+  /** Post-respawn brief invulnerability blink timer (seconds). */
+  invulnTimer?: number;
+  /** Spin-out timer when hit by mines or oil slicks (seconds). */
+  spinTimer?: number;
   kills: number;
   money: number;
   model?: CarModelType;
@@ -81,6 +85,25 @@ function wrapHeading(heading: number): number {
 }
 
 export function stepCar(car: CarState, input: InputState, track: TrackGeometry, dt: number): void {
+  if (car.armor <= 0) {
+    car.vel.x = 0;
+    car.vel.y = 0;
+    car.vz = 0;
+    return;
+  }
+  if ((car.invulnTimer ?? 0) > 0) {
+    car.invulnTimer = Math.max(0, car.invulnTimer! - dt);
+  }
+  if ((car.spinTimer ?? 0) > 0) {
+    car.spinTimer = Math.max(0, car.spinTimer! - dt);
+    car.heading = wrapHeading(car.heading + 11 * dt);
+    car.vel.x *= Math.exp(-2.2 * dt);
+    car.vel.y *= Math.exp(-2.2 * dt);
+    car.pos.x += car.vel.x * dt;
+    car.pos.y += car.vel.y * dt;
+    return;
+  }
+
   const speed = carSpeed(car);
   const airFactor = car.grounded ? 1.0 : 0.2;
   const vmax = car.stats?.vmax ?? DRIVE.VMAX;
@@ -210,6 +233,7 @@ export function resolveCarCollisions(cars: CarState[]): void {
     for (let j = i + 1; j < cars.length; j += 1) {
       const a = cars[i]!;
       const b = cars[j]!;
+      if (a.armor <= 0 || b.armor <= 0) continue;
       const dx = b.pos.x - a.pos.x;
       const dy = b.pos.y - a.pos.y;
       const dist = Math.hypot(dx, dy);
@@ -233,8 +257,8 @@ export function resolveCarCollisions(cars: CarState[]): void {
       const hitSpeed = -vn;
       if (hitSpeed > 1) {
         const ramDamage = Math.round(hitSpeed * 1.5); // tuned: RESEARCH line 496, no number given
-        a.armor = Math.max(0, a.armor - ramDamage);
-        b.armor = Math.max(0, b.armor - ramDamage);
+        if ((a.invulnTimer ?? 0) <= 0) a.armor = Math.max(0, a.armor - ramDamage);
+        if ((b.invulnTimer ?? 0) <= 0) b.armor = Math.max(0, b.armor - ramDamage);
       }
     }
   }

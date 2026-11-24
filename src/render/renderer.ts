@@ -19,8 +19,8 @@ export class Renderer {
   constructor(container: HTMLElement) {
     // preserveDrawingBuffer lets the debug API read pixels back for tests
     // automated runs use software WebGL, where MSAA is the most expensive part of a frame; players keep it
-    this.gl = new THREE.WebGLRenderer({ antialias: !navigator.webdriver, preserveDrawingBuffer: true });
-    this.gl.setPixelRatio(navigator.webdriver ? 1 : Math.min(window.devicePixelRatio, 2));
+    this.gl = new THREE.WebGLRenderer({ antialias: !navigator.webdriver, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    this.gl.setPixelRatio(navigator.webdriver ? 1 : Math.min(window.devicePixelRatio, 1.5));
     this.gl.setSize(container.clientWidth, container.clientHeight);
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = navigator.webdriver ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
@@ -43,7 +43,7 @@ export class Renderer {
     this.sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
     this.sun.position.set(-60, 120, 40);
     this.sun.castShadow = true;
-    const shadowSize = navigator.webdriver ? 512 : 2048;
+    const shadowSize = navigator.webdriver ? 512 : 1024;
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     this.sun.shadow.bias = -0.0005;
     this.sun.shadow.normalBias = 0.05;
@@ -69,17 +69,19 @@ export class Renderer {
   }
 
   private initComposer(w: number, h: number): void {
-    const width = Math.max(w, 1280);
-    const height = Math.max(h, 720);
+    const width = Math.max(w, 640);
+    const height = Math.max(h, 360);
     const renderPass = new RenderPass(this.scene, this.iso.camera);
+    // Half-resolution bloom looks identical while cutting GPU fillrate by ~4x on Retina displays
     this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(width, height),
-      1.15, // strength
+      new THREE.Vector2(Math.floor(width / 2), Math.floor(height / 2)),
+      1.1,  // strength
       0.45, // radius
-      0.82  // threshold: emissive studs, column lights, weapons, turbo arrows bloom
+      0.84, // threshold
     );
     this.bloomPass.renderToScreen = true;
     this.composer = new EffectComposer(this.gl);
+    this.composer.setPixelRatio(this.gl.getPixelRatio());
     this.composer.setSize(width, height);
     this.composer.addPass(renderPass);
     this.composer.addPass(this.bloomPass);
@@ -96,6 +98,16 @@ export class Renderer {
     if (enabled) {
       this.ensureComposer();
     }
+  }
+
+  /** Applies quality preset (bloom + capped Retina pixelRatio) without GPU thrashing. */
+  setQuality(quality: string): void {
+    const hasBloomParam = typeof window !== 'undefined' && window.location.search.includes('bloom=1');
+    const allowBloom = !navigator.webdriver || hasBloomParam;
+    this.setBloom(quality !== 'low' && allowBloom);
+    const dpr = navigator.webdriver ? 1 : quality === 'low' ? 1.0 : Math.min(window.devicePixelRatio, 1.5);
+    this.gl.setPixelRatio(dpr);
+    this.composer?.setPixelRatio(dpr);
   }
 
   /** Count of compiled WebGL shader programs. */
