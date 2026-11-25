@@ -5,30 +5,13 @@ import type { PlanetType } from '../sim/championship';
 import { type SurfaceHazard } from '../sim/hazards';
 import type { CarModelType } from './carMesh';
 
-import {
-  CHEM6_PALETTE,
-  buildChem6Props,
-} from './planets/chem6';
-import {
-  DRAKONIS_PALETTE,
-  buildDrakonisProps,
-} from './planets/drakonis';
-import {
-  BOGMIRE_PALETTE,
-  buildBogmireProps,
-} from './planets/bogmire';
-import {
-  NEW_MOJAVE_PALETTE,
-  buildNewMojaveProps,
-} from './planets/newMojave';
-import {
-  NHO_PALETTE,
-  buildNhoProps,
-} from './planets/nho';
-import {
-  INFERNO_PALETTE,
-  buildInfernoProps,
-} from './planets/inferno';
+import { CHEM6_PALETTE } from './planets/chem6';
+import { DRAKONIS_PALETTE } from './planets/drakonis';
+import { BOGMIRE_PALETTE } from './planets/bogmire';
+import { NEW_MOJAVE_PALETTE } from './planets/newMojave';
+import { NHO_PALETTE } from './planets/nho';
+import { INFERNO_PALETTE } from './planets/inferno';
+import { buildPlanetWorldScenery } from './planets/worldScenery';
 
 export interface PlanetSetup {
   activePlanet: string;
@@ -79,20 +62,7 @@ export function getPlanetSetup(search: string, raceNumberOverride?: number): Pla
   const trackIdx = getTrackIndexForRace(activePlanet, raceNumber);
   const hazards: SurfaceHazard[] = getHazardsForTrack(activePlanet, trackIdx, track);
 
-  let props: { group: THREE.Group; update(time: number, dt: number): void } | undefined;
-  if (activePlanet === 'inferno') {
-    props = buildInfernoProps(track);
-  } else if (activePlanet === 'nho') {
-    props = buildNhoProps(track);
-  } else if (activePlanet === 'newMojave') {
-    props = buildNewMojaveProps(track);
-  } else if (activePlanet === 'bogmire') {
-    props = buildBogmireProps(track);
-  } else if (activePlanet === 'drakonis') {
-    props = buildDrakonisProps(track);
-  } else {
-    props = buildChem6Props(track);
-  }
+  const props = buildPlanetWorldScenery(activePlanet, track);
 
   return {
     activePlanet,

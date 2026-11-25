@@ -1,5 +1,13 @@
 import type { AudioSystem } from '../audio/audioSystem';
 import { loadSettings, saveSettings } from '../core/storage';
+import {
+  ACTION_LABELS,
+  formatKeyCode,
+  getKeyBindings,
+  resetKeyBindings,
+  setKeyBinding,
+  type ControlAction,
+} from '../core/keyBindings';
 
 export interface OptionsHandle {
   toggle(): void;
@@ -55,13 +63,17 @@ export function createOptionsOverlay(
     border: 4px solid #3b5998;
     box-shadow: 0 0 25px rgba(0, 140, 255, 0.45);
     border-radius: 6px;
-    padding: 24px;
-    width: 360px;
+    padding: 20px;
+    width: 440px;
+    max-width: 94vw;
+    max-height: 90vh;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
     color: #fff;
     text-align: center;
+    box-sizing: border-box;
   `;
 
   const title = document.createElement('div');
@@ -129,7 +141,72 @@ export function createOptionsOverlay(
   };
   updateQualityLabel();
 
-  box.append(musicBtn, sfxBtn, larryBtn, qualityBtn);
+  // Race MIDI track selector (role="button" div like qualityBtn so options.spec.ts button indices stay intact)
+  const trackBtn = document.createElement('div');
+  trackBtn.setAttribute('role', 'button');
+  trackBtn.tabIndex = 0;
+  trackBtn.style.cssText = 'background:#1e293b;border:2px outset #60a5fa;border-radius:4px;color:#fff;font-family:inherit;font-size:8px;padding:9px;cursor:pointer;display:flex;justify-content:space-between;box-sizing:border-box;';
+  const updateTrackLabel = () => {
+    trackBtn.innerHTML = `<span>ROCK TRACK</span><span style="color:#facc15">${audio.getRaceSongTitle()} ▸</span>`;
+  };
+  trackBtn.onclick = () => { audio.nextRaceSong(); updateTrackLabel(); };
+  updateTrackLabel();
+
+  // Interactive P1 Key Rebinding Grid
+  const ctrlHeader = document.createElement('div');
+  ctrlHeader.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:8px;color:#38bdf8;margin-top:4px;border-top:1px solid #1e293b;padding-top:8px;';
+  ctrlHeader.innerHTML = '<span>CONTROLS (CLICK TO REBIND)</span>';
+  const resetKeysBtn = document.createElement('div');
+  resetKeysBtn.setAttribute('role', 'button');
+  resetKeysBtn.tabIndex = 0;
+  resetKeysBtn.innerText = 'RESET';
+  resetKeysBtn.style.cssText = 'background:#334155;border:1px solid #64748b;color:#e2e8f0;font-family:inherit;font-size:7px;padding:4px 7px;cursor:pointer;';
+  ctrlHeader.appendChild(resetKeysBtn);
+
+  const ctrlGrid = document.createElement('div');
+  ctrlGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;';
+  const actions: ControlAction[] = ['up', 'down', 'left', 'right', 'fire', 'drop', 'boost', 'hard'];
+  let listeningAction: ControlAction | null = null;
+  const keyBtns = new Map<ControlAction, HTMLDivElement>();
+
+  const refreshKeyLabels = () => {
+    const p1 = getKeyBindings()[0];
+    for (const act of actions) {
+      const b = keyBtns.get(act);
+      if (!b) continue;
+      const isWait = listeningAction === act;
+      b.innerHTML = `<span style="color:#94a3b8">${ACTION_LABELS[act]}</span><span style="color:${isWait ? '#facc15' : '#4ade80'}">${isWait ? 'PRESS KEY...' : formatKeyCode(p1[act])}</span>`;
+    }
+  };
+
+  for (const act of actions) {
+    const kb = document.createElement('div');
+    kb.setAttribute('role', 'button');
+    kb.tabIndex = 0;
+    kb.style.cssText = 'background:#0f172a;border:1px solid #334155;border-radius:3px;color:#fff;font-family:inherit;font-size:7px;padding:6px 8px;cursor:pointer;display:flex;justify-content:space-between;box-sizing:border-box;';
+    kb.onclick = () => {
+      listeningAction = act;
+      refreshKeyLabels();
+    };
+    keyBtns.set(act, kb);
+    ctrlGrid.appendChild(kb);
+  }
+  resetKeysBtn.onclick = () => {
+    listeningAction = null;
+    resetKeyBindings();
+    refreshKeyLabels();
+  };
+  window.addEventListener('keydown', (e) => {
+    if (!open || !listeningAction) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.code !== 'Escape') setKeyBinding(0, listeningAction, e.code);
+    listeningAction = null;
+    refreshKeyLabels();
+  }, true);
+  refreshKeyLabels();
+
+  box.append(musicBtn, sfxBtn, larryBtn, trackBtn, qualityBtn, ctrlHeader, ctrlGrid);
 
   const closeBtn = document.createElement('button');
   closeBtn.innerText = 'RESUME';

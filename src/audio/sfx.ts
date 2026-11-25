@@ -12,10 +12,12 @@ export class SfxEngine {
   private volume = 0.6;
   private masterGain: GainNode | null = null;
 
-  // Engine loop nodes
+  // Engine loop nodes (V8 monster-truck synth: fundamental + sub rumble + exhaust roar noise)
   private engineOsc: OscillatorNode | null = null;
   private engineSubOsc: OscillatorNode | null = null;
   private engineDetuneOsc: OscillatorNode | null = null;
+  private engineNoiseNode: AudioBufferSourceNode | null = null;
+  private engineNoiseFilter: BiquadFilterNode | null = null;
   private engineFilter: BiquadFilterNode | null = null;
   private engineGain: GainNode | null = null;
   private engineStarted = false;
@@ -100,33 +102,29 @@ export class SfxEngine {
     }
   }
 
+  /** Immediately silences the continuous engine loop (menus, pause, death). */
+  public stopEngine(): void {
+    if (this.engineGain && this.ctx) this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.025);
+  }
+
   public updateEngine(speed: number, maxSpeed: number, grounded: boolean): void {
-    if (this.isMuted) {
-      if (this.engineGain && this.ctx) {
-        this.engineGain.gain.setValueAtTime(0, this.ctx.currentTime);
-      }
-      return;
-    }
-
+    if (this.isMuted) { this.stopEngine(); return; }
     const ctx = this.initContext();
-    if (!ctx || !this.masterGain) return;
-
-    if (!this.engineStarted) {
-      this.startEngine(ctx);
-    }
+    if (!ctx || !this.masterGain || ctx.state === 'suspended') return;
+    if (!this.engineStarted) this.startEngine(ctx);
 
     if (this.engineOsc && this.engineSubOsc && this.engineDetuneOsc && this.engineFilter && this.engineGain) {
       const now = ctx.currentTime;
-      const freq = calculateGearShiftFrequency(speed, maxSpeed);
-      const targetFreq = grounded ? freq : freq * 1.35;
-
-      this.engineOsc.frequency.setTargetAtTime(targetFreq, now, 0.04);
-      this.engineSubOsc.frequency.setTargetAtTime(targetFreq * 0.5, now, 0.04);
-      this.engineDetuneOsc.frequency.setTargetAtTime(targetFreq * 1.015, now, 0.04);
-
-      const cutoff = 320 + (speed / Math.max(1, maxSpeed)) * 1400;
-      this.engineFilter.frequency.setTargetAtTime(cutoff, now, 0.04);
-      this.engineGain.gain.setTargetAtTime(0.25, now, 0.04);
+      const ratio = Math.max(0, Math.min(1.2, speed / Math.max(1, maxSpeed)));
+      const baseFreq = calculateGearShiftFrequency(speed, maxSpeed) * 0.52;
+      const targetFreq = grounded ? baseFreq : baseFreq * 1.28;
+      this.engineOsc.frequency.setTargetAtTime(targetFreq, now, 0.045);
+      this.engineSubOsc.frequency.setTargetAtTime(targetFreq * 0.5, now, 0.045);
+      this.engineDetuneOsc.frequency.setTargetAtTime(targetFreq * 1.022, now, 0.045);
+      this.engineFilter.frequency.setTargetAtTime(180 + ratio * 820, now, 0.05);
+      this.engineNoiseFilter?.frequency.setTargetAtTime(160 + ratio * 650, now, 0.05);
+      const gainLevel = speed < 0.8 ? 0.04 : 0.065 + ratio * 0.135;
+      this.engineGain.gain.setTargetAtTime(gainLevel, now, 0.05);
     }
   }
 
@@ -135,37 +133,47 @@ export class SfxEngine {
     try {
       this.engineOsc = ctx.createOscillator();
       this.engineOsc.type = 'sawtooth';
-      this.engineOsc.frequency.setValueAtTime(55, ctx.currentTime);
-
+      this.engineOsc.frequency.setValueAtTime(38, ctx.currentTime);
       this.engineSubOsc = ctx.createOscillator();
       this.engineSubOsc.type = 'triangle';
-      this.engineSubOsc.frequency.setValueAtTime(27.5, ctx.currentTime);
-
+      this.engineSubOsc.frequency.setValueAtTime(19, ctx.currentTime);
       this.engineDetuneOsc = ctx.createOscillator();
       this.engineDetuneOsc.type = 'sawtooth';
-      this.engineDetuneOsc.detune.setValueAtTime(9, ctx.currentTime);
-      this.engineDetuneOsc.frequency.setValueAtTime(55, ctx.currentTime);
+      this.engineDetuneOsc.detune.setValueAtTime(11, ctx.currentTime);
+      this.engineDetuneOsc.frequency.setValueAtTime(39, ctx.currentTime);
+
+      const noiseLen = ctx.sampleRate;
+      const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < noiseLen; i++) data[i] = (Math.random() * 2 - 1) * 0.35;
+      this.engineNoiseNode = ctx.createBufferSource();
+      this.engineNoiseNode.buffer = noiseBuf;
+      this.engineNoiseNode.loop = true;
+      this.engineNoiseFilter = ctx.createBiquadFilter();
+      this.engineNoiseFilter.type = 'bandpass';
+      this.engineNoiseFilter.frequency.setValueAtTime(220, ctx.currentTime);
+      this.engineNoiseFilter.Q.setValueAtTime(1.4, ctx.currentTime);
 
       this.engineFilter = ctx.createBiquadFilter();
       this.engineFilter.type = 'lowpass';
-      this.engineFilter.frequency.setValueAtTime(450, ctx.currentTime);
-
+      this.engineFilter.frequency.setValueAtTime(240, ctx.currentTime);
       this.engineGain = ctx.createGain();
-      this.engineGain.gain.setValueAtTime(0.01, ctx.currentTime);
+      this.engineGain.gain.setValueAtTime(0, ctx.currentTime);
 
       this.engineOsc.connect(this.engineFilter);
       this.engineSubOsc.connect(this.engineFilter);
       this.engineDetuneOsc.connect(this.engineFilter);
+      this.engineNoiseNode.connect(this.engineNoiseFilter);
+      this.engineNoiseFilter.connect(this.engineGain);
       this.engineFilter.connect(this.engineGain);
       this.engineGain.connect(this.masterGain);
 
       this.engineOsc.start();
       this.engineSubOsc.start();
       this.engineDetuneOsc.start();
+      this.engineNoiseNode.start();
       this.engineStarted = true;
-    } catch {
-      // Audio autoplay policy or hardware restriction
-    }
+    } catch { /* Audio autoplay policy */ }
   }
 
   private playLaser(ctx: AudioContext, dest: AudioNode, now: number): void {

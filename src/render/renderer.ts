@@ -19,7 +19,12 @@ export class Renderer {
   constructor(container: HTMLElement) {
     // preserveDrawingBuffer lets the debug API read pixels back for tests
     // automated runs use software WebGL, where MSAA is the most expensive part of a frame; players keep it
-    this.gl = new THREE.WebGLRenderer({ antialias: !navigator.webdriver, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    // preserveDrawingBuffer is only needed for automated pixel probes; disabling it for players unlocks zero-copy Metal swapchain
+    this.gl = new THREE.WebGLRenderer({
+      antialias: !navigator.webdriver,
+      preserveDrawingBuffer: Boolean(navigator.webdriver),
+      powerPreference: 'high-performance',
+    });
     this.gl.setPixelRatio(navigator.webdriver ? 1 : Math.min(window.devicePixelRatio, 1.5));
     this.gl.setSize(container.clientWidth, container.clientHeight);
     this.gl.shadowMap.enabled = true;

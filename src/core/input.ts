@@ -1,10 +1,5 @@
 import { NO_INPUT, type InputState } from '../sim/types';
-
-/** Keyboard bindings per local player. Player 0 uses arrows, player 1 uses WASD (2P split screen). */
-const BINDINGS = [
-  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'Slash', drop: 'Period', boost: 'ShiftRight', hard: 'KeyQ' },
-  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'KeyF', drop: 'KeyG', boost: 'ShiftLeft', hard: 'KeyE' },
-] as const;
+import { getKeyBindings } from './keyBindings';
 
 export class KeyboardInput {
   private readonly down = new Set<string>();
@@ -28,7 +23,7 @@ export class KeyboardInput {
   read(player: number): InputState {
     const o = this.overrides.get(player);
     if (o) return o;
-    const b = BINDINGS[player];
+    const b = getKeyBindings()[player];
     if (!b) return { ...NO_INPUT };
     const k = (code: string) => this.down.has(code);
 

@@ -5,6 +5,8 @@
  * external copyright-encumbered assets.
  */
 
+import { ROCK_SONGS } from './rockSongs';
+
 export type MusicTrack = 'race' | 'menu';
 
 export class SynthMusic {
@@ -15,6 +17,7 @@ export class SynthMusic {
   private masterGain: GainNode | null = null;
   private loopTimer: number | null = null;
   private currentTrack: MusicTrack = 'race';
+  private songIndex = 0;
   private stepIndex = 0;
   private cachedDistCurve: Float32Array<ArrayBuffer> | null = null;
 
@@ -24,6 +27,23 @@ export class SynthMusic {
 
   public getTrack(): MusicTrack {
     return this.currentTrack;
+  }
+
+  public setSongIndex(index: number): void {
+    this.songIndex = ((index % ROCK_SONGS.length) + ROCK_SONGS.length) % ROCK_SONGS.length;
+    if (this.isPlaying && this.currentTrack === 'race') {
+      this.stop();
+      this.start();
+    }
+  }
+
+  public getSongTitle(): string {
+    return ROCK_SONGS[this.songIndex]!.title;
+  }
+
+  public nextSong(): string {
+    this.setSongIndex(this.songIndex + 1);
+    return this.getSongTitle();
   }
 
   private initContext(): AudioContext | null {
@@ -262,6 +282,23 @@ export class SynthMusic {
     }
   }
 
+  private playLeadNote(ctx: AudioContext, dest: AudioNode, time: number, freq: number, dur: number): void {
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, time);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2600, time);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.11, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(dest);
+    osc.start(time);
+    osc.stop(time + dur + 0.02);
+  }
+
   private scheduleLoop(): void {
     if (!this.isPlaying || !this.ctx || !this.masterGain) return;
 
@@ -269,42 +306,23 @@ export class SynthMusic {
     const dest = this.masterGain;
 
     if (this.currentTrack === 'race') {
-      const tempo = 140; // High-energy metal
-      const beat = 60 / tempo;
-      const step = beat / 2; // 8th note
+      const song = ROCK_SONGS[this.songIndex]!;
+      const beat = 60 / song.bpm;
+      const step = beat / 2;
       const now = ctx.currentTime + 0.05;
-
-      // Heavy rock progression: E2 (82.4), G2 (98.0), A2 (110.0), Bb2 (116.5)
-      const riff = [
-        { step: 0, freq: 82.41, len: 1.5 },
-        { step: 2, freq: 82.41, len: 1.0 },
-        { step: 3, freq: 98.00, len: 1.0 },
-        { step: 4, freq: 110.00, len: 1.5 },
-        { step: 6, freq: 116.54, len: 1.0 },
-        { step: 7, freq: 110.00, len: 1.0 },
-        { step: 8, freq: 98.00, len: 1.5 },
-        { step: 10, freq: 82.41, len: 1.0 },
-        { step: 11, freq: 82.41, len: 1.0 },
-        { step: 12, freq: 73.42, len: 1.5 },
-        { step: 14, freq: 82.41, len: 1.8 },
-      ];
-
-      for (const note of riff) {
-        const t = now + note.step * step;
-        this.playPowerChord(ctx, dest, t, note.freq, note.len * step * 0.9);
-        this.playBassNote(ctx, dest, t, note.freq, note.len * step * 0.9);
-      }
 
       this.playDrum(ctx, dest, now, 'crash');
       for (let s = 0; s < 16; s++) {
         const t = now + s * step;
-        this.playDrum(ctx, dest, t, 'hihat');
-        if (s === 0 || s === 4 || s === 8 || s === 10) {
-          this.playDrum(ctx, dest, t, 'kick');
-        }
-        if (s === 2 || s === 6 || s === 12 || s === 14) {
-          this.playDrum(ctx, dest, t, 'snare');
-        }
+        const chord = song.chords[s] ?? 0;
+        const bass = song.bass[s] ?? 0;
+        const lead = song.lead[s] ?? 0;
+        if (chord > 0) this.playPowerChord(ctx, dest, t, chord, step * 1.45);
+        if (bass > 0) this.playBassNote(ctx, dest, t, bass, step * 0.9);
+        if (lead > 0) this.playLeadNote(ctx, dest, t, lead, step * 0.85);
+        if (song.hat[s]) this.playDrum(ctx, dest, t, 'hihat');
+        if (song.kick[s]) this.playDrum(ctx, dest, t, 'kick');
+        if (song.snare[s]) this.playDrum(ctx, dest, t, 'snare');
       }
 
       const totalDuration = 16 * step;

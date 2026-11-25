@@ -20,15 +20,7 @@ import { autopilotInput } from './sim/ai';
 import { AudioSystem } from './audio/audioSystem';
 import { createOptionsOverlay, type OptionsHandle } from './ui/options';
 import { createPhotoMode, type PhotoModeHandle } from './render/photoMode';
-import {
-  createChampionship,
-  applyRaceFinishing,
-  advanceChampionship,
-  FINISHING_PRIZES,
-  PLANET_BOSSES,
-  PLANET_RACES_COUNT,
-  type ChampionshipState,
-} from './sim/championship';
+import { createChampionship, applyRaceFinishing, advanceChampionship, FINISHING_PRIZES, PLANET_BOSSES, PLANET_ORDER, PLANET_RACES_COUNT, type ChampionshipState } from './sim/championship';
 import { ScreenManager, type ScreenName } from './ui/screens';
 import { createRaceBanner } from './ui/raceBanner';
 import { loadChampionshipProgress, saveChampionshipProgress, clearChampionshipProgress, loadSettings } from './core/storage';
@@ -130,6 +122,8 @@ const screenManager = new ScreenManager(uiRoot, champ, {
   onStartRace() {
     reloadRaceFromChampionship();
     screenManager.setScreen('race');
+    const songIdx = Math.max(0, PLANET_ORDER.indexOf(champ.planet)) + champ.raceNumber - 1;
+    audio.setRaceSong(songIdx);
     audio.setMusicTrack('race');
   },
   onOptions() {
@@ -147,14 +141,8 @@ const screenManager = new ScreenManager(uiRoot, champ, {
 
 const raceBanner = createRaceBanner(uiRoot, {
   onOptions: () => optionsOverlay.open(),
-  onReturnToHub: () => {
-    screenManager.setScreen('hub');
-    audio.setMusicTrack('menu');
-  },
-  onQuitToTitle: () => {
-    screenManager.setScreen('title');
-    audio.setMusicTrack('menu');
-  },
+  onReturnToHub: () => { audio.stopEngine(); screenManager.setScreen('hub'); audio.setMusicTrack('menu'); },
+  onQuitToTitle: () => { audio.stopEngine(); screenManager.setScreen('title'); audio.setMusicTrack('menu'); },
 });
 
 if (isFlow) {
@@ -216,6 +204,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
   }
   const isRacing = screenManager.getScreen() === 'race';
   if (!isRacing && !isShowroom) {
+    audio.stopEngine();
     renderer.gl.domElement.style.display = 'none';
     hud.container.style.display = 'none';
     minimap.style.display = 'none';
@@ -285,8 +274,12 @@ function logEvent(name: string): void {
 
 const loop = new FixedLoop({
   step(dt: number) {
-    if (photoMode.isActive() || raceBanner.isPaused()) return;
+    if (photoMode.isActive() || raceBanner.isPaused()) {
+      audio.stopEngine();
+      return;
+    }
     if (screenManager.getScreen() !== 'race') {
+      audio.stopEngine();
       markReady();
       return;
     }
@@ -329,7 +322,8 @@ const loop = new FixedLoop({
       stepHazards(hazards, cars, hazardCooldowns, dt, hazardEvents);
       if (hazardEvents.length > 0) audio.handleEvents(hazardEvents);
     }
-    audio.updateEngine(carSpeed(cars[0]!), 38, cars[0]!.grounded);
+    if (race.phase === 'finished' || cars[0]!.armor <= 0) audio.stopEngine();
+    else audio.updateEngine(carSpeed(cars[0]!), 38, cars[0]!.grounded);
     if (combat.events.length > 0) audio.handleEvents(combat.events);
     if (race.events.length > 0) {
       for (const ev of race.events) logEvent(ev.type);

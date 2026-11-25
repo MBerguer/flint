@@ -72,6 +72,9 @@ export function createParticlesSystem(): ParticlesHandle {
 
   const dummy = new THREE.Object3D();
   const colorHolder = new THREE.Color();
+  const pPosScratch = new THREE.Vector3();
+  const pBackScratch = new THREE.Vector3();
+  const pSideScratch = new THREE.Vector3();
 
   function spawn(
     x: number,
@@ -102,10 +105,10 @@ export function createParticlesSystem(): ParticlesHandle {
   return {
     group,
     emitExhaust(pos: Vec2, z: number, heading: number, isBoost: boolean) {
-      const tPos = toThree(pos.x, pos.y, z + 0.3);
+      const tPos = toThree(pos.x, pos.y, z + 0.3, pPosScratch);
       const backX = -Math.cos(heading) * 1.4;
       const backY = -Math.sin(heading) * 1.4;
-      const tBack = toThree(backX, backY, 0);
+      const tBack = toThree(backX, backY, 0, pBackScratch);
 
       const color = isBoost ? 0x00e5ff : 0xaaaaaa;
       const count = isBoost ? 4 : 2;
@@ -133,8 +136,8 @@ export function createParticlesSystem(): ParticlesHandle {
       const backDist = 2.4;
       const backX = -Math.cos(heading) * backDist;
       const backY = -Math.sin(heading) * backDist;
-      const tPos = toThree(pos.x, pos.y, z + 0.6);
-      const tBack = toThree(backX, backY, 0);
+      const tPos = toThree(pos.x, pos.y, z + 0.6, pPosScratch);
+      const tBack = toThree(backX, backY, 0, pBackScratch);
 
       // Thinned out: 1-2 particles per frame, rising upward and away from the car
       const count = severity > 0.65 ? 2 : 1;
@@ -142,7 +145,7 @@ export function createParticlesSystem(): ParticlesHandle {
         const spreadSide = (Math.random() - 0.5) * 0.4;
         const sideX = -Math.sin(heading) * spreadSide;
         const sideY = Math.cos(heading) * spreadSide;
-        const tSide = toThree(sideX, sideY, 0);
+        const tSide = toThree(sideX, sideY, 0, pSideScratch);
 
         const baseShade = severity > 0.65
           ? Math.floor(45 + Math.random() * 45) // dark grey

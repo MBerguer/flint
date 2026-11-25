@@ -75,6 +75,22 @@ export class AudioSystem {
     this.sfx.updateEngine(speed, maxSpeed, grounded);
   }
 
+  public stopEngine(): void {
+    this.sfx.stopEngine();
+  }
+
+  public setRaceSong(index: number): void {
+    this.music.setSongIndex(index);
+  }
+
+  public getRaceSongTitle(): string {
+    return this.music.getSongTitle();
+  }
+
+  public nextRaceSong(): string {
+    return this.music.nextSong();
+  }
+
   public handleEvents(events: SimEvent[]): void {
     for (const ev of events) {
       // 1. Play SFX

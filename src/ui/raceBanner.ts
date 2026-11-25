@@ -3,6 +3,7 @@
 import type { CarState } from '../sim/car';
 import type { RaceState } from '../sim/race';
 import { ensureArcadeStyles } from './transitions';
+import { getControlsSummaryText } from '../core/keyBindings';
 
 export interface RaceBannerHandle {
   isPaused(): boolean;
@@ -84,8 +85,12 @@ export function createRaceBanner(parent: HTMLElement, cb: RaceBannerCallbacks): 
   let goFlashTicks = 0;
   let lastPhase = '';
 
+  const controlsNote = document.createElement('div');
+  controlsNote.style.cssText = 'font-size:7px;color:#94a3b8;background:#090e1a;border:1px solid #1e293b;border-radius:3px;padding:8px;line-height:1.6;margin-top:4px;';
+
   const setPaused = (v: boolean) => {
     paused = v;
+    if (paused) controlsNote.innerText = getControlsSummaryText();
     pauseEl.style.display = paused ? 'flex' : 'none';
   };
 
@@ -102,6 +107,7 @@ export function createRaceBanner(parent: HTMLElement, cb: RaceBannerCallbacks): 
     makeBtn('OPTIONS / F/X', () => cb.onOptions(), '#4f46e5'),
     makeBtn('RETURN TO HUB', () => { setPaused(false); cb.onReturnToHub(); }, '#ea580c'),
     makeBtn('QUIT TO TITLE', () => { setPaused(false); cb.onQuitToTitle(); }, '#dc2626'),
+    controlsNote,
   );
   pauseEl.appendChild(card);
   parent.appendChild(pauseEl);

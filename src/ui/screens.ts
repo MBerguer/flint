@@ -21,6 +21,7 @@ import {
   type CutsceneHandle,
 } from './cutscenes';
 import { applyScreenTransition, ensureArcadeStyles } from './transitions';
+import { getControlsSummaryText } from '../core/keyBindings';
 import type { CarModelType } from '../render/carMesh';
 
 export { type ScreenName, type ScreenManagerCallbacks } from './screenTypes';
@@ -298,6 +299,11 @@ export class ScreenManager {
     addHubIcon('fx', 'F/X', () => this.callbacks.onOptions());
 
     body.appendChild(iconsContainer);
+
+    const ctrlHint = document.createElement('div');
+    ctrlHint.style.cssText = 'font-size:7px;color:#94a3b8;background:#090e1a;border:1px solid #1e293b;border-radius:3px;padding:6px 8px;line-height:1.5;';
+    ctrlHint.innerText = getControlsSummaryText();
+    body.appendChild(ctrlHint);
   }
 
   private renderShop(): void {

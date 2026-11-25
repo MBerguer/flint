@@ -15,6 +15,7 @@ export class IsoCamera {
   readonly camera: THREE.OrthographicCamera;
   private readonly offset: THREE.Vector3;
   private smoothed = new THREE.Vector3();
+  private smoothedVel = new THREE.Vector3();
   private readonly aheadScratch = new THREE.Vector3();
   private readonly shakeScratch = new THREE.Vector3();
   private hasFollowed = false;
@@ -48,15 +49,21 @@ export class IsoCamera {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Follow the player: light smoothing plus a look-ahead of `ISO_LOOKAHEAD_SECONDS` of velocity. Zero per-frame allocs. */
+  /** Follow the player: smooth velocity look-ahead + exponential damping. Zero per-frame allocs or 60/120 Hz velocity jitter. */
   follow(pos: THREE.Vector3, vel?: THREE.Vector3, snap = false, dt = 1 / 60): void {
-    this.aheadScratch.copy(pos);
-    if (vel) this.aheadScratch.addScaledVector(vel, ISO_LOOKAHEAD_SECONDS);
+    const clampedDt = Math.max(0, Math.min(dt, 0.1));
+    if (vel) {
+      if (!this.hasFollowed || snap) this.smoothedVel.copy(vel);
+      else this.smoothedVel.lerp(vel, 1 - Math.exp(-8 * clampedDt));
+    } else {
+      this.smoothedVel.set(0, 0, 0);
+    }
+    this.aheadScratch.copy(pos).addScaledVector(this.smoothedVel, ISO_LOOKAHEAD_SECONDS);
     if (!this.hasFollowed || snap || this.smoothed.distanceTo(this.aheadScratch) > 10) {
       this.smoothed.copy(this.aheadScratch);
       this.hasFollowed = true;
     } else {
-      const smooth = 1 - Math.exp(-ISO_SMOOTH_RATE * Math.max(0, Math.min(dt, 0.1)));
+      const smooth = 1 - Math.exp(-ISO_SMOOTH_RATE * clampedDt);
       this.smoothed.lerp(this.aheadScratch, smooth);
     }
 
