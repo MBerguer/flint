@@ -1,8 +1,15 @@
 // src/core/replay.ts - Deterministic per-tick input recorder & slow-mo replay controller
 
 import { NO_INPUT, type InputState } from '../sim/types';
+import type { TeamMode } from '../sim/edition2027';
 
-export interface ReplaySnapshot {
+export interface ReplayMetadata {
+  readonly seed: number;
+  readonly carCount: 4 | 6;
+  readonly teamMode: TeamMode;
+}
+
+export interface ReplaySnapshot extends ReplayMetadata {
   readonly frameCount: number;
   readonly active: boolean;
   readonly cursor: number;
@@ -20,21 +27,31 @@ function cloneInput(inp: InputState): InputState {
   };
 }
 
-/** Records deterministic 60 Hz race inputs so any finished race can be replayed with slow-mo & camera switching. */
+/** Records deterministic 60 Hz race inputs + RNG seed/metadata so any finished race replays identically. */
 export class ReplayController {
   private frames: InputState[][] = [];
   private active = false;
   private cursor = 0;
   private slowMo = false;
   private slowMoToggle = false;
+  private seed = 1337;
+  private carCount: 4 | 6 = 4;
+  private teamMode: TeamMode = 'ffa';
   private readonly maxFrames = 60 * 180; // up to 3 minutes at 60 Hz
 
-  public reset(): void {
+  public reset(seed = 1337, carCount: 4 | 6 = 4, teamMode: TeamMode = 'ffa'): void {
     this.frames = [];
     this.active = false;
     this.cursor = 0;
     this.slowMo = false;
     this.slowMoToggle = false;
+    this.seed = seed >>> 0;
+    this.carCount = carCount;
+    this.teamMode = teamMode;
+  }
+
+  public getMetadata(): ReplayMetadata {
+    return { seed: this.seed, carCount: this.carCount, teamMode: this.teamMode };
   }
 
   public record(inputs: InputState[]): void {
@@ -93,6 +110,9 @@ export class ReplayController {
 
   public getSnapshot(): ReplaySnapshot {
     return {
+      seed: this.seed,
+      carCount: this.carCount,
+      teamMode: this.teamMode,
       frameCount: this.frames.length,
       active: this.active,
       cursor: this.cursor,

@@ -106,9 +106,9 @@ const photoMode: PhotoModeHandle = createPhotoMode(renderer, uiRoot, () => ({
 }));
 
 function reloadRaceFromChampionship(preserveReplay = false): void {
-  const carCount: 4 | 6 = optionsOverlay.getEdition() === 'edition2027' ? 6 : 4;
+  const carCount: 4 | 6 = preserveReplay ? replay.getMetadata().carCount : (optionsOverlay.getEdition() === 'edition2027' ? 6 : 4);
   syncRaceSession(session, renderer, champ, carCount);
-  if (!preserveReplay) replay.reset();
+  if (!preserveReplay) replay.reset(champ.raceNumber * 1009 + champ.division.charCodeAt(0), carCount, optionsOverlay.getTeamMode());
   lastPhase = undefined;
   results.hide();
 }
@@ -320,7 +320,8 @@ const loop = new FixedLoop({
       if (next === 'done') { results.setVisible(true); return; }
       inputs = next;
     } else {
-      const aiOpts = { mines: combat.mines, legend: optionsOverlay.getEdition() === 'edition2027' };
+      const teamMode = optionsOverlay.getTeamMode();
+      const aiOpts = { teamMode, mines: combat.mines, legend: optionsOverlay.isLegendAi() || optionsOverlay.getEdition() === 'edition2027' };
       for (let i = 0; i < cars.length; i++) {
         if (phase === 'countdown') inputs.push(NO_INPUT);
         else if (i === 0 && !autopilotEnabled) inputs.push(input.read(0) ?? NO_INPUT);
@@ -332,7 +333,8 @@ const loop = new FixedLoop({
     const prevArmors = cars.map((c) => c.armor);
     captureCarPoses(carMeshes, cars);
     stepRace(cars, inputs, track, race, dt);
-    stepCombat(combat, cars, inputs, track, dt);
+    const activeTeamMode = replay.isActive() ? replay.getMetadata().teamMode : optionsOverlay.getTeamMode();
+    stepCombat(combat, cars, inputs, track, dt, activeTeamMode);
     stepAllCarVisuals(carMeshes, cars, dt);
     for (let i = 0; i < cars.length; i++) {
       if (prevArmors[i]! > 0 && cars[i]!.armor <= 0) logEvent('wreck');

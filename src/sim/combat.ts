@@ -5,6 +5,7 @@ import { carSpeed } from './car';
 import type { TrackGeometry } from './track';
 import { projectOnTrack } from './track';
 import type { SimEvent } from './events';
+import { areTeammates, type TeamMode } from './edition2027';
 
 export interface Projectile {
   id: number;
@@ -91,6 +92,7 @@ export function stepCombat(
   inputs: InputState[],
   track: TrackGeometry,
   dt: number,
+  teamMode: TeamMode = 'ffa',
 ): void {
   combat.events = [];
 
@@ -170,7 +172,7 @@ export function stepCombat(
 
     let hit = false;
     for (let cIdx = 0; cIdx < cars.length; cIdx++) {
-      if (cIdx === p.ownerIndex) continue; // Owner cannot be hit by their own projectile
+      if (cIdx === p.ownerIndex || areTeammates(p.ownerIndex, cIdx, teamMode)) continue;
       const target = cars[cIdx]!;
       if (target.armor <= 0 || (target.invulnTimer ?? 0) > 0) continue;
       const d = Math.hypot(p.pos.x - target.pos.x, p.pos.y - target.pos.y);
@@ -210,6 +212,7 @@ export function stepCombat(
 
     let detonated = false;
     for (let cIdx = 0; cIdx < cars.length; cIdx++) {
+      if (cIdx !== m.ownerIndex && areTeammates(m.ownerIndex, cIdx, teamMode)) continue;
       const target = cars[cIdx]!;
       if (target.armor <= 0 || (target.invulnTimer ?? 0) > 0) continue;
       const d = Math.hypot(m.pos.x - target.pos.x, m.pos.y - target.pos.y);

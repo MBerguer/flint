@@ -1,6 +1,7 @@
 // src/sim/edition2027.ts - Edition 2027 (RRR v16+) rules: 6-car grids, playable bosses, teams & Legend AI
 
 import type { CarModelType } from '../render/carMesh';
+import type { DriverDef, PlanetType } from './roster';
 
 export type GameEdition = 'classic1993' | 'edition2027';
 export type TeamMode = 'ffa' | 'coop_ai' | 'teams_2v2' | 'teams_3v3';
@@ -8,7 +9,7 @@ export type TeamMode = 'ffa' | 'coop_ai' | 'teams_2v2' | 'teams_3v3';
 export interface PlayableBoss {
   readonly id: string;
   readonly name: string;
-  readonly planet: string;
+  readonly planet: PlanetType;
   readonly carModel: CarModelType;
   readonly color: number;
   readonly tagline: string;
@@ -22,6 +23,19 @@ export const PLAYABLE_BOSSES: readonly PlayableBoss[] = [
   { id: 'butcher', name: 'BUTCHER ICEBONE', planet: 'nho', carModel: 'havac', color: 0x0ea5e9, tagline: 'N.H.O. Cryo Hover-Ace' },
   { id: 'jbslash', name: 'J.B. SLASH', planet: 'inferno', carModel: 'havac', color: 0xfacc15, tagline: 'Inferno Grand Champion' },
 ];
+
+/** Converts a PlayableBoss into a full DriverDef for Edition 2027 Driver Select. */
+export function bossToDriverDef(boss: PlayableBoss): DriverDef {
+  return {
+    id: boss.id,
+    name: boss.name,
+    planet: boss.planet,
+    bonus1: '+1 TOP SPEED (BOSS)',
+    bonus2: '+1 ACCEL & CORNERING',
+    accentColor: `#${boss.color.toString(16).padStart(6, '0')}`,
+    skills: { topSpeed: 1, accel: 1, cornering: 1, jumping: 1 },
+  };
+}
 
 export interface Edition2027Config {
   edition: GameEdition;

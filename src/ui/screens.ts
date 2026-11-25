@@ -14,6 +14,7 @@ import { renderShopView } from './shopView';
 import { renderDealerView, type DealerViewHandle } from './dealerView';
 import { renderPasswordView } from './passwordView';
 import { renderOnlineView, type OnlineViewHandle } from './onlineView';
+import { buildBossPickerStrip } from './driverBossPicker';
 import {
   renderTravelCutscene,
   renderPromotionCutscene,
@@ -221,6 +222,11 @@ export class ScreenManager {
     }, '#16a34a');
     chooseBtn.classList.add('rnr-btn-pulse');
     body.appendChild(chooseBtn);
+    body.appendChild(buildBossPickerStrip(this.champ, () => {
+      this.dealerFromHub = false;
+      this.callbacks.onChampionshipUpdated?.();
+      this.setScreen('hub');
+    }));
   }
 
   private renderDealer(): void {

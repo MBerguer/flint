@@ -1,4 +1,5 @@
 import type { ChampionshipState } from '../sim/championship';
+import type { TeamMode } from '../sim/edition2027';
 
 export type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
 export type HudStyle = 'classic' | 'tactical';
@@ -11,6 +12,8 @@ export interface GameSettings {
   quality: QualityPreset;
   hudStyle?: HudStyle;
   cameraMode?: CameraMode;
+  teamMode?: TeamMode;
+  legendAi?: boolean;
 }
 
 const SETTINGS_KEY = 'flint_racer_settings';
@@ -23,9 +26,12 @@ const DEFAULT_SETTINGS: GameSettings = {
   quality: 'high',
   hudStyle: 'classic',
   cameraMode: 'iso',
+  teamMode: 'ffa',
+  legendAi: false,
 };
 
 const VALID_QUALITIES = new Set<string>(['low', 'medium', 'high', 'ultra']);
+const VALID_TEAMS = new Set<string>(['ffa', 'coop_ai', 'teams_2v2', 'teams_3v3']);
 
 export function loadSettings(): GameSettings {
   try {
@@ -40,6 +46,8 @@ export function loadSettings(): GameSettings {
       quality: VALID_QUALITIES.has(parsed.quality) ? (parsed.quality as QualityPreset) : 'high',
       hudStyle: parsed.hudStyle === 'tactical' ? 'tactical' : 'classic',
       cameraMode: parsed.cameraMode === 'chase' || parsed.cameraMode === 'cinematic' ? parsed.cameraMode : 'iso',
+      teamMode: VALID_TEAMS.has(parsed.teamMode) ? (parsed.teamMode as TeamMode) : 'ffa',
+      legendAi: typeof parsed.legendAi === 'boolean' ? parsed.legendAi : false,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

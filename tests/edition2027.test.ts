@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildTrackFromSpec } from '../src/sim/trackGrid';
 import { CHEM6_1 } from '../src/data/tracks/chem6-1';
 import { createStartGrid, computeResults } from '../src/sim/race';
-import { PLAYABLE_BOSSES, areTeammates, getCarTeam } from '../src/sim/edition2027';
+import { createCombatState, stepCombat } from '../src/sim/combat';
+import { PLAYABLE_BOSSES, areTeammates, bossToDriverDef, getCarTeam } from '../src/sim/edition2027';
 import { autopilotInput } from '../src/sim/ai';
 import { ReplayController } from '../src/core/replay';
 import { computeSpatialParams } from '../src/audio/spatialMix';
@@ -25,14 +26,37 @@ describe('Edition 2027 (6-car grid, teams, tactical AI, replays & spatial audio)
     expect(res6[5]!.points).toBe(0);
   });
 
-  it('defines all 6 playable planet bosses and enforces team friendly-fire rules', () => {
+  it('defines all 6 playable planet bosses, converts them to DriverDef, and prevents team friendly fire in stepCombat', () => {
     expect(PLAYABLE_BOSSES).toHaveLength(6);
+    const viperDriver = bossToDriverDef(PLAYABLE_BOSSES[0]!);
+    expect(viperDriver.name).toBe('VIPER MACKAY');
+    expect(viperDriver.skills.topSpeed).toBe(1);
     expect(getCarTeam(0, 'teams_3v3')).toBe(0);
     expect(getCarTeam(2, 'teams_3v3')).toBe(0);
     expect(getCarTeam(3, 'teams_3v3')).toBe(1);
     expect(areTeammates(0, 1, 'coop_ai')).toBe(true);
     expect(areTeammates(0, 2, 'coop_ai')).toBe(false);
     expect(areTeammates(0, 1, 'ffa')).toBe(false);
+
+    // Friendly fire check in stepCombat: car 0 projectile overlapping teammate car 1 deals 0 damage in coop_ai
+    const track = buildTrackFromSpec(CHEM6_1);
+    const cars = createStartGrid(track, 4);
+    const combat = createCombatState(track);
+    combat.projectiles.push({
+      id: 99,
+      ownerIndex: 0,
+      pos: { x: cars[1]!.pos.x, y: cars[1]!.pos.y },
+      vel: { x: 0, y: 0 },
+      z: cars[1]!.z,
+      damage: 80,
+      life: 1,
+    });
+    const hpBefore = cars[1]!.armor;
+    stepCombat(combat, cars, [NO_INPUT, NO_INPUT, NO_INPUT, NO_INPUT], track, 1 / 60, 'coop_ai');
+    expect(cars[1]!.armor).toBe(hpBefore);
+    // Same projectile in FFA hits car 1
+    stepCombat(combat, cars, [NO_INPUT, NO_INPUT, NO_INPUT, NO_INPUT], track, 1 / 60, 'ffa');
+    expect(cars[1]!.armor).toBe(hpBefore - 80);
   });
 
   it('tactical AI avoids firing on teammates and swerves away from mines ahead', () => {
@@ -59,8 +83,10 @@ describe('Edition 2027 (6-car grid, teams, tactical AI, replays & spatial audio)
     expect(Math.abs(withMine.steer - noMine.steer)).toBeGreaterThan(0.05);
   });
 
-  it('records and replays deterministic input frames with slow-mo support', () => {
+  it('records and replays deterministic input frames with seed, carCount, teamMode & slow-mo', () => {
     const replay = new ReplayController();
+    replay.reset(4242, 6, 'teams_3v3');
+    expect(replay.getMetadata()).toEqual({ seed: 4242, carCount: 6, teamMode: 'teams_3v3' });
     const frameA = [{ ...NO_INPUT, throttle: 1, steer: 0.5 }, NO_INPUT];
     for (let i = 0; i < 40; i++) replay.record(frameA);
     expect(replay.hasRecording()).toBe(true);

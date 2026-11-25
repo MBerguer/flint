@@ -1,6 +1,6 @@
 import type { AudioSystem } from '../audio/audioSystem';
 import { loadSettings, saveSettings, type CameraMode, type HudStyle, type QualityPreset } from '../core/storage';
-import type { GameEdition } from '../sim/edition2027';
+import type { GameEdition, TeamMode } from '../sim/edition2027';
 import {
   ACTION_LABELS,
   formatKeyCode,
@@ -27,11 +27,15 @@ export interface OptionsHandle {
   setCameraMode(mode: CameraMode): void;
   setHudStyle(style: HudStyle): void;
   getEdition(): GameEdition;
+  getTeamMode(): TeamMode;
+  isLegendAi(): boolean;
   domElement: HTMLElement;
 }
 
 const QUALITY_ORDER: QualityPreset[] = ['low', 'medium', 'high', 'ultra'];
 const CAMERA_ORDER: CameraMode[] = ['iso', 'cinematic', 'chase'];
+const TEAM_ORDER: TeamMode[] = ['ffa', 'coop_ai', 'teams_2v2', 'teams_3v3'];
+const TEAM_LABELS: Record<TeamMode, string> = { ffa: 'FFA', coop_ai: 'CO-OP AI', teams_2v2: '2V2 TEAMS', teams_3v3: '3V3 TEAMS' };
 const QUALITY_COLORS: Record<QualityPreset, string> = {
   low: '#fb923c',
   medium: '#facc15',
@@ -53,6 +57,8 @@ export function createOptionsOverlay(
   let currentCamera: CameraMode = initialSettings.cameraMode ?? 'iso';
   let currentHud: HudStyle = initialSettings.hudStyle ?? 'classic';
   let currentEdition: GameEdition = 'classic1993';
+  let currentTeamMode: TeamMode = initialSettings.teamMode ?? 'ffa';
+  let currentLegendAi = initialSettings.legendAi ?? false;
 
   // Apply loaded settings to audio
   audio.setMusic(initialSettings.music);
@@ -67,6 +73,8 @@ export function createOptionsOverlay(
       quality: currentQuality,
       cameraMode: currentCamera,
       hudStyle: currentHud,
+      teamMode: currentTeamMode,
+      legendAi: currentLegendAi,
     });
   };
 
@@ -207,6 +215,24 @@ export function createOptionsOverlay(
   };
   updateEditionLabel();
 
+  const teamBtn = mkRowBtn('team-mode-btn');
+  const updateTeamLabel = () => { teamBtn.innerHTML = `<span>TEAMS</span><span style="color:#38bdf8">${TEAM_LABELS[currentTeamMode]}</span>`; };
+  teamBtn.onclick = () => {
+    currentTeamMode = TEAM_ORDER[(TEAM_ORDER.indexOf(currentTeamMode) + 1) % TEAM_ORDER.length]!;
+    updateTeamLabel();
+    persist();
+  };
+  updateTeamLabel();
+
+  const aiBtn = mkRowBtn('legend-ai-btn');
+  const updateAiLabel = () => { aiBtn.innerHTML = `<span>LEGEND AI</span><span style="color:${currentLegendAi ? '#f87171' : '#94a3b8'}">${currentLegendAi ? 'ON' : 'OFF'}</span>`; };
+  aiBtn.onclick = () => {
+    currentLegendAi = !currentLegendAi;
+    updateAiLabel();
+    persist();
+  };
+  updateAiLabel();
+
   // Race MIDI track selector (role="button" div like qualityBtn so options.spec.ts button indices stay intact)
   const trackBtn = document.createElement('div');
   trackBtn.setAttribute('role', 'button');
@@ -272,7 +298,7 @@ export function createOptionsOverlay(
   }, true);
   refreshKeyLabels();
 
-  box.append(musicBtn, sfxBtn, larryBtn, trackBtn, qualityBtn, camBtn, hudBtn, editionBtn, ctrlHeader, ctrlGrid);
+  box.append(musicBtn, sfxBtn, larryBtn, trackBtn, qualityBtn, camBtn, hudBtn, editionBtn, teamBtn, aiBtn, ctrlHeader, ctrlGrid);
 
   const closeBtn = document.createElement('button');
   closeBtn.innerText = 'RESUME';
@@ -359,6 +385,12 @@ export function createOptionsOverlay(
     },
     getEdition() {
       return currentEdition;
+    },
+    getTeamMode() {
+      return currentTeamMode;
+    },
+    isLegendAi() {
+      return currentLegendAi;
     },
     domElement: overlay,
   };
