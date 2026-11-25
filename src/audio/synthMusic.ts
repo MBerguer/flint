@@ -7,6 +7,7 @@
 
 import { ROCK_SONGS } from './rockSongs';
 import {
+  getCustomTrackCount,
   initCustomAudioPack,
   playCustomMusic,
   stopCustomMusic,
@@ -37,7 +38,8 @@ export class SynthMusic {
   }
 
   public setSongIndex(index: number): void {
-    this.songIndex = ((index % ROCK_SONGS.length) + ROCK_SONGS.length) % ROCK_SONGS.length;
+    const count = Math.max(ROCK_SONGS.length, getCustomTrackCount());
+    this.songIndex = ((index % count) + count) % count;
     if (this.isPlaying && this.currentTrack === 'race') {
       this.stop();
       this.start();
@@ -45,7 +47,7 @@ export class SynthMusic {
   }
 
   public getSongTitle(): string {
-    return ROCK_SONGS[this.songIndex]!.title;
+    return ROCK_SONGS[this.songIndex]?.title ?? `CUSTOM TRACK ${this.songIndex + 1}`;
   }
 
   public nextSong(): string {
@@ -320,7 +322,7 @@ export class SynthMusic {
     const dest = this.masterGain;
 
     if (this.currentTrack === 'race') {
-      const song = ROCK_SONGS[this.songIndex]!;
+      const song = ROCK_SONGS[this.songIndex % ROCK_SONGS.length]!;
       const beat = 60 / song.bpm;
       const step = beat / 2;
       const now = ctx.currentTime + 0.05;

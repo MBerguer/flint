@@ -1,4 +1,18 @@
 {
-  "music": {},
+  "music": {
+    "menu": "/assets/custom-audio/music/menu.mp3",
+    "track-1": "/assets/custom-audio/music/track-1.mp3",
+    "track-10": "/assets/custom-audio/music/track-10.mp3",
+    "track-11": "/assets/custom-audio/music/track-11.mp3",
+    "track-12": "/assets/custom-audio/music/track-12.mp3",
+    "track-2": "/assets/custom-audio/music/track-2.mp3",
+    "track-3": "/assets/custom-audio/music/track-3.mp3",
+    "track-4": "/assets/custom-audio/music/track-4.mp3",
+    "track-5": "/assets/custom-audio/music/track-5.mp3",
+    "track-6": "/assets/custom-audio/music/track-6.mp3",
+    "track-7": "/assets/custom-audio/music/track-7.mp3",
+    "track-8": "/assets/custom-audio/music/track-8.mp3",
+    "track-9": "/assets/custom-audio/music/track-9.mp3"
+  },
   "voice": {}
 }

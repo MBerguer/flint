@@ -33,6 +33,18 @@ export function getCustomMusicUrl(slot: string): string | null {
   return manifest.music[slot] ?? null;
 }
 
+export function getCustomTrackCount(): number {
+  let maxTrack = 0;
+  for (const key of Object.keys(manifest.music)) {
+    const match = /^track-(\d+)$/.exec(key);
+    if (match) {
+      const n = Number(match[1]);
+      if (n > maxTrack) maxTrack = n;
+    }
+  }
+  return maxTrack;
+}
+
 export function playCustomMusic(slot: string, volume: number, muted: boolean): boolean {
   const url = getCustomMusicUrl(slot);
   if (!url || typeof Audio === 'undefined') {

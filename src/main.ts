@@ -25,7 +25,7 @@ import { ScreenManager, type ScreenName } from './ui/screens';
 import { createRaceBanner } from './ui/raceBanner';
 import { loadChampionshipProgress, saveChampionshipProgress, clearChampionshipProgress, loadSettings } from './core/storage';
 import { applyCarStats } from './sim/carStats';
-import { buildRaceSession, syncRaceSession, type RaceSessionState } from './core/raceSession';
+import { buildRaceSession, syncRaceSession, updateSessionVisuals, handleSessionCombatFx, type RaceSessionState } from './core/raceSession';
 
 const bootStartTime = typeof performance !== 'undefined' ? performance.now() : 0;
 let bootDurationMs = 0;
@@ -81,7 +81,10 @@ const audio = new AudioSystem();
 if (navigator.webdriver || window.location.search.includes('mute=1')) audio.setSilent(true);
 const initialSettings = loadSettings();
 renderer.setQuality(initialSettings.quality);
-const optionsOverlay: OptionsHandle = createOptionsOverlay(uiRoot, audio, (q) => renderer.setQuality(q));
+const optionsOverlay: OptionsHandle = createOptionsOverlay(uiRoot, audio, (q) => {
+  renderer.setQuality(q);
+  session.dynamicLights.setEnabled(q !== 'low');
+});
 
 const photoMode: PhotoModeHandle = createPhotoMode(renderer, uiRoot, () => ({
   pos: session.cars[0]!.pos,
@@ -237,6 +240,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
   } else {
     renderer.iso.follow(interpolatedCarPos(session.carMeshes[0]!, player, alpha, camPosScratch1), toThree(player.vel.x, player.vel.y, player.vz, camVelScratch), false, dt);
   }
+  updateSessionVisuals(session, renderer, camPosScratch1, dt);
   updatePositionNumbers(session.positionNumbers, session.cars, renderer.iso.camera, window.innerWidth, window.innerHeight, session.carMeshes);
   if (draw) drawScene();
   else needsDraw = true;
@@ -284,7 +288,7 @@ const loop = new FixedLoop({
       return;
     }
     tick++;
-    const { cars, track, race, combat, particles, carMeshes, hazards, hazardCooldowns } = session;
+    const { cars, track, race, combat, carMeshes, hazards, hazardCooldowns } = session;
     const phase = race.phase;
     const inputs: InputState[] = [];
     for (let i = 0; i < cars.length; i++) {
@@ -302,21 +306,7 @@ const loop = new FixedLoop({
       if (prevArmors[i]! > 0 && cars[i]!.armor <= 0) logEvent('wreck');
       else if (prevArmors[i]! <= 0 && cars[i]!.armor > 0) logEvent('respawn');
     }
-    for (const ev of combat.events) {
-      const c = cars[ev.carIndex ?? 0]!;
-      if (ev.type === 'explosion') { logEvent('explosion'); particles.emitExplosion(c.pos, c.z); renderer.iso.addTrauma(0.7); }
-      else if (ev.type === 'hit') { logEvent('hit'); particles.emitSparks(c.pos, c.z); renderer.iso.addTrauma(0.25); }
-      else if (ev.type === 'weapon_fire') { logEvent('shot'); particles.emitMuzzleFlash(c.pos, c.z, c.heading); }
-      else if (ev.type === 'mine_drop') logEvent('mine');
-    }
-    for (const c of cars) {
-      if (c.grounded) {
-        if (c.boostTimer > 0 || Math.hypot(c.vel.x, c.vel.y) > 18) particles.emitExhaust(c.pos, c.z, c.heading, c.boostTimer > 0);
-        if (c.armor < 300) particles.emitDamageSmoke(c.pos, c.z, c.heading, (300 - c.armor) / 300);
-        const lat = Math.abs(-c.vel.x * Math.sin(c.heading) + c.vel.y * Math.cos(c.heading));
-        if (lat > 5.5 && c.model !== 'havac') particles.emitSkidMark(c.pos, c.z, c.heading);
-      }
-    }
+    handleSessionCombatFx(session, renderer, logEvent);
     if (hazards.length > 0) {
       hazardEvents.length = 0;
       stepHazards(hazards, cars, hazardCooldowns, dt, hazardEvents);

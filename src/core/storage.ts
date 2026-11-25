@@ -1,10 +1,16 @@
 import type { ChampionshipState } from '../sim/championship';
 
+export type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
+export type HudStyle = 'classic' | 'tactical';
+export type CameraMode = 'iso' | 'cinematic' | 'chase';
+
 export interface GameSettings {
   music: boolean;
   sfx: boolean;
   announcer: boolean;
-  quality: 'high' | 'low';
+  quality: QualityPreset;
+  hudStyle?: HudStyle;
+  cameraMode?: CameraMode;
 }
 
 const SETTINGS_KEY = 'flint_racer_settings';
@@ -15,7 +21,11 @@ const DEFAULT_SETTINGS: GameSettings = {
   sfx: true,
   announcer: true,
   quality: 'high',
+  hudStyle: 'classic',
+  cameraMode: 'iso',
 };
+
+const VALID_QUALITIES = new Set<string>(['low', 'medium', 'high', 'ultra']);
 
 export function loadSettings(): GameSettings {
   try {
@@ -27,7 +37,9 @@ export function loadSettings(): GameSettings {
       music: typeof parsed.music === 'boolean' ? parsed.music : true,
       sfx: typeof parsed.sfx === 'boolean' ? parsed.sfx : true,
       announcer: typeof parsed.announcer === 'boolean' ? parsed.announcer : true,
-      quality: parsed.quality === 'low' ? 'low' : 'high',
+      quality: VALID_QUALITIES.has(parsed.quality) ? (parsed.quality as QualityPreset) : 'high',
+      hudStyle: parsed.hudStyle === 'tactical' ? 'tactical' : 'classic',
+      cameraMode: parsed.cameraMode === 'chase' || parsed.cameraMode === 'cinematic' ? parsed.cameraMode : 'iso',
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

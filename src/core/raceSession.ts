@@ -8,12 +8,14 @@ import { CAR_COLORS, buildCar, type CarMeshHandle } from '../render/carMesh';
 import { buildHazardsFx, type HazardsFxHandle } from '../render/hazardsFx';
 import { buildCombatFx, type CombatFxHandle } from '../render/combatFx';
 import { createParticlesSystem, type ParticlesHandle } from '../render/particles';
+import { createDynamicLights, type DynamicLightsHandle } from '../render/dynamicLights';
+import { getPlanetVisualProfile } from '../render/planetEnv';
 import { buildPositionNumbers, type PositionNumberHandle } from '../render/positionNumbers';
 import { createRace, createStartGrid, type RaceState } from '../sim/race';
 import { createCombatState, type CombatState } from '../sim/combat';
 import { applyCarStats } from '../sim/carStats';
 import { PLANET_BOSSES, type ChampionshipState } from '../sim/championship';
-import type { CarState } from '../sim/car';
+import { carSpeed, type CarState } from '../sim/car';
 import type { Renderer } from '../render/renderer';
 import type { TrackGeometry } from '../sim/track';
 import type { SurfaceHazard } from '../sim/hazards';
@@ -27,6 +29,7 @@ export interface RaceSessionState {
   combat: CombatState;
   combatFx: CombatFxHandle;
   particles: ParticlesHandle;
+  dynamicLights: DynamicLightsHandle;
   cars: CarState[];
   carMeshes: CarMeshHandle[];
   positionNumbers: PositionNumberHandle;
@@ -53,6 +56,7 @@ export function buildRaceSession(
   const setup = getPlanetSetup(query, useChampCar ? champ.raceNumber : undefined);
   const { activePlanet, track, hazards, carModels, sky, ground, props: planetProps } = setup;
   renderer.setAtmosphere(sky);
+  renderer.setPlanetEnvironment(activePlanet);
   renderer.scene.background = new THREE.Color(sky);
 
   const cars = createStartGrid(track);
@@ -75,6 +79,8 @@ export function buildRaceSession(
   const hazardsFx = buildHazardsFx(hazards);
   const combatFx = buildCombatFx();
   const particles = createParticlesSystem();
+  const dynamicLights = createDynamicLights();
+  dynamicLights.setEnabled(renderer.getQuality() !== 'low');
   const positionNumbers = buildPositionNumbers(cars);
 
   renderer.scene.add(buildGround(ground));
@@ -86,6 +92,7 @@ export function buildRaceSession(
   renderer.scene.add(hazardsFx.group);
   renderer.scene.add(combatFx.group);
   renderer.scene.add(particles.group);
+  renderer.scene.add(dynamicLights.group);
   for (const mesh of carMeshes) renderer.scene.add(mesh.group);
   for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
   if (renderer.getProgramCount() === 0) {
@@ -101,6 +108,7 @@ export function buildRaceSession(
     combat,
     combatFx,
     particles,
+    dynamicLights,
     cars,
     carMeshes,
     positionNumbers,
@@ -122,7 +130,69 @@ export function syncRaceSession(session: RaceSessionState, renderer: Renderer, c
   session.hazardsFx = next.hazardsFx;
   session.combatFx = next.combatFx;
   session.particles = next.particles;
+  session.dynamicLights = next.dynamicLights;
   session.carMeshes = next.carMeshes;
   session.positionNumbers = next.positionNumbers;
   session.hazardCooldowns = next.hazardCooldowns;
+}
+
+/** Updates dynamic lights, planet-tinted drift spray, camera-tracked shadows, and post-FX per frame. */
+export function updateSessionVisuals(
+  session: RaceSessionState,
+  renderer: Renderer,
+  focusPos: THREE.Vector3,
+  dt: number,
+): void {
+  const player = session.cars[0]!;
+  session.dynamicLights.updateVehicleGlow(player.pos, player.z, player.heading, player.boostTimer > 0, player.armor > 0);
+  session.dynamicLights.update(dt);
+  renderer.updateShadowFocus(focusPos);
+  const spd = carSpeed(player);
+  const blur = player.boostTimer > 0 ? 0.95 : Math.max(0, (spd - 26) / 22) * 0.45;
+  renderer.setSpeedBlur(blur);
+  renderer.updatePost(dt);
+}
+
+/** Triggers dynamic flashes, impact post-FX, and planet spray for combat & vehicle events. */
+export function handleSessionCombatFx(
+  session: RaceSessionState,
+  renderer: Renderer,
+  logEvent: (name: string) => void,
+): void {
+  const { cars, combat, particles, dynamicLights, activePlanet } = session;
+  for (const ev of combat.events) {
+    const idx = ev.carIndex ?? 0;
+    const c = cars[idx]!;
+    if (ev.type === 'explosion') {
+      logEvent('explosion');
+      particles.emitExplosion(c.pos, c.z);
+      dynamicLights.triggerFlash(c.pos, c.z, 0xff6a00, 18, 3.2);
+      renderer.iso.addTrauma(0.7);
+      renderer.triggerImpact(idx === 0 ? 0.95 : 0.45);
+    } else if (ev.type === 'hit') {
+      logEvent('hit');
+      particles.emitSparks(c.pos, c.z);
+      dynamicLights.triggerFlash(c.pos, c.z, 0xffdd55, 9, 7.5);
+      renderer.iso.addTrauma(0.25);
+      if (idx === 0) renderer.triggerImpact(0.5);
+    } else if (ev.type === 'weapon_fire') {
+      logEvent('shot');
+      particles.emitMuzzleFlash(c.pos, c.z, c.heading);
+      dynamicLights.triggerFlash(c.pos, c.z, 0x38bdf8, 6.5, 11);
+    } else if (ev.type === 'mine_drop') {
+      logEvent('mine');
+    }
+  }
+  const sprayColor = getPlanetVisualProfile(activePlanet).sprayColor;
+  for (const c of cars) {
+    if (c.grounded) {
+      if (c.boostTimer > 0 || Math.hypot(c.vel.x, c.vel.y) > 18) particles.emitExhaust(c.pos, c.z, c.heading, c.boostTimer > 0);
+      if (c.armor < 300) particles.emitDamageSmoke(c.pos, c.z, c.heading, (300 - c.armor) / 300);
+      const lat = Math.abs(-c.vel.x * Math.sin(c.heading) + c.vel.y * Math.cos(c.heading));
+      if (lat > 5.5 && c.model !== 'havac') {
+        particles.emitSkidMark(c.pos, c.z, c.heading);
+        particles.emitSurfaceSpray(c.pos, c.z, c.heading, sprayColor);
+      }
+    }
+  }
 }

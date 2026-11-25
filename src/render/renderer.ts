@@ -1,20 +1,25 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { IsoCamera } from './camera';
+import { getPlanetEnvironmentTexture, getPlanetVisualProfile } from './planetEnv';
+import { createNextGenPostPass, type NextGenPostHandle } from './postProcess';
 
-/** Owns the WebGL renderer, the scene, lights, atmosphere, bloom and the isometric camera. WebGL2 only. */
+/** Owns the WebGL renderer, the scene, lights, atmosphere, bloom, post-FX and cameras. WebGL2 only. */
 export class Renderer {
   readonly gl: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly iso: IsoCamera;
   readonly iso2: IsoCamera;
   readonly sun: THREE.DirectionalLight;
+  readonly hemi: THREE.HemisphereLight;
   composer?: EffectComposer;
   bloomPass?: UnrealBloomPass;
+  postPass?: NextGenPostHandle;
   private bloomActive: boolean;
+  private activePlanet = 'chem6';
+  private quality = 'high';
 
   constructor(container: HTMLElement) {
     // preserveDrawingBuffer lets the debug API read pixels back for tests
@@ -30,6 +35,7 @@ export class Renderer {
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = navigator.webdriver ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
     this.gl.toneMapping = THREE.ACESFilmicToneMapping;
+    this.gl.toneMappingExposure = 1.08;
     this.gl.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.gl.domElement);
 
@@ -38,25 +44,24 @@ export class Renderer {
     this.iso2 = new IsoCamera(aspect * 2);
     this.scene.background = new THREE.Color(0x0b0d18);
 
-    // image-based lighting so metal (canisters, curbs, chrome) has something to reflect
-    const pmrem = new THREE.PMREMGenerator(this.gl);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.45;
-    pmrem.dispose();
+    // Per-planet procedural HDR PMREM image-based lighting
+    this.scene.environment = getPlanetEnvironmentTexture(this.gl, 'chem6');
+    this.scene.environmentIntensity = 0.72;
 
-    this.scene.add(new THREE.HemisphereLight(0x9fb6ff, 0x2a1d14, 0.8));
-    this.sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
-    this.sun.position.set(-60, 120, 40);
+    this.hemi = new THREE.HemisphereLight(0x9fb6ff, 0x2a1d14, 0.85);
+    this.scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xfff1dd, 2.35);
+    this.sun.position.set(-45, 95, 32);
     this.sun.castShadow = true;
     const shadowSize = navigator.webdriver ? 512 : 1024;
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
-    this.sun.shadow.bias = -0.0005;
-    this.sun.shadow.normalBias = 0.05;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.04;
     const sc = this.sun.shadow.camera;
-    sc.left = -120; sc.right = 120; sc.top = 120; sc.bottom = -120; sc.far = 400;
+    sc.left = -78; sc.right = 78; sc.top = 78; sc.bottom = -78; sc.near = 10; sc.far = 260;
     this.scene.add(this.sun, this.sun.target);
 
-    // Bloom setup: active for real players or when explicitly enabled
+    // Bloom + Next-Gen Post-FX: active for real players or when explicitly enabled
     const hasBloomParam = typeof window !== 'undefined' && window.location.search.includes('bloom=1');
     const isAutomated = typeof navigator !== 'undefined' && navigator.webdriver;
     this.bloomActive = (!isAutomated || hasBloomParam);
@@ -80,22 +85,55 @@ export class Renderer {
     // Half-resolution bloom looks identical while cutting GPU fillrate by ~4x on Retina displays
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.floor(width / 2), Math.floor(height / 2)),
-      1.1,  // strength
-      0.45, // radius
+      1.05, // strength
+      0.42, // radius
       0.84, // threshold
     );
-    this.bloomPass.renderToScreen = true;
+    this.bloomPass.renderToScreen = false;
+    this.postPass = createNextGenPostPass();
+    this.postPass.setPlanetProfile(getPlanetVisualProfile(this.activePlanet));
+    this.postPass.pass.renderToScreen = true;
     this.composer = new EffectComposer(this.gl);
     this.composer.setPixelRatio(this.gl.getPixelRatio());
     this.composer.setSize(width, height);
     this.composer.addPass(renderPass);
     this.composer.addPass(this.bloomPass);
+    this.composer.addPass(this.postPass.pass);
   }
 
   private ensureComposer(): void {
     if (!this.composer) {
       this.initComposer(this.gl.domElement.clientWidth, this.gl.domElement.clientHeight);
     }
+  }
+
+  setPlanetEnvironment(planet: string): void {
+    this.activePlanet = planet;
+    const profile = getPlanetVisualProfile(planet);
+    this.scene.environment = getPlanetEnvironmentTexture(this.gl, planet);
+    this.sun.color.setHex(profile.keyLight);
+    this.hemi.color.setHex(profile.keyLight);
+    this.hemi.groundColor.setHex(profile.groundBounce);
+    this.postPass?.setPlanetProfile(profile);
+  }
+
+  /** Tracks the active camera target with a tight shadow frustum for crisp 2048²/1024² shadows. */
+  updateShadowFocus(target: THREE.Vector3): void {
+    this.sun.target.position.copy(target);
+    this.sun.position.set(target.x - 45, target.y + 95, target.z + 32);
+    this.sun.target.updateMatrixWorld();
+  }
+
+  triggerImpact(amount: number): void {
+    this.postPass?.triggerImpact(amount);
+  }
+
+  setSpeedBlur(amount: number): void {
+    this.postPass?.setSpeedBlur(amount);
+  }
+
+  updatePost(dt: number): void {
+    this.postPass?.update(dt);
   }
 
   setBloom(enabled: boolean): void {
@@ -105,14 +143,26 @@ export class Renderer {
     }
   }
 
-  /** Applies quality preset (bloom + capped Retina pixelRatio) without GPU thrashing. */
+  /** Applies 4-tier quality preset (low / medium / high / ultra) without GPU thrashing. */
   setQuality(quality: string): void {
+    this.quality = quality;
     const hasBloomParam = typeof window !== 'undefined' && window.location.search.includes('bloom=1');
     const allowBloom = !navigator.webdriver || hasBloomParam;
     this.setBloom(quality !== 'low' && allowBloom);
-    const dpr = navigator.webdriver ? 1 : quality === 'low' ? 1.0 : Math.min(window.devicePixelRatio, 1.5);
+    const maxDpr = quality === 'ultra' ? 2.0 : quality === 'high' ? 1.5 : quality === 'medium' ? 1.25 : 1.0;
+    const dpr = navigator.webdriver ? 1 : Math.min(window.devicePixelRatio, maxDpr);
     this.gl.setPixelRatio(dpr);
     this.composer?.setPixelRatio(dpr);
+    const targetShadow = navigator.webdriver ? 512 : quality === 'ultra' ? 2048 : quality === 'low' ? 512 : 1024;
+    if (this.sun.shadow.mapSize.width !== targetShadow) {
+      this.sun.shadow.mapSize.set(targetShadow, targetShadow);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+    }
+  }
+
+  getQuality(): string {
+    return this.quality;
   }
 
   /** Count of compiled WebGL shader programs. */

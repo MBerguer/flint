@@ -1,5 +1,5 @@
 import type { AudioSystem } from '../audio/audioSystem';
-import { loadSettings, saveSettings } from '../core/storage';
+import { loadSettings, saveSettings, type QualityPreset } from '../core/storage';
 import {
   ACTION_LABELS,
   formatKeyCode,
@@ -14,19 +14,27 @@ export interface OptionsHandle {
   open(): void;
   close(): void;
   isOpen(): boolean;
-  getQuality(): 'high' | 'low';
-  setQuality(q: 'high' | 'low'): void;
+  getQuality(): QualityPreset;
+  setQuality(q: QualityPreset): void;
   domElement: HTMLElement;
 }
+
+const QUALITY_ORDER: QualityPreset[] = ['low', 'medium', 'high', 'ultra'];
+const QUALITY_COLORS: Record<QualityPreset, string> = {
+  low: '#fb923c',
+  medium: '#facc15',
+  high: '#38bdf8',
+  ultra: '#c084fc',
+};
 
 export function createOptionsOverlay(
   container: HTMLElement,
   audio: AudioSystem,
-  onQualityChange?: (quality: 'high' | 'low') => void,
+  onQualityChange?: (quality: QualityPreset) => void,
 ): OptionsHandle {
   let open = false;
   const initialSettings = loadSettings();
-  let currentQuality: 'high' | 'low' = initialSettings.quality;
+  let currentQuality: QualityPreset = initialSettings.quality;
 
   // Apply loaded settings to audio
   audio.setMusic(initialSettings.music);
@@ -131,10 +139,11 @@ export function createOptionsOverlay(
     box-sizing: border-box;
   `;
   const updateQualityLabel = () => {
-    qualityBtn.innerHTML = `<span>QUALITY</span><span style="color: ${currentQuality === 'high' ? '#38bdf8' : '#fb923c'}">${currentQuality.toUpperCase()}</span>`;
+    qualityBtn.innerHTML = `<span>QUALITY</span><span style="color: ${QUALITY_COLORS[currentQuality]}">${currentQuality.toUpperCase()}</span>`;
   };
   qualityBtn.onclick = () => {
-    currentQuality = currentQuality === 'high' ? 'low' : 'high';
+    const idx = QUALITY_ORDER.indexOf(currentQuality);
+    currentQuality = QUALITY_ORDER[(idx + 1) % QUALITY_ORDER.length]!;
     updateQualityLabel();
     onQualityChange?.(currentQuality);
     persist();
@@ -275,7 +284,7 @@ export function createOptionsOverlay(
     getQuality() {
       return currentQuality;
     },
-    setQuality(q: 'high' | 'low') {
+    setQuality(q: QualityPreset) {
       currentQuality = q;
       updateQualityLabel();
       onQualityChange?.(q);

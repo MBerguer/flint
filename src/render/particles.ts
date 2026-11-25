@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { toThree } from './coords';
 import { createSkidMarks } from './skidMarks';
+import { createShockwavePool } from './shockwaves';
+import { PLATEAU_BASE } from '../data/tuning';
 import type { Vec2 } from '../sim/types';
 
 export interface Particle {
@@ -21,6 +23,7 @@ export interface ParticlesHandle {
   emitExplosion(pos: Vec2, z: number): void;
   emitMuzzleFlash(pos: Vec2, z: number, heading: number): void;
   emitSparks(pos: Vec2, z: number): void;
+  emitSurfaceSpray(pos: Vec2, z: number, heading: number, hexColor: number): void;
   emitSkidMark(pos: Vec2, z: number, heading: number): void;
   update(dt: number): void;
 }
@@ -31,7 +34,7 @@ export function createParticlesSystem(): ParticlesHandle {
   const skidMarks = createSkidMarks();
   group.add(skidMarks.mesh);
 
-  const MAX_PARTICLES = 600;
+  const MAX_PARTICLES = 1400;
   interface PooledParticle {
     active: boolean;
     pos: THREE.Vector3;
@@ -42,6 +45,8 @@ export function createParticlesSystem(): ParticlesHandle {
     color: THREE.Color;
     gravity: number;
     growth: number;
+    bounce: number;
+    floorY: number;
   }
   const pool: PooledParticle[] = Array.from({ length: MAX_PARTICLES }, () => ({
     active: false,
@@ -53,8 +58,13 @@ export function createParticlesSystem(): ParticlesHandle {
     color: new THREE.Color(),
     gravity: 0,
     growth: 0,
+    bounce: 0,
+    floorY: PLATEAU_BASE,
   }));
   let nextIdx = 0;
+
+  const shockwaves = createShockwavePool(6);
+  group.add(shockwaves.group);
 
   const geom = new THREE.SphereGeometry(0.3, 6, 6);
   const mat = new THREE.MeshBasicMaterial({
@@ -88,6 +98,8 @@ export function createParticlesSystem(): ParticlesHandle {
     hexColor: number,
     gravity = 5.0,
     growth = 0.0,
+    bounce = 0,
+    floorY = PLATEAU_BASE,
   ): void {
     const p = pool[nextIdx]!;
     nextIdx = (nextIdx + 1) % MAX_PARTICLES;
@@ -100,6 +112,8 @@ export function createParticlesSystem(): ParticlesHandle {
     p.color.set(hexColor);
     p.gravity = gravity;
     p.growth = growth;
+    p.bounce = bounce;
+    p.floorY = floorY;
   }
 
   return {
@@ -170,109 +184,35 @@ export function createParticlesSystem(): ParticlesHandle {
 
     emitExplosion(pos: Vec2, z: number) {
       const tPos = toThree(pos.x, pos.y, z + 0.6);
-
-      // 1. Incandescent white-hot core burst
+      const floorY = tPos.y - 0.55;
       const coreColors = [0xffffff, 0xfff6c0, 0xffea70];
       for (let i = 0; i < 18; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 4 + Math.random() * 6;
-        const color = coreColors[Math.floor(Math.random() * coreColors.length)]!;
-        spawn(
-          tPos.x + (Math.random() - 0.5) * 0.3,
-          tPos.y + Math.random() * 0.4,
-          tPos.z + (Math.random() - 0.5) * 0.3,
-          Math.cos(angle) * speed,
-          2 + Math.random() * 5,
-          Math.sin(angle) * speed,
-          0.22 + Math.random() * 0.15,
-          1.1 + Math.random() * 0.5,
-          color,
-          2.0,
-          0.4,
-        );
+        const a = Math.random() * Math.PI * 2, s = 4 + Math.random() * 6;
+        const col = coreColors[Math.floor(Math.random() * coreColors.length)]!;
+        spawn(tPos.x + (Math.random() - 0.5) * 0.3, tPos.y + Math.random() * 0.4, tPos.z + (Math.random() - 0.5) * 0.3, Math.cos(a) * s, 2 + Math.random() * 5, Math.sin(a) * s, 0.22 + Math.random() * 0.15, 1.1 + Math.random() * 0.5, col, 2.0, 0.4);
       }
-
-      // 2. Fiery flame layer (rich orange / red petals)
       const flameColors = [0xff3b00, 0xff5500, 0xff7700];
       for (let i = 0; i < 22; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 3 + Math.random() * 6;
-        const color = flameColors[Math.floor(Math.random() * flameColors.length)]!;
-        spawn(
-          tPos.x + (Math.random() - 0.5) * 0.4,
-          tPos.y + 0.2 + Math.random() * 0.5,
-          tPos.z + (Math.random() - 0.5) * 0.4,
-          Math.cos(angle) * speed,
-          2 + Math.random() * 5,
-          Math.sin(angle) * speed,
-          0.4 + Math.random() * 0.25,
-          1.6 + Math.random() * 0.7,
-          color,
-          1.0,
-          1.1,
-        );
+        const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 6;
+        const col = flameColors[Math.floor(Math.random() * flameColors.length)]!;
+        spawn(tPos.x + (Math.random() - 0.5) * 0.4, tPos.y + 0.2 + Math.random() * 0.5, tPos.z + (Math.random() - 0.5) * 0.4, Math.cos(a) * s, 2 + Math.random() * 5, Math.sin(a) * s, 0.4 + Math.random() * 0.25, 1.6 + Math.random() * 0.7, col, 1.0, 1.1);
       }
-
-      // 3. Dark soot / charcoal billowing smoke rim
       for (let i = 0; i < 22; i++) {
-        const angle = (i / 22) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
-        const speed = 5 + Math.random() * 5;
-        const shade = Math.floor(20 + Math.random() * 35);
-        const smokeHex = (shade << 16) | (shade << 8) | shade;
-        spawn(
-          tPos.x,
-          tPos.y + 0.2 + Math.random() * 0.4,
-          tPos.z,
-          Math.cos(angle) * speed,
-          0.5 + Math.random() * 1.2,
-          Math.sin(angle) * speed,
-          0.85 + Math.random() * 0.4,
-          2.0 + Math.random() * 1.0,
-          smokeHex,
-          -0.5,
-          1.8, // outer soot smoke rim expands substantially
-        );
+        const a = (i / 22) * Math.PI * 2 + (Math.random() - 0.5) * 0.3, s = 5 + Math.random() * 5;
+        const sh = Math.floor(20 + Math.random() * 35);
+        spawn(tPos.x, tPos.y + 0.2 + Math.random() * 0.4, tPos.z, Math.cos(a) * s, 0.5 + Math.random() * 1.2, Math.sin(a) * s, 0.85 + Math.random() * 0.4, 2.0 + Math.random() * 1.0, (sh << 16) | (sh << 8) | sh, -0.5, 1.8);
       }
-
-      // 3. High-velocity tumbling debris chunks (metallic shrapnel tumbling away)
       const debrisColors = [0x111111, 0x3a3a3a, 0x6e4720, 0xd49b28];
       for (let i = 0; i < 18; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 6 + Math.random() * 9;
-        const color = debrisColors[Math.floor(Math.random() * debrisColors.length)]!;
-        spawn(
-          tPos.x,
-          tPos.y + 0.4,
-          tPos.z,
-          Math.cos(angle) * speed,
-          8 + Math.random() * 9,
-          Math.sin(angle) * speed,
-          0.7 + Math.random() * 0.35,
-          0.7 + Math.random() * 0.4,
-          color,
-          22.0, // heavy gravity causes tumble arc
-          -0.2,
-        );
+        const a = Math.random() * Math.PI * 2, s = 6 + Math.random() * 9;
+        const col = debrisColors[Math.floor(Math.random() * debrisColors.length)]!;
+        spawn(tPos.x, tPos.y + 0.4, tPos.z, Math.cos(a) * s, 8 + Math.random() * 9, Math.sin(a) * s, 0.7 + Math.random() * 0.35, 0.7 + Math.random() * 0.4, col, 22.0, -0.2, 0.35, floorY);
       }
-
-      // 4. Bright sparks shower
       for (let i = 0; i < 24; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 9 + Math.random() * 9;
-        spawn(
-          tPos.x,
-          tPos.y + 0.3,
-          tPos.z,
-          Math.cos(angle) * speed,
-          4 + Math.random() * 8,
-          Math.sin(angle) * speed,
-          0.25 + Math.random() * 0.2,
-          0.4,
-          0xffe544,
-          15.0,
-          -0.5,
-        );
+        const a = Math.random() * Math.PI * 2, s = 9 + Math.random() * 9;
+        spawn(tPos.x, tPos.y + 0.3, tPos.z, Math.cos(a) * s, 4 + Math.random() * 8, Math.sin(a) * s, 0.35 + Math.random() * 0.25, 0.4, 0xffe544, 18.0, -0.4, 0.48, floorY);
       }
+      shockwaves.emit(tPos.x, floorY, tPos.z);
     },
 
     emitMuzzleFlash(pos: Vec2, z: number, heading: number) {
@@ -306,8 +246,9 @@ export function createParticlesSystem(): ParticlesHandle {
     },
 
     emitSparks(pos: Vec2, z: number) {
-      const tPos = toThree(pos.x, pos.y, z + 0.4);
-      for (let i = 0; i < 12; i++) {
+      const tPos = toThree(pos.x, pos.y, z + 0.4, pPosScratch);
+      const floorY = tPos.y - 0.35;
+      for (let i = 0; i < 14; i++) {
         const angle = Math.random() * Math.PI * 2;
         const speed = 4 + Math.random() * 6;
         spawn(
@@ -317,11 +258,36 @@ export function createParticlesSystem(): ParticlesHandle {
           Math.cos(angle) * speed,
           3 + Math.random() * 5,
           Math.sin(angle) * speed,
-          0.22 + Math.random() * 0.18,
+          0.26 + Math.random() * 0.2,
           0.35,
           0xffdd44,
-          14.0,
+          16.0,
           -0.4,
+          0.45,
+          floorY,
+        );
+      }
+    },
+
+    emitSurfaceSpray(pos: Vec2, z: number, heading: number, hexColor: number) {
+      const tPos = toThree(pos.x, pos.y, z + 0.18, pPosScratch);
+      const bx = -Math.cos(heading);
+      const by = -Math.sin(heading);
+      const tBack = toThree(bx, by, 0, pBackScratch);
+      for (let i = 0; i < 2; i++) {
+        const spread = (Math.random() - 0.5) * 1.4;
+        spawn(
+          tPos.x + tBack.x * 1.2 + spread * 0.4,
+          tPos.y,
+          tPos.z + tBack.z * 1.2 + spread * 0.4,
+          tBack.x * (3 + Math.random() * 2) + spread,
+          1.4 + Math.random() * 1.6,
+          tBack.z * (3 + Math.random() * 2) + spread,
+          0.24 + Math.random() * 0.14,
+          0.32,
+          hexColor,
+          9.5,
+          0.4,
         );
       }
     },
@@ -343,6 +309,12 @@ export function createParticlesSystem(): ParticlesHandle {
 
         p.pos.addScaledVector(p.vel, dt);
         p.vel.y -= p.gravity * dt;
+        if (p.bounce > 0 && p.pos.y < p.floorY && p.vel.y < 0) {
+          p.pos.y = p.floorY;
+          p.vel.y = -p.vel.y * p.bounce;
+          p.vel.x *= 0.8;
+          p.vel.z *= 0.8;
+        }
 
         const progress = 1 - p.life / p.maxLife;
         const scaleMod = p.growth >= 0 ? 1 + progress * p.growth : Math.max(0.1, 1 + progress * p.growth);
@@ -361,6 +333,7 @@ export function createParticlesSystem(): ParticlesHandle {
       instMesh.count = count;
       instMesh.instanceMatrix.needsUpdate = true;
       if (instMesh.instanceColor) instMesh.instanceColor.needsUpdate = true;
+      shockwaves.update(dt);
     },
   };
 }
