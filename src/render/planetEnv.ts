@@ -1,4 +1,4 @@
-// src/render/planetEnv.ts - Per-planet procedural HDR PMREM environments & cinematic color grading LUTs
+// src/render/planetEnv.ts - Per-planet procedural equirectangular HDR-like PMREM sky domes & color grading profiles
 
 import * as THREE from 'three';
 
@@ -89,9 +89,63 @@ export function getPlanetVisualProfile(planet: string): PlanetVisualProfile {
 
 const envCache = new Map<string, THREE.Texture>();
 
+function hexCss(hex: number): string {
+  return `#${hex.toString(16).padStart(6, '0')}`;
+}
+
+/** Paints a 512x256 equirectangular planetary sky dome (gradient, sun disc + corona, stars, nebula, ground bounce). */
+function buildEquirectSkyCanvas(p: PlanetVisualProfile): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+
+  // 1. Vertical sky -> horizon -> ground bounce gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0.0, hexCss(p.skyTop));
+  grad.addColorStop(0.38, hexCss(p.skyHorizon));
+  grad.addColorStop(0.5, hexCss(p.rimLight));
+  grad.addColorStop(0.58, hexCss(p.skyHorizon));
+  grad.addColorStop(1.0, hexCss(p.groundBounce));
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // 2. Subtle starfield / atmospheric dust specks in upper hemisphere
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  for (let i = 0; i < 64; i++) {
+    const sx = (i * 79 + 23) % 512;
+    const sy = (i * 37 + 11) % 92;
+    ctx.fillRect(sx, sy, (i % 3 === 0) ? 2 : 1, (i % 3 === 0) ? 2 : 1);
+  }
+
+  // 3. Planetary sun disc + radial specular corona for crisp metallic clearcoat reflections
+  const sunX = 160;
+  const sunY = 74;
+  const sunGrad = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 72);
+  sunGrad.addColorStop(0, '#ffffff');
+  sunGrad.addColorStop(0.22, hexCss(p.keyLight));
+  sunGrad.addColorStop(0.55, `${hexCss(p.rimLight)}66`);
+  sunGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sunGrad;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 72, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 4. Secondary horizon rim bounce on opposite azimuth
+  const rimGrad = ctx.createRadialGradient(410, 118, 6, 410, 118, 90);
+  rimGrad.addColorStop(0, `${hexCss(p.rimLight)}cc`);
+  rimGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rimGrad;
+  ctx.beginPath();
+  ctx.arc(410, 118, 90, 0, Math.PI * 2);
+  ctx.fill();
+
+  return c;
+}
+
 /**
- * Generates a rich procedural HDR-like PMREM environment map tailored to each planet
- * so clearcoat car bodies, chrome spikes, and wet/icy roads reflect authentic world lighting.
+ * Generates a rich procedural equirectangular PMREM environment map tailored to each planet
+ * so clearcoat car bodies, chrome spikes, and wet/icy roads reflect authentic skies, sun discs, and horizons.
  */
 export function getPlanetEnvironmentTexture(gl: THREE.WebGLRenderer, planet: string): THREE.Texture {
   const key = planet in PLANET_VISUAL_PROFILES ? planet : 'chem6';
@@ -99,44 +153,24 @@ export function getPlanetEnvironmentTexture(gl: THREE.WebGLRenderer, planet: str
   if (cached) return cached;
 
   const p = getPlanetVisualProfile(key);
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(p.skyTop);
+  const pmrem = new THREE.PMREMGenerator(gl);
+  let tex: THREE.Texture;
 
-  // Upper sky dome panel
-  const topPanel = new THREE.Mesh(
-    new THREE.PlaneGeometry(40, 40),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(p.keyLight).multiplyScalar(2.4), side: THREE.DoubleSide }),
-  );
-  topPanel.position.set(0, 18, 0);
-  topPanel.rotation.x = Math.PI / 2;
-  envScene.add(topPanel);
-
-  // Horizon ring panels for dramatic metallic car reflections
-  const horizonColor = new THREE.Color(p.skyHorizon).multiplyScalar(1.9);
-  const rimColor = new THREE.Color(p.rimLight).multiplyScalar(2.6);
-  for (let i = 0; i < 4; i++) {
-    const ang = (i / 4) * Math.PI * 2;
-    const panel = new THREE.Mesh(
-      new THREE.PlaneGeometry(36, 12),
-      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? horizonColor : rimColor, side: THREE.DoubleSide }),
-    );
-    panel.position.set(Math.cos(ang) * 20, 3, Math.sin(ang) * 20);
-    panel.lookAt(0, 3, 0);
-    envScene.add(panel);
+  if (typeof document !== 'undefined') {
+    pmrem.compileEquirectangularShader();
+    const equirect = new THREE.CanvasTexture(buildEquirectSkyCanvas(p));
+    equirect.mapping = THREE.EquirectangularReflectionMapping;
+    equirect.colorSpace = THREE.SRGBColorSpace;
+    const rt = pmrem.fromEquirectangular(equirect);
+    equirect.dispose();
+    tex = rt.texture;
+  } else {
+    const fallbackScene = new THREE.Scene();
+    fallbackScene.background = new THREE.Color(p.skyHorizon);
+    tex = pmrem.fromScene(fallbackScene, 0.04).texture;
   }
 
-  // Ground bounce (especially dramatic orange under-glow on Inferno & green on Chem VI)
-  const floorPanel = new THREE.Mesh(
-    new THREE.PlaneGeometry(44, 44),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(p.groundBounce).multiplyScalar(1.4), side: THREE.DoubleSide }),
-  );
-  floorPanel.position.set(0, -14, 0);
-  floorPanel.rotation.x = -Math.PI / 2;
-  envScene.add(floorPanel);
-
-  const pmrem = new THREE.PMREMGenerator(gl);
-  const rt = pmrem.fromScene(envScene, 0.035);
   pmrem.dispose();
-  envCache.set(key, rt.texture);
-  return rt.texture;
+  envCache.set(key, tex);
+  return tex;
 }

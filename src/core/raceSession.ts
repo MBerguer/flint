@@ -182,7 +182,20 @@ export function updateSessionVisuals(
   dt: number,
 ): void {
   const player = session.cars[0]!;
-  session.dynamicLights.updateVehicleGlow(player.pos, player.z, player.heading, player.boostTimer > 0, player.armor > 0);
+  // Light up Player 1 + nearest live rival (or P2) with dynamic headlights & nitro underglow
+  let nearest = session.cars[1];
+  let bestDist = Infinity;
+  for (let i = 1; i < session.cars.length; i++) {
+    const c = session.cars[i]!;
+    if (c.armor <= 0) continue;
+    const d = Math.hypot(c.pos.x - player.pos.x, c.pos.y - player.pos.y);
+    if (d < bestDist) { bestDist = d; nearest = c; }
+  }
+  const glowCars = [
+    { pos: player.pos, z: player.z, heading: player.heading, isBoost: player.boostTimer > 0, alive: player.armor > 0 },
+    ...(nearest ? [{ pos: nearest.pos, z: nearest.z, heading: nearest.heading, isBoost: nearest.boostTimer > 0, alive: nearest.armor > 0 }] : []),
+  ];
+  session.dynamicLights.updateVehiclesGlow(glowCars);
   session.dynamicLights.update(dt);
   session.debris.update(dt);
   session.weather.update(focusPos, dt);

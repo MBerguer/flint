@@ -1,13 +1,21 @@
-// src/render/dynamicLights.ts - Zero-GC pooled dynamic PointLights for headlights, nitro, muzzle flashes & explosions
+// src/render/dynamicLights.ts - Zero-GC pooled dynamic PointLights (2-car headlights/nitro + 2 combat flashes)
 
 import * as THREE from 'three';
 import type { Vec2 } from '../sim/types';
 import { toThree } from './coords';
 
+export interface VehicleLightInput {
+  pos: Vec2;
+  z: number;
+  heading: number;
+  isBoost: boolean;
+  alive: boolean;
+}
+
 export interface DynamicLightsHandle {
   group: THREE.Group;
   setEnabled(enabled: boolean): void;
-  updateVehicleGlow(pos: Vec2, z: number, heading: number, isBoost: boolean, alive: boolean): void;
+  updateVehiclesGlow(vehicles: VehicleLightInput[]): void;
   triggerFlash(pos: Vec2, z: number, color: number, intensity: number, decayRate?: number): void;
   update(dt: number): void;
 }
@@ -18,21 +26,28 @@ interface FlashSlot {
   decay: number;
 }
 
+interface VehicleSlot {
+  headlight: THREE.PointLight;
+  nitro: THREE.PointLight;
+}
+
 const posScratch = new THREE.Vector3();
 
 /**
- * Creates a fixed zero-GC pool of 4 dynamic PointLights compiled upfront at boot:
- * - 1 forward headlight illumination light
- * - 1 rear nitro/exhaust road underglow light
+ * Fixed zero-GC pool of 6 dynamic PointLights compiled upfront at boot (zero runtime shader recompiles):
+ * - 2 vehicle headlight + nitro/exhaust underglow pairs (player + nearest rival / P2)
  * - 2 combat flash lights (weapon fire, hits, explosions)
  */
 export function createDynamicLights(): DynamicLightsHandle {
   const group = new THREE.Group();
   group.name = 'dynamic-lights';
 
-  const headlight = new THREE.PointLight(0xfff4d6, 0, 26, 1.8);
-  const nitroLight = new THREE.PointLight(0x38bdf8, 0, 18, 1.8);
-  group.add(headlight, nitroLight);
+  const vehicleSlots: VehicleSlot[] = [0, 1].map(() => {
+    const headlight = new THREE.PointLight(0xfff4d6, 0, 26, 1.8);
+    const nitro = new THREE.PointLight(0x38bdf8, 0, 18, 1.8);
+    group.add(headlight, nitro);
+    return { headlight, nitro };
+  });
 
   const flashes: FlashSlot[] = [
     { light: new THREE.PointLight(0xff7a00, 0, 34, 1.6), intensity: 0, decay: 6 },
@@ -48,30 +63,36 @@ export function createDynamicLights(): DynamicLightsHandle {
     setEnabled(v: boolean): void {
       enabled = v && !navigator.webdriver;
       if (!enabled) {
-        headlight.intensity = 0;
-        nitroLight.intensity = 0;
+        for (const s of vehicleSlots) {
+          s.headlight.intensity = 0;
+          s.nitro.intensity = 0;
+        }
         for (const f of flashes) {
           f.intensity = 0;
           f.light.intensity = 0;
         }
       }
     },
-    updateVehicleGlow(pos: Vec2, z: number, heading: number, isBoost: boolean, alive: boolean): void {
-      if (!enabled || !alive) {
-        headlight.intensity = 0;
-        nitroLight.intensity = 0;
-        return;
-      }
-      const fx = Math.cos(heading);
-      const fy = Math.sin(heading);
-      toThree(pos.x + fx * 4.5, pos.y + fy * 4.5, z + 1.4, posScratch);
-      headlight.position.copy(posScratch);
-      headlight.intensity = 4.2;
+    updateVehiclesGlow(vehicles: VehicleLightInput[]): void {
+      for (let i = 0; i < vehicleSlots.length; i++) {
+        const slot = vehicleSlots[i]!;
+        const v = vehicles[i];
+        if (!enabled || !v || !v.alive) {
+          slot.headlight.intensity = 0;
+          slot.nitro.intensity = 0;
+          continue;
+        }
+        const fx = Math.cos(v.heading);
+        const fy = Math.sin(v.heading);
+        toThree(v.pos.x + fx * 4.5, v.pos.y + fy * 4.5, v.z + 1.4, posScratch);
+        slot.headlight.position.copy(posScratch);
+        slot.headlight.intensity = i === 0 ? 4.2 : 3.0;
 
-      toThree(pos.x - fx * 2.4, pos.y - fy * 2.4, z + 0.9, posScratch);
-      nitroLight.position.copy(posScratch);
-      nitroLight.color.setHex(isBoost ? 0x00e5ff : 0xff5500);
-      nitroLight.intensity = isBoost ? 7.5 : 1.8;
+        toThree(v.pos.x - fx * 2.4, v.pos.y - fy * 2.4, v.z + 0.9, posScratch);
+        slot.nitro.position.copy(posScratch);
+        slot.nitro.color.setHex(v.isBoost ? 0x00e5ff : 0xff5500);
+        slot.nitro.intensity = v.isBoost ? 7.5 : 1.6;
+      }
     },
     triggerFlash(pos: Vec2, z: number, color: number, intensity: number, decayRate = 5.5): void {
       if (!enabled) return;

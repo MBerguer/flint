@@ -1,4 +1,4 @@
-// src/render/postProcess.ts - Next-Gen GLSL post-processing pass (Color Grading, Speed Motion Blur, Chromatic Impact & Vignette)
+// src/render/postProcess.ts - WebGL2 GLSL post-processing pass (4-tap Speed Motion Blur, Unsharp Sharpening, Color Grading, Chromatic Impact & Vignette)
 
 import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -20,7 +20,8 @@ const NEXTGEN_SHADER = {
     uSaturation: { value: 1.12 },
     uMotionBlur: { value: 0.0 },
     uImpact: { value: 0.0 },
-    uVignette: { value: 0.24 },
+    uVignette: { value: 0.22 },
+    uSharpen: { value: 0.16 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -37,6 +38,7 @@ const NEXTGEN_SHADER = {
     uniform float uMotionBlur;
     uniform float uImpact;
     uniform float uVignette;
+    uniform float uSharpen;
     varying vec2 vUv;
 
     void main() {
@@ -44,16 +46,31 @@ const NEXTGEN_SHADER = {
       float dist = length(center);
       vec2 dir = dist > 0.0001 ? center / dist : vec2(0.0);
 
-      // Subtle radial speed motion blur at screen edges when boosting / at high speed
       vec3 col = texture2D(tDiffuse, vUv).rgb;
-      if (uMotionBlur > 0.002) {
-        float blurAmt = uMotionBlur * dist * 0.018;
-        vec3 s1 = texture2D(tDiffuse, vUv - dir * blurAmt).rgb;
-        vec3 s2 = texture2D(tDiffuse, vUv - dir * blurAmt * 2.0).rgb;
-        col = col * 0.5 + s1 * 0.32 + s2 * 0.18;
+
+      // Subtle unsharp-mask micro-sharpening when not motion-blurring
+      if (uSharpen > 0.01 && uMotionBlur < 0.25) {
+        vec2 px = vec2(0.0009, 0.0016);
+        vec3 avg = (
+          texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb +
+          texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb +
+          texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb +
+          texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb
+        ) * 0.25;
+        col = col + (col - avg) * uSharpen;
       }
 
-      // Combat impact chromatic aberration (subtle RGB split on hits/explosions)
+      // 4-tap radial speed motion blur at screen edges when boosting / at high speed
+      if (uMotionBlur > 0.004) {
+        float blurAmt = uMotionBlur * dist * 0.014;
+        vec3 s1 = texture2D(tDiffuse, vUv - dir * blurAmt).rgb;
+        vec3 s2 = texture2D(tDiffuse, vUv - dir * blurAmt * 2.0).rgb;
+        vec3 s3 = texture2D(tDiffuse, vUv - dir * blurAmt * 3.0).rgb;
+        vec3 s4 = texture2D(tDiffuse, vUv - dir * blurAmt * 4.0).rgb;
+        col = col * 0.34 + s1 * 0.24 + s2 * 0.18 + s3 * 0.14 + s4 * 0.10;
+      }
+
+      // Combat impact chromatic aberration (RGB split on hits/explosions)
       if (uImpact > 0.005) {
         float ca = uImpact * dist * 0.014;
         float r = texture2D(tDiffuse, vUv + dir * ca).r;
