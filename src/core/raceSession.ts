@@ -9,6 +9,10 @@ import { buildHazardsFx, type HazardsFxHandle } from '../render/hazardsFx';
 import { buildCombatFx, type CombatFxHandle } from '../render/combatFx';
 import { createParticlesSystem, type ParticlesHandle } from '../render/particles';
 import { createDynamicLights, type DynamicLightsHandle } from '../render/dynamicLights';
+import { createWreckDebris, updateCarDamageGlow, type DebrisHandle } from '../render/carDamageFx';
+import { createWeatherFx, type WeatherFxHandle } from '../render/weatherFx';
+import { createBlastDecals, type DecalsHandle } from '../render/decals';
+import { triggerHaptic } from './haptics';
 import { getPlanetVisualProfile } from '../render/planetEnv';
 import { buildPositionNumbers, type PositionNumberHandle } from '../render/positionNumbers';
 import { createRace, createStartGrid, type RaceState } from '../sim/race';
@@ -30,6 +34,10 @@ export interface RaceSessionState {
   combatFx: CombatFxHandle;
   particles: ParticlesHandle;
   dynamicLights: DynamicLightsHandle;
+  debris: DebrisHandle;
+  weather: WeatherFxHandle;
+  decals: DecalsHandle;
+  carColors: number[];
   cars: CarState[];
   carMeshes: CarMeshHandle[];
   positionNumbers: PositionNumberHandle;
@@ -81,6 +89,10 @@ export function buildRaceSession(
   const particles = createParticlesSystem();
   const dynamicLights = createDynamicLights();
   dynamicLights.setEnabled(renderer.getQuality() !== 'low');
+  const debris = createWreckDebris();
+  const weather = createWeatherFx(activePlanet);
+  weather.setEnabled(renderer.getQuality() !== 'low');
+  const decals = createBlastDecals();
   const positionNumbers = buildPositionNumbers(cars);
 
   renderer.scene.add(buildGround(ground));
@@ -93,6 +105,9 @@ export function buildRaceSession(
   renderer.scene.add(combatFx.group);
   renderer.scene.add(particles.group);
   renderer.scene.add(dynamicLights.group);
+  renderer.scene.add(debris.group);
+  renderer.scene.add(weather.group);
+  renderer.scene.add(decals.mesh);
   for (const mesh of carMeshes) renderer.scene.add(mesh.group);
   for (const sprite of positionNumbers.sprites) renderer.scene.add(sprite);
   if (renderer.getProgramCount() === 0) {
@@ -109,6 +124,10 @@ export function buildRaceSession(
     combatFx,
     particles,
     dynamicLights,
+    debris,
+    weather,
+    decals,
+    carColors: colors.slice(),
     cars,
     carMeshes,
     positionNumbers,
@@ -131,12 +150,16 @@ export function syncRaceSession(session: RaceSessionState, renderer: Renderer, c
   session.combatFx = next.combatFx;
   session.particles = next.particles;
   session.dynamicLights = next.dynamicLights;
+  session.debris = next.debris;
+  session.weather = next.weather;
+  session.decals = next.decals;
+  session.carColors = next.carColors;
   session.carMeshes = next.carMeshes;
   session.positionNumbers = next.positionNumbers;
   session.hazardCooldowns = next.hazardCooldowns;
 }
 
-/** Updates dynamic lights, planet-tinted drift spray, camera-tracked shadows, and post-FX per frame. */
+/** Updates dynamic lights, weather, debris, damage glow, camera-tracked shadows, and post-FX per frame. */
 export function updateSessionVisuals(
   session: RaceSessionState,
   renderer: Renderer,
@@ -146,6 +169,9 @@ export function updateSessionVisuals(
   const player = session.cars[0]!;
   session.dynamicLights.updateVehicleGlow(player.pos, player.z, player.heading, player.boostTimer > 0, player.armor > 0);
   session.dynamicLights.update(dt);
+  session.debris.update(dt);
+  session.weather.update(focusPos, dt);
+  updateCarDamageGlow(session.carMeshes, session.cars, performance.now() / 1000);
   renderer.updateShadowFocus(focusPos);
   const spd = carSpeed(player);
   const blur = player.boostTimer > 0 ? 0.95 : Math.max(0, (spd - 26) / 22) * 0.45;
@@ -153,32 +179,40 @@ export function updateSessionVisuals(
   renderer.updatePost(dt);
 }
 
-/** Triggers dynamic flashes, impact post-FX, and planet spray for combat & vehicle events. */
+/** Triggers dynamic flashes, wreck debris, blast decals, haptics, impact post-FX, and planet spray. */
 export function handleSessionCombatFx(
   session: RaceSessionState,
   renderer: Renderer,
   logEvent: (name: string) => void,
 ): void {
-  const { cars, combat, particles, dynamicLights, activePlanet } = session;
+  const { cars, combat, particles, dynamicLights, debris, decals, carColors, activePlanet } = session;
   for (const ev of combat.events) {
     const idx = ev.carIndex ?? 0;
     const c = cars[idx]!;
     if (ev.type === 'explosion') {
       logEvent('explosion');
       particles.emitExplosion(c.pos, c.z);
+      debris.emitWreck(c.pos, c.z, carColors[idx] ?? 0xef4444);
+      decals.stampBlast(c.pos, c.z, 5.2);
       dynamicLights.triggerFlash(c.pos, c.z, 0xff6a00, 18, 3.2);
       renderer.iso.addTrauma(0.7);
       renderer.triggerImpact(idx === 0 ? 0.95 : 0.45);
+      if (idx === 0) triggerHaptic('explosion');
     } else if (ev.type === 'hit') {
       logEvent('hit');
       particles.emitSparks(c.pos, c.z);
+      decals.stampBlast(c.pos, c.z, 2.4);
       dynamicLights.triggerFlash(c.pos, c.z, 0xffdd55, 9, 7.5);
       renderer.iso.addTrauma(0.25);
-      if (idx === 0) renderer.triggerImpact(0.5);
+      if (idx === 0) {
+        renderer.triggerImpact(0.5);
+        triggerHaptic('hit');
+      }
     } else if (ev.type === 'weapon_fire') {
       logEvent('shot');
       particles.emitMuzzleFlash(c.pos, c.z, c.heading);
       dynamicLights.triggerFlash(c.pos, c.z, 0x38bdf8, 6.5, 11);
+      if (idx === 0) triggerHaptic('fire');
     } else if (ev.type === 'mine_drop') {
       logEvent('mine');
     }

@@ -1,5 +1,7 @@
 import type { SimEvent, AudioOptions } from './types';
+import type { Vec2 } from '../sim/types';
 import { mapEventToSfx, mapEventToLarryPhrase } from './soundMap';
+import { computeSpatialParams, MusicDucker } from './spatialMix';
 import { SynthMusic } from './synthMusic';
 import { SfxEngine } from './sfx';
 import { Announcer } from './announcer';
@@ -9,6 +11,7 @@ export class AudioSystem {
   public readonly music: SynthMusic;
   public readonly sfx: SfxEngine;
   public readonly announcer: Announcer;
+  private readonly ducker = new MusicDucker();
 
   constructor(options?: Partial<AudioOptions>) {
     this.options = {
@@ -91,15 +94,22 @@ export class AudioSystem {
     return this.music.nextSong();
   }
 
-  public handleEvents(events: SimEvent[]): void {
+  public handleEvents(events: SimEvent[], carPositions?: Vec2[]): void {
+    const listener = carPositions?.[0];
     for (const ev of events) {
-      // 1. Play SFX
+      // 1. Play 3D-spatialized SFX
       const sfxId = mapEventToSfx(ev);
       if (sfxId) {
-        this.sfx.play(sfxId);
+        const srcPos = ev.carIndex !== undefined ? carPositions?.[ev.carIndex] : undefined;
+        const spatial = listener && srcPos ? computeSpatialParams(listener, srcPos) : undefined;
+        if (spatial) this.sfx.play(sfxId, spatial);
+        else this.sfx.play(sfxId);
+        if (sfxId === 'sfx_explosion') {
+          this.ducker.trigger(850, (f) => this.music.setDuckFactor(f));
+        }
       }
 
-      // 2. Announcer commentary
+      // 2. Announcer commentary (automatically ducks music)
       const phrase = mapEventToLarryPhrase(ev);
       if (phrase) {
         const isPriority =
@@ -109,6 +119,9 @@ export class AudioSystem {
           ev.type === 'about_to_blow' ||
           ev.type === 'last_lap';
         this.announcer.speak(phrase, isPriority);
+        if (this.options.announcer && !this.silent) {
+          this.ducker.trigger(1600, (f) => this.music.setDuckFactor(f));
+        }
       }
     }
   }

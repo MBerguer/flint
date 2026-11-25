@@ -1,9 +1,4 @@
-/**
- * Procedural Heavy-Rock & 16-Bit Chiptune Music Synthesizer
- * Generates driving hard-rock / heavy metal for race mode (distorted power chords, slap bass,
- * punchy rock drums) and an upbeat cyber-groove for menus, using the Web Audio API without
- * external copyright-encumbered assets.
- */
+/** Procedural Heavy-Rock & 16-Bit Chiptune Music Synthesizer (Web Audio API). */
 
 import { ROCK_SONGS } from './rockSongs';
 import {
@@ -21,6 +16,7 @@ export class SynthMusic {
   private isPlaying = false;
   private isMuted = false;
   private volume = 0.5;
+  private duckFactor = 1.0;
   private masterGain: GainNode | null = null;
   private loopTimer: number | null = null;
   private currentTrack: MusicTrack = 'race';
@@ -81,9 +77,19 @@ export class SynthMusic {
 
   public setVolume(vol: number): void {
     this.volume = Math.max(0, Math.min(1, vol));
-    updateCustomMusicState(this.volume, this.isMuted);
+    this.applyEffectiveVolume();
+  }
+
+  public setDuckFactor(factor: number): void {
+    this.duckFactor = Math.max(0.2, Math.min(1, factor));
+    this.applyEffectiveVolume();
+  }
+
+  private applyEffectiveVolume(): void {
+    const eff = this.volume * this.duckFactor;
+    updateCustomMusicState(eff, this.isMuted);
     if (this.masterGain && this.ctx && !this.isMuted) {
-      this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);
+      this.masterGain.gain.setTargetAtTime(eff, this.ctx.currentTime, 0.05);
     }
   }
 

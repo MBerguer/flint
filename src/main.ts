@@ -84,6 +84,7 @@ renderer.setQuality(initialSettings.quality);
 const optionsOverlay: OptionsHandle = createOptionsOverlay(uiRoot, audio, (q) => {
   renderer.setQuality(q);
   session.dynamicLights.setEnabled(q !== 'low');
+  session.weather.setEnabled(q !== 'low');
 });
 
 const photoMode: PhotoModeHandle = createPhotoMode(renderer, uiRoot, () => ({
@@ -314,10 +315,11 @@ const loop = new FixedLoop({
     }
     if (race.phase === 'finished' || cars[0]!.armor <= 0) audio.stopEngine();
     else audio.updateEngine(carSpeed(cars[0]!), 38, cars[0]!.grounded);
-    if (combat.events.length > 0) audio.handleEvents(combat.events);
+    const carPositions = cars.map((c) => c.pos);
+    if (combat.events.length > 0) audio.handleEvents(combat.events, carPositions);
     if (race.events.length > 0) {
       for (const ev of race.events) logEvent(ev.type);
-      audio.handleEvents(race.events);
+      audio.handleEvents(race.events, carPositions);
     }
   },
   render(alpha: number) {

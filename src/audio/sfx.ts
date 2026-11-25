@@ -1,5 +1,6 @@
 import type { SfxId } from './types';
 import { calculateGearShiftFrequency } from './soundMap';
+import { createSpatialTarget, type SpatialParams } from './spatialMix';
 
 /**
  * Procedural Sound Effects Synthesizer
@@ -56,49 +57,27 @@ export class SfxEngine {
     }
   }
 
-  public play(id: SfxId): void {
+  public play(id: SfxId, spatial?: SpatialParams): void {
     if (this.isMuted) return;
     const ctx = this.initContext();
     if (!ctx || !this.masterGain) return;
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
 
     const now = ctx.currentTime;
+    const target = createSpatialTarget(ctx, this.masterGain, spatial);
     switch (id) {
-      case 'sfx_laser':
-        this.playLaser(ctx, this.masterGain, now);
-        break;
-      case 'sfx_mine_drop':
-        this.playMineDrop(ctx, this.masterGain, now);
-        break;
-      case 'sfx_hit':
-        this.playHit(ctx, this.masterGain, now);
-        break;
-      case 'sfx_explosion':
-        this.playExplosion(ctx, this.masterGain, now);
-        break;
-      case 'sfx_pickup_money':
-        this.playPickupMoney(ctx, this.masterGain, now);
-        break;
-      case 'sfx_pickup_armor':
-        this.playPickupArmor(ctx, this.masterGain, now);
-        break;
-      case 'sfx_nitro':
-        this.playNitro(ctx, this.masterGain, now);
-        break;
-      case 'sfx_jump':
-        this.playJump(ctx, this.masterGain, now);
-        break;
-      case 'sfx_drift':
-        this.playDrift(ctx, this.masterGain, now);
-        break;
-      case 'sfx_ram':
-        this.playRam(ctx, this.masterGain, now);
-        break;
-      case 'sfx_finish':
-        this.playFinish(ctx, this.masterGain, now);
-        break;
-      default:
-        break;
+      case 'sfx_laser': this.playLaser(ctx, target, now); break;
+      case 'sfx_mine_drop': this.playMineDrop(ctx, target, now); break;
+      case 'sfx_hit': this.playHit(ctx, target, now); break;
+      case 'sfx_explosion': this.playExplosion(ctx, target, now); break;
+      case 'sfx_pickup_money': this.playPickupMoney(ctx, target, now); break;
+      case 'sfx_pickup_armor': this.playPickupArmor(ctx, target, now); break;
+      case 'sfx_nitro': this.playNitro(ctx, target, now); break;
+      case 'sfx_jump': this.playJump(ctx, target, now); break;
+      case 'sfx_drift': this.playDrift(ctx, target, now); break;
+      case 'sfx_ram': this.playRam(ctx, target, now); break;
+      case 'sfx_finish': this.playFinish(ctx, target, now); break;
+      default: break;
     }
   }
 
