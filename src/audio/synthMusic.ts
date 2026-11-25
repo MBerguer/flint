@@ -6,6 +6,12 @@
  */
 
 import { ROCK_SONGS } from './rockSongs';
+import {
+  initCustomAudioPack,
+  playCustomMusic,
+  stopCustomMusic,
+  updateCustomMusicState,
+} from './customPack';
 
 export type MusicTrack = 'race' | 'menu';
 
@@ -23,6 +29,7 @@ export class SynthMusic {
 
   constructor(muted = false) {
     this.isMuted = muted;
+    initCustomAudioPack();
   }
 
   public getTrack(): MusicTrack {
@@ -64,6 +71,7 @@ export class SynthMusic {
 
   public setMuted(muted: boolean): void {
     this.isMuted = muted;
+    updateCustomMusicState(this.volume, muted);
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime);
     }
@@ -71,6 +79,7 @@ export class SynthMusic {
 
   public setVolume(vol: number): void {
     this.volume = Math.max(0, Math.min(1, vol));
+    updateCustomMusicState(this.volume, this.isMuted);
     if (this.masterGain && this.ctx && !this.isMuted) {
       this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);
     }
@@ -88,17 +97,22 @@ export class SynthMusic {
 
   public start(): void {
     if (this.isPlaying) return;
+    this.isPlaying = true;
+    const slot = this.currentTrack === 'menu' ? 'menu' : `track-${this.songIndex + 1}`;
+    if (playCustomMusic(slot, this.volume, this.isMuted)) {
+      return;
+    }
     const ctx = this.initContext();
     if (!ctx) return;
     if (ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
-    this.isPlaying = true;
     this.scheduleLoop();
   }
 
   public stop(): void {
     this.isPlaying = false;
+    stopCustomMusic();
     if (this.loopTimer !== null) {
       window.clearTimeout(this.loopTimer);
       this.loopTimer = null;

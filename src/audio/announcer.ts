@@ -1,4 +1,5 @@
 import { ArenaVoiceEngine } from './voiceSynth';
+import { initCustomAudioPack, playCustomVoice } from './customPack';
 
 /**
  * Larry "Supermouth" Huffman Announcer
@@ -14,6 +15,7 @@ export class Announcer {
   constructor(muted = false) {
     this.isMuted = muted;
     this.voice = new ArenaVoiceEngine(muted);
+    initCustomAudioPack();
   }
 
   public setMuted(muted: boolean): void {
@@ -30,6 +32,7 @@ export class Announcer {
     }
 
     this.lastSpokenTime = now;
+    if (playCustomVoice(phrase, this.isMuted)) return;
     this.voice.speakPhrase(phrase);
   }
 }
