@@ -14,6 +14,7 @@ export type ScreenName =
   | 'seasonEnd'
   | 'ending'
   | 'password'
+  | 'online'
   | 'race';
 
 export interface ScreenManagerCallbacks {

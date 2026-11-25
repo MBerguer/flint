@@ -13,6 +13,7 @@ import { applyScreenBackdrop, createDriverPortraitEl, createNpcPortraitEl } from
 import { renderShopView } from './shopView';
 import { renderDealerView, type DealerViewHandle } from './dealerView';
 import { renderPasswordView } from './passwordView';
+import { renderOnlineView, type OnlineViewHandle } from './onlineView';
 import {
   renderTravelCutscene,
   renderPromotionCutscene,
@@ -34,7 +35,7 @@ export class ScreenManager {
   private overlay: HTMLElement;
   private selectedDriverIdx = 0;
   private dealerFromHub = false;
-  private activeHandle: DealerViewHandle | CutsceneHandle | null = null;
+  private activeHandle: DealerViewHandle | CutsceneHandle | OnlineViewHandle | null = null;
 
   constructor(parent: HTMLElement, champ: ChampionshipState, callbacks: ScreenManagerCallbacks) {
     ensureArcadeStyles();
@@ -93,6 +94,7 @@ export class ScreenManager {
         ));
         break;
       case 'password': this.renderPassword(); break;
+      case 'online': this.mountCutscene(renderOnlineView(this.champ, () => this.callbacks.onStartRace(), () => this.setScreen('title'))); break;
       default: break;
     }
   }
@@ -155,6 +157,7 @@ export class ScreenManager {
 
     body.append(
       this.createBtn('VS. MODE (2 PLAYERS)', () => { this.champ.players = 2; this.callbacks.onStartRace(); }, '#ea580c'),
+      this.createBtn('ONLINE ARENA (WEBRTC)', () => this.setScreen('online'), '#0284c7'),
       this.createBtn('ENTER PASSWORD', () => this.setScreen('password'), '#0d9488'),
       this.createBtn('OPTIONS / F/X', () => this.callbacks.onOptions(), '#4f46e5'),
     );
