@@ -8,7 +8,7 @@ import type { SimEvent } from './sim/events';
 import * as THREE from 'three';
 import { toThree } from './render/coords';
 import { carSpeed } from './sim/car';
-import { NO_INPUT, type InputState } from './sim/types';
+import { type InputState } from './sim/types';
 import { stepRace, placeOf, type RacePhase } from './sim/race';
 import { buildDebugApi, type DebugApi } from './debug';
 import { createMinimap, drawMinimap } from './ui/minimap';
@@ -16,7 +16,6 @@ import { createResultsOverlay } from './ui/results';
 import { stepCombat } from './sim/combat';
 import { createHud, type HudHandle } from './ui/hud';
 import { updatePositionNumbers } from './render/positionNumbers';
-import { autopilotInput } from './sim/ai';
 import { AudioSystem } from './audio/audioSystem';
 import { createOptionsOverlay, type OptionsHandle } from './ui/options';
 import { createPhotoMode, type PhotoModeHandle } from './render/photoMode';
@@ -27,6 +26,7 @@ import { loadChampionshipProgress, saveChampionshipProgress, clearChampionshipPr
 import { applyCarStats } from './sim/carStats';
 import { buildRaceSession, syncRaceSession, updateSessionVisuals, handleSessionCombatFx, type RaceSessionState } from './core/raceSession';
 import { ReplayController, bindRaceHotkeys } from './core/replay';
+import { onlineArena, gatherRaceInputs } from './net/arenaRuntime';
 
 const bootStartTime = typeof performance !== 'undefined' ? performance.now() : 0;
 let bootDurationMs = 0;
@@ -96,6 +96,7 @@ bindRaceHotkeys({
   isRaceActive: () => screenManager.getScreen() === 'race' && !optionsOverlay.isOpen(),
   onCycleCamera: () => optionsOverlay.setCameraMode(renderer.iso.cycleMode()),
   onToggleHud: () => { currentHudStyle = currentHudStyle === 'classic' ? 'tactical' : 'classic'; hud.setStyle(currentHudStyle); optionsOverlay.setHudStyle(currentHudStyle); },
+  onSpectatorNext: () => { if (onlineArena.isSpectator()) onlineArena.cycleSpectatorTarget(session.cars.length); },
   replay,
   onExitReplay: () => results.setVisible(true),
 });
@@ -244,12 +245,18 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
   minimap.style.display = 'block';
   if (minimapP2) minimapP2.style.display = 'block';
 
+  const focusIdx = onlineArena.isSpectator() ? (onlineArena.spectatorTarget % session.cars.length) : 0;
+  const focusCar = session.cars[focusIdx]!;
   const player = session.cars[0]!;
   session.combatFx.update(session.combat, dt);
   session.particles.update(dt);
-  hud.update(player, session.race);
-  const replayTag = replay.isActive() ? `REPLAY ${replay.isSlowMo() ? '0.5x' : '1.0x'} [S] SLOW [V] CAM [ESC] EXIT` : undefined;
-  hud.updateTelemetry(carSpeed(player) * 5.8, renderer.iso.getMode(), audio.getRaceSongTitle(), replayTag);
+  hud.update(focusCar, session.race);
+  const modeTag = replay.isActive()
+    ? `REPLAY ${replay.isSlowMo() ? '0.5x' : '1.0x'} [S] SLOW [V] CAM [ESC] EXIT`
+    : onlineArena.isSpectator()
+      ? `SPECTATING CAR #${focusIdx + 1} [TAB] SWITCH [V] CAM`
+      : undefined;
+  hud.updateTelemetry(carSpeed(focusCar) * 5.8, renderer.iso.getMode(), audio.getRaceSongTitle(), modeTag);
   raceBanner.update(session.race, player, true);
   if (isSplit && hudP2) {
     hudP2.container.style.display = 'flex';
@@ -261,7 +268,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
     renderer.iso.follow(interpolatedCarPos(session.carMeshes[0]!, session.cars[0]!, alpha, camPosScratch1), toThree(session.cars[0]!.vel.x, session.cars[0]!.vel.y, session.cars[0]!.vz, camVelScratch), false, dt, session.cars[0]!.heading, session.cars[0]!.boostTimer > 0);
     renderer.iso2.follow(interpolatedCarPos(session.carMeshes[1]!, session.cars[1]!, alpha, camPosScratch2), toThree(session.cars[1]!.vel.x, session.cars[1]!.vel.y, session.cars[1]!.vz, camVelScratch), false, dt, session.cars[1]!.heading, session.cars[1]!.boostTimer > 0);
   } else {
-    renderer.iso.follow(interpolatedCarPos(session.carMeshes[0]!, player, alpha, camPosScratch1), toThree(player.vel.x, player.vel.y, player.vz, camVelScratch), false, dt, player.heading, player.boostTimer > 0);
+    renderer.iso.follow(interpolatedCarPos(session.carMeshes[focusIdx]!, focusCar, alpha, camPosScratch1), toThree(focusCar.vel.x, focusCar.vel.y, focusCar.vz, camVelScratch), false, dt, focusCar.heading, focusCar.boostTimer > 0);
   }
   updateSessionVisuals(session, renderer, camPosScratch1, dt);
   updatePositionNumbers(session.positionNumbers, session.cars, renderer.iso.getActiveCamera(), window.innerWidth, window.innerHeight, session.carMeshes);
@@ -322,12 +329,7 @@ const loop = new FixedLoop({
     } else {
       const teamMode = optionsOverlay.getTeamMode();
       const aiOpts = { teamMode, mines: combat.mines, legend: optionsOverlay.isLegendAi() || optionsOverlay.getEdition() === 'edition2027' };
-      for (let i = 0; i < cars.length; i++) {
-        if (phase === 'countdown') inputs.push(NO_INPUT);
-        else if (i === 0 && !autopilotEnabled) inputs.push(input.read(0) ?? NO_INPUT);
-        else if (i === 1 && isSplit && !autopilotEnabled) inputs.push(input.read(1) ?? NO_INPUT);
-        else inputs.push(autopilotInput(cars[i]!, track, cars, i, aiOpts));
-      }
+      inputs = gatherRaceInputs(cars, track, phase, tick, input, isSplit, autopilotEnabled, aiOpts);
       if (phase === 'race') replay.record(inputs);
     }
     const prevArmors = cars.map((c) => c.armor);

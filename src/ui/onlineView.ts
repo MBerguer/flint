@@ -1,6 +1,6 @@
-// src/ui/onlineView.ts - WebRTC P2P Online Arena Lobby UI (2-6P + Spectator mode)
+// src/ui/onlineView.ts - WebRTC P2P Online Arena Lobby UI (2-6P + Spectator mode, persistent session)
 
-import { OnlineArenaPeer } from '../net/onlineLobby';
+import { onlineArena } from '../net/arenaRuntime';
 import type { ChampionshipState } from '../sim/championship';
 
 export interface OnlineViewHandle {
@@ -25,21 +25,23 @@ export function renderOnlineView(
   `;
 
   const title = document.createElement('div');
-  title.textContent = 'ONLINE ARENA • WEBRTC P2P';
+  title.textContent = 'ONLINE ARENA • WEBRTC P2P (2–6P)';
   title.style.cssText = 'font-size:13px;color:#38bdf8;text-shadow:0 0 10px rgba(56,189,248,0.6);';
 
   const statusLine = document.createElement('div');
   statusLine.style.cssText = 'font-size:8px;color:#facc15;background:#0f172a;padding:8px;border:1px solid #334155;border-radius:4px;';
-  statusLine.textContent = 'READY — CREATE A ROOM OR PASTE A HOST CODE';
+  statusLine.textContent = onlineArena.connected
+    ? `CONNECTED — ${onlineArena.getConnectedPeerCount()} PEER(S) LIVE`
+    : 'READY — HOST CAN ADD UP TO 5 PEERS (6P MAX)';
 
   const pingBadge = document.createElement('div');
   pingBadge.style.cssText = 'font-size:8px;color:#4ade80;min-height:12px;';
-  pingBadge.textContent = 'PING: -- ms | MODE: 6P EDITION 2027';
+  pingBadge.textContent = `PING: ${onlineArena.pingMs || '--'} ms | PEERS: ${onlineArena.getConnectedPeerCount()}/5 | ROLE: ${onlineArena.role.toUpperCase()}`;
 
-  let spectatorMode = false;
-  const peer = new OnlineArenaPeer({
+  let spectatorMode = onlineArena.isSpectator();
+  onlineArena.setListeners({
     onStatus: (s) => { statusLine.textContent = s; },
-    onPing: (ms) => { pingBadge.textContent = `PING: ${ms} ms | ROLE: ${peer.role.toUpperCase()}`; },
+    onPing: (ms, count) => { pingBadge.textContent = `PING: ${ms} ms | PEERS: ${count}/5 | ROLE: ${onlineArena.role.toUpperCase()}`; },
     onPacket: (pkt) => {
       if (pkt.type === 'start') onLaunchRace();
     },
@@ -65,9 +67,9 @@ export function renderOnlineView(
   const row1 = document.createElement('div');
   row1.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
   row1.append(
-    mkBtn('1. HOST ROOM (OFFER)', '#2563eb', async () => {
+    mkBtn('1. HOST ADD PEER (OFFER)', '#2563eb', async () => {
       try {
-        const code = await peer.createHostOffer();
+        const code = await onlineArena.createHostOffer();
         codeBox.value = code;
         navigator.clipboard?.writeText(code).catch(() => {});
       } catch (err) {
@@ -76,7 +78,7 @@ export function renderOnlineView(
     }),
     mkBtn('2. JOIN ROOM (ANSWER)', '#0d9488', async () => {
       try {
-        const code = await peer.joinWithOffer(codeBox.value, spectatorMode);
+        const code = await onlineArena.joinWithOffer(codeBox.value, spectatorMode);
         codeBox.value = code;
         navigator.clipboard?.writeText(code).catch(() => {});
       } catch (err) {
@@ -87,7 +89,7 @@ export function renderOnlineView(
 
   const row2 = document.createElement('div');
   row2.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
-  const specBtn = mkBtn('SPECTATOR: OFF', '#334155', () => {
+  const specBtn = mkBtn(`SPECTATOR: ${spectatorMode ? 'ON' : 'OFF'}`, spectatorMode ? '#7c3aed' : '#334155', () => {
     spectatorMode = !spectatorMode;
     specBtn.textContent = `SPECTATOR: ${spectatorMode ? 'ON' : 'OFF'}`;
     specBtn.style.background = spectatorMode ? '#7c3aed' : '#334155';
@@ -95,7 +97,7 @@ export function renderOnlineView(
   row2.append(
     mkBtn('3. HOST ACCEPT ANSWER', '#16a34a', async () => {
       try {
-        await peer.completeHostHandshake(codeBox.value);
+        await onlineArena.completeHostHandshake(codeBox.value);
       } catch (err) {
         statusLine.textContent = `ERROR: ${String(err)}`;
       }
@@ -104,11 +106,11 @@ export function renderOnlineView(
   );
 
   const launchBtn = mkBtn('LAUNCH ARENA RACE', '#dc2626', () => {
-    peer.send({ type: 'start', planet: champ.planet, carCount: 6 });
+    onlineArena.send({ type: 'start', planet: champ.planet, carCount: 6 });
     onLaunchRace();
   });
-  const backBtn = mkBtn('BACK TO TITLE', '#475569', () => {
-    peer.close();
+  const backBtn = mkBtn('DISCONNECT & BACK', '#475569', () => {
+    onlineArena.close();
     onBack();
   });
 
@@ -117,7 +119,8 @@ export function renderOnlineView(
   return {
     element: root,
     dispose() {
-      peer.close();
+      // Detach UI listeners ONLY — keep live P2P WebRTC DataChannels open during the race!
+      onlineArena.setListeners({});
     },
   };
 }

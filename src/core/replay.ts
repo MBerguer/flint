@@ -121,11 +121,12 @@ export class ReplayController {
   }
 }
 
-/** Wires race-mode hotkeys ([V] camera, [H] HUD style, [S] replay slow-mo, [ESC] exit replay). */
+/** Wires race-mode hotkeys ([V] camera, [H] HUD style, [S] replay slow-mo, [TAB] spectator switch, [ESC] exit replay). */
 export function bindRaceHotkeys(opts: {
   isRaceActive: () => boolean;
   onCycleCamera: () => void;
   onToggleHud: () => void;
+  onSpectatorNext?: () => void;
   replay: ReplayController;
   onExitReplay: () => void;
 }): void {
@@ -133,6 +134,7 @@ export function bindRaceHotkeys(opts: {
     if (!opts.isRaceActive()) return;
     if (e.code === 'KeyV') opts.onCycleCamera();
     else if (e.code === 'KeyH') opts.onToggleHud();
+    else if (e.code === 'Tab' && opts.onSpectatorNext) { e.preventDefault(); opts.onSpectatorNext(); }
     else if (opts.replay.isActive() && e.code === 'KeyS') opts.replay.toggleSlowMo();
     else if (opts.replay.isActive() && e.code === 'Escape') {
       opts.replay.stopPlayback();

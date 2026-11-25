@@ -9,10 +9,11 @@ import {
 } from '../src/net/onlineLobby';
 import { NO_INPUT } from '../src/sim/types';
 
-describe('Online Arena WebRTC P2P protocol & lobby', () => {
-  it('encodes and decodes deterministic input, ping, pong and start packets', () => {
+describe('Online Arena WebRTC P2P protocol, multi-peer input sync & spectator mode', () => {
+  it('encodes and decodes deterministic input, assign, ping, pong and start packets', () => {
     const packets: NetPacket[] = [
-      { type: 'input', tick: 120, playerIndex: 1, input: { ...NO_INPUT, throttle: 1, fire: true } },
+      { type: 'input', tick: 120, playerIndex: 2, input: { ...NO_INPUT, throttle: 1, fire: true } },
+      { type: 'assign', playerIndex: 3 },
       { type: 'ping', ts: 12345 },
       { type: 'pong', ts: 12345 },
       { type: 'start', planet: 'inferno', carCount: 6 },
@@ -34,10 +35,29 @@ describe('Online Arena WebRTC P2P protocol & lobby', () => {
     expect(decodeSignalCode('FR27-invalid!!!')).toBeNull();
   });
 
-  it('initializes OnlineArenaPeer cleanly in headless/Node environments', () => {
+  it('buffers remote inputs for multiple peers, assigns guest slots, and cycles spectator targets', () => {
     const peer = new OnlineArenaPeer();
-    expect(peer.role).toBe('idle');
-    expect(peer.connected).toBe(false);
+    peer.role = 'guest';
+    peer.handleIncomingPacket({ type: 'assign', playerIndex: 3 });
+    expect(peer.localPlayerIndex).toBe(3);
+
+    const p2Input = { ...NO_INPUT, throttle: 1, steer: -0.5, fire: true };
+    const p4Input = { ...NO_INPUT, throttle: 0.8, boost: true };
+    peer.handleIncomingPacket({ type: 'input', tick: 10, playerIndex: 2, input: p2Input });
+    peer.handleIncomingPacket({ type: 'input', tick: 10, playerIndex: 4, input: p4Input });
+    expect(peer.getRemoteInput(2)).toEqual(p2Input);
+    expect(peer.getRemoteInput(4)).toEqual(p4Input);
+    expect(peer.getRemoteInput(5)).toBeNull();
+
+    // Detaching UI listeners preserves session state
+    peer.setListeners({});
+    expect(peer.getRemoteInput(2)).toEqual(p2Input);
+
+    // Spectator target cycling wraps cleanly across 6 cars
+    peer.role = 'spectator';
+    expect(peer.isSpectator()).toBe(true);
+    expect(peer.cycleSpectatorTarget(6)).toBe(1);
+    expect(peer.cycleSpectatorTarget(6)).toBe(2);
     peer.close();
   });
 });
