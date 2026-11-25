@@ -30,7 +30,11 @@ const LARRY_CALLOUTS = [
 ];
 const TOP_PLACES = 3;
 
-export function createResultsOverlay(parent: HTMLElement, onContinue?: () => void): ResultsOverlay {
+export function createResultsOverlay(
+  parent: HTMLElement,
+  onContinue?: () => void,
+  onReplay?: () => void,
+): ResultsOverlay {
   ensureArcadeStyles();
 
   const container = document.createElement('div');
@@ -103,7 +107,19 @@ export function createResultsOverlay(parent: HTMLElement, onContinue?: () => voi
     margin-top: 4px;
   `;
 
-  panel.append(header, callout, layer, bonusLine, button);
+  const btnRow = document.createElement('div');
+  btnRow.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;';
+  if (onReplay) {
+    const replayBtn = document.createElement('button');
+    replayBtn.id = 'results-replay';
+    replayBtn.type = 'button';
+    replayBtn.textContent = 'WATCH REPLAY';
+    replayBtn.style.cssText = 'background:#1e293b;border:3px outset #38bdf8;border-radius:4px;color:#38bdf8;font-family:inherit;font-size:10px;padding:10px 14px;cursor:pointer;';
+    replayBtn.onclick = () => onReplay();
+    btnRow.appendChild(replayBtn);
+  }
+  btnRow.appendChild(button);
+  panel.append(header, callout, layer, bonusLine, btnRow);
   container.appendChild(panel);
   parent.appendChild(container);
 

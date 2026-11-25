@@ -1,8 +1,11 @@
 import * as THREE from 'three';
+import type { CameraMode } from '../core/storage';
 
 /**
- * Isometric camera like the original: orthographic, 45 degrees around, looking down at the 2:1 pixel-art angle
- * (atan(0.5) ~ 26.57 degrees above the horizon). `viewHeight` is how many world units fit vertically on screen.
+ * Isometric & Next-Gen multi-mode camera:
+ * - 'iso': faithful 1993 orthographic 2:1 isometric angle (default)
+ * - 'cinematic': dynamic speed zoom-out isometric camera
+ * - 'chase': 3D PerspectiveCamera low behind the vehicle with boost FOV surge
  */
 export const ISO_ELEVATION = Math.atan(0.5);
 export const ISO_AZIMUTH = Math.PI / 4;
@@ -10,12 +13,17 @@ export const ISO_AZIMUTH = Math.PI / 4;
 export const ISO_LOOKAHEAD_SECONDS = 0.25;
 /** Exponential smoothing rate (per second) while following the player (frame-rate independent). */
 const ISO_SMOOTH_RATE = 14;
+const CAMERA_MODES: CameraMode[] = ['iso', 'cinematic', 'chase'];
 
 export class IsoCamera {
   readonly camera: THREE.OrthographicCamera;
+  readonly chaseCamera: THREE.PerspectiveCamera;
+  private mode: CameraMode = 'iso';
+  private baseViewHeight: number;
   private readonly offset: THREE.Vector3;
   private smoothed = new THREE.Vector3();
   private smoothedVel = new THREE.Vector3();
+  private smoothedHeading = 0;
   private readonly aheadScratch = new THREE.Vector3();
   private readonly shakeScratch = new THREE.Vector3();
   private hasFollowed = false;
@@ -25,7 +33,9 @@ export class IsoCamera {
     private aspect: number,
     public viewHeight = 17,
   ) {
+    this.baseViewHeight = viewHeight;
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 2000);
+    this.chaseCamera = new THREE.PerspectiveCamera(62, aspect, 0.5, 900);
     const dist = 400;
     this.offset = new THREE.Vector3(
       Math.cos(ISO_ELEVATION) * Math.sin(ISO_AZIMUTH) * dist,
@@ -33,6 +43,29 @@ export class IsoCamera {
       Math.cos(ISO_ELEVATION) * Math.cos(ISO_AZIMUTH) * dist,
     );
     this.resize(aspect);
+  }
+
+  setMode(mode: CameraMode): void {
+    this.mode = mode;
+    if (mode === 'iso') {
+      this.viewHeight = this.baseViewHeight;
+      this.resize(this.aspect);
+    }
+  }
+
+  getMode(): CameraMode {
+    return this.mode;
+  }
+
+  cycleMode(): CameraMode {
+    const idx = CAMERA_MODES.indexOf(this.mode);
+    const next = CAMERA_MODES[(idx + 1) % CAMERA_MODES.length]!;
+    this.setMode(next);
+    return next;
+  }
+
+  getActiveCamera(): THREE.Camera {
+    return this.mode === 'chase' ? this.chaseCamera : this.camera;
   }
 
   addTrauma(amount: number): void {
@@ -47,10 +80,12 @@ export class IsoCamera {
     this.camera.top = h;
     this.camera.bottom = -h;
     this.camera.updateProjectionMatrix();
+    this.chaseCamera.aspect = aspect;
+    this.chaseCamera.updateProjectionMatrix();
   }
 
-  /** Follow the player: smooth velocity look-ahead + exponential damping. Zero per-frame allocs or 60/120 Hz velocity jitter. */
-  follow(pos: THREE.Vector3, vel?: THREE.Vector3, snap = false, dt = 1 / 60): void {
+  /** Follow the player: smooth velocity look-ahead + exponential damping across iso/cinematic/chase modes. */
+  follow(pos: THREE.Vector3, vel?: THREE.Vector3, snap = false, dt = 1 / 60, heading = 0, isBoost = false): void {
     const clampedDt = Math.max(0, Math.min(dt, 0.1));
     if (vel) {
       if (!this.hasFollowed || snap) this.smoothedVel.copy(vel);
@@ -61,10 +96,21 @@ export class IsoCamera {
     this.aheadScratch.copy(pos).addScaledVector(this.smoothedVel, ISO_LOOKAHEAD_SECONDS);
     if (!this.hasFollowed || snap || this.smoothed.distanceTo(this.aheadScratch) > 10) {
       this.smoothed.copy(this.aheadScratch);
+      this.smoothedHeading = heading;
       this.hasFollowed = true;
     } else {
       const smooth = 1 - Math.exp(-ISO_SMOOTH_RATE * clampedDt);
       this.smoothed.lerp(this.aheadScratch, smooth);
+      let diff = ((heading - this.smoothedHeading + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      this.smoothedHeading += diff * (1 - Math.exp(-7 * clampedDt));
+    }
+
+    // Dynamic speed zoom in cinematic mode
+    const speed = this.smoothedVel.length();
+    if (this.mode === 'cinematic') {
+      const targetH = this.baseViewHeight + Math.min(4.2, speed * 0.085) + (isBoost ? 1.8 : 0);
+      this.viewHeight += (targetH - this.viewHeight) * Math.min(1, clampedDt * 5);
+      this.resize(this.aspect);
     }
 
     // Camera trauma shake
@@ -78,5 +124,20 @@ export class IsoCamera {
 
     this.camera.position.copy(this.smoothed).add(this.offset).add(this.shakeScratch);
     this.camera.lookAt(this.smoothed);
+
+    // Update 3D Chase Camera (sim forward = (cos(h), 0, -sin(h)) in Three space)
+    const fx = Math.cos(this.smoothedHeading);
+    const fz = -Math.sin(this.smoothedHeading);
+    this.chaseCamera.position.set(
+      pos.x - fx * 11.5 + this.shakeScratch.x * 0.4,
+      pos.y + 5.2 + this.shakeScratch.y * 0.3,
+      pos.z - fz * 11.5 + this.shakeScratch.z * 0.4,
+    );
+    const targetFov = isBoost ? 76 : 60 + Math.min(10, speed * 0.22);
+    if (Math.abs(this.chaseCamera.fov - targetFov) > 0.1) {
+      this.chaseCamera.fov += (targetFov - this.chaseCamera.fov) * Math.min(1, clampedDt * 7);
+      this.chaseCamera.updateProjectionMatrix();
+    }
+    this.chaseCamera.lookAt(pos.x + fx * 10, pos.y + 1.4, pos.z + fz * 10);
   }
 }

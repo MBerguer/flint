@@ -19,6 +19,7 @@ import { createRace, createStartGrid, type RaceState } from '../sim/race';
 import { createCombatState, type CombatState } from '../sim/combat';
 import { applyCarStats } from '../sim/carStats';
 import { PLANET_BOSSES, type ChampionshipState } from '../sim/championship';
+import { PLAYABLE_BOSSES } from '../sim/edition2027';
 import { carSpeed, type CarState } from '../sim/car';
 import type { Renderer } from '../render/renderer';
 import type { TrackGeometry } from '../sim/track';
@@ -51,6 +52,7 @@ export function buildRaceSession(
   champ: ChampionshipState,
   searchOverride?: string,
   useChampCar = true,
+  carCount: 4 | 6 = 4,
 ): RaceSessionState {
   // Remove previous world objects while keeping lights
   for (let i = renderer.scene.children.length - 1; i >= 0; i--) {
@@ -67,14 +69,22 @@ export function buildRaceSession(
   renderer.setPlanetEnvironment(activePlanet);
   renderer.scene.background = new THREE.Color(sky);
 
-  const cars = createStartGrid(track);
+  const cars = createStartGrid(track, carCount);
   const boss = PLANET_BOSSES[champ.planet];
-  const models = useChampCar
+  const extraBoss1 = PLAYABLE_BOSSES[1]!;
+  const extraBoss2 = PLAYABLE_BOSSES[4]!;
+  const baseModels = useChampCar
     ? [champ.carModel, carModels[1] ?? 'dirtDevil', carModels[2] ?? 'dirtDevil', boss.carModel]
-    : carModels;
-  const colors = useChampCar
+    : [...carModels];
+  const baseColors = useChampCar
     ? [champ.carColor || CAR_COLORS[0]!, CAR_COLORS[1]!, CAR_COLORS[2]!, boss.carColor]
-    : CAR_COLORS;
+    : [...CAR_COLORS];
+  if (carCount >= 6) {
+    baseModels.push(extraBoss1.carModel, extraBoss2.carModel);
+    baseColors.push(extraBoss1.color, extraBoss2.color);
+  }
+  const models = baseModels;
+  const colors = baseColors;
 
   cars.forEach((c, i) => {
     c.model = models[i];
@@ -137,8 +147,13 @@ export function buildRaceSession(
 }
 
 /** Rebuilds the active session in-place so shared debug references stay live across championship races. */
-export function syncRaceSession(session: RaceSessionState, renderer: Renderer, champ: ChampionshipState): void {
-  const next = buildRaceSession(renderer, champ, undefined, true);
+export function syncRaceSession(
+  session: RaceSessionState,
+  renderer: Renderer,
+  champ: ChampionshipState,
+  carCount: 4 | 6 = 4,
+): void {
+  const next = buildRaceSession(renderer, champ, undefined, true, carCount);
   session.cars.splice(0, session.cars.length, ...next.cars);
   Object.assign(session.race, next.race);
   Object.assign(session.combat, next.combat);

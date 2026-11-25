@@ -1,5 +1,6 @@
 import type { AudioSystem } from '../audio/audioSystem';
-import { loadSettings, saveSettings, type QualityPreset } from '../core/storage';
+import { loadSettings, saveSettings, type CameraMode, type HudStyle, type QualityPreset } from '../core/storage';
+import type { GameEdition } from '../sim/edition2027';
 import {
   ACTION_LABELS,
   formatKeyCode,
@@ -9,6 +10,13 @@ import {
   type ControlAction,
 } from '../core/keyBindings';
 
+export interface OptionsCallbacks {
+  onQualityChange?: (quality: QualityPreset) => void;
+  onCameraModeChange?: (mode: CameraMode) => void;
+  onHudStyleChange?: (style: HudStyle) => void;
+  onEditionChange?: (edition: GameEdition) => void;
+}
+
 export interface OptionsHandle {
   toggle(): void;
   open(): void;
@@ -16,10 +24,14 @@ export interface OptionsHandle {
   isOpen(): boolean;
   getQuality(): QualityPreset;
   setQuality(q: QualityPreset): void;
+  setCameraMode(mode: CameraMode): void;
+  setHudStyle(style: HudStyle): void;
+  getEdition(): GameEdition;
   domElement: HTMLElement;
 }
 
 const QUALITY_ORDER: QualityPreset[] = ['low', 'medium', 'high', 'ultra'];
+const CAMERA_ORDER: CameraMode[] = ['iso', 'cinematic', 'chase'];
 const QUALITY_COLORS: Record<QualityPreset, string> = {
   low: '#fb923c',
   medium: '#facc15',
@@ -30,11 +42,17 @@ const QUALITY_COLORS: Record<QualityPreset, string> = {
 export function createOptionsOverlay(
   container: HTMLElement,
   audio: AudioSystem,
-  onQualityChange?: (quality: QualityPreset) => void,
+  onQualityOrCbs?: ((quality: QualityPreset) => void) | OptionsCallbacks,
 ): OptionsHandle {
+  const cbs: OptionsCallbacks = typeof onQualityOrCbs === 'function'
+    ? { onQualityChange: onQualityOrCbs }
+    : (onQualityOrCbs ?? {});
   let open = false;
   const initialSettings = loadSettings();
   let currentQuality: QualityPreset = initialSettings.quality;
+  let currentCamera: CameraMode = initialSettings.cameraMode ?? 'iso';
+  let currentHud: HudStyle = initialSettings.hudStyle ?? 'classic';
+  let currentEdition: GameEdition = 'classic1993';
 
   // Apply loaded settings to audio
   audio.setMusic(initialSettings.music);
@@ -47,6 +65,8 @@ export function createOptionsOverlay(
       sfx: audio.options.sfx,
       announcer: audio.options.announcer,
       quality: currentQuality,
+      cameraMode: currentCamera,
+      hudStyle: currentHud,
     });
   };
 
@@ -145,10 +165,47 @@ export function createOptionsOverlay(
     const idx = QUALITY_ORDER.indexOf(currentQuality);
     currentQuality = QUALITY_ORDER[(idx + 1) % QUALITY_ORDER.length]!;
     updateQualityLabel();
-    onQualityChange?.(currentQuality);
+    cbs.onQualityChange?.(currentQuality);
     persist();
   };
   updateQualityLabel();
+
+  const mkRowBtn = (id: string) => {
+    const el = document.createElement('div');
+    el.id = id;
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    el.style.cssText = 'background:#1e293b;border:2px outset #60a5fa;border-radius:4px;color:#fff;font-family:inherit;font-size:8px;padding:8px 10px;cursor:pointer;display:flex;justify-content:space-between;box-sizing:border-box;';
+    return el;
+  };
+  const camBtn = mkRowBtn('camera-mode-btn');
+  const updateCamLabel = () => { camBtn.innerHTML = `<span>CAMERA [V]</span><span style="color:#38bdf8">${currentCamera.toUpperCase()}</span>`; };
+  camBtn.onclick = () => {
+    currentCamera = CAMERA_ORDER[(CAMERA_ORDER.indexOf(currentCamera) + 1) % CAMERA_ORDER.length]!;
+    updateCamLabel();
+    cbs.onCameraModeChange?.(currentCamera);
+    persist();
+  };
+  updateCamLabel();
+
+  const hudBtn = mkRowBtn('hud-style-btn');
+  const updateHudLabel = () => { hudBtn.innerHTML = `<span>HUD [H]</span><span style="color:#4ade80">${currentHud.toUpperCase()}</span>`; };
+  hudBtn.onclick = () => {
+    currentHud = currentHud === 'classic' ? 'tactical' : 'classic';
+    updateHudLabel();
+    cbs.onHudStyleChange?.(currentHud);
+    persist();
+  };
+  updateHudLabel();
+
+  const editionBtn = mkRowBtn('edition-mode-btn');
+  const updateEditionLabel = () => { editionBtn.innerHTML = `<span>EDITION</span><span style="color:#c084fc">${currentEdition === 'edition2027' ? '2027 (6 CARS)' : 'CLASSIC 1993'}</span>`; };
+  editionBtn.onclick = () => {
+    currentEdition = currentEdition === 'classic1993' ? 'edition2027' : 'classic1993';
+    updateEditionLabel();
+    cbs.onEditionChange?.(currentEdition);
+  };
+  updateEditionLabel();
 
   // Race MIDI track selector (role="button" div like qualityBtn so options.spec.ts button indices stay intact)
   const trackBtn = document.createElement('div');
@@ -215,7 +272,7 @@ export function createOptionsOverlay(
   }, true);
   refreshKeyLabels();
 
-  box.append(musicBtn, sfxBtn, larryBtn, trackBtn, qualityBtn, ctrlHeader, ctrlGrid);
+  box.append(musicBtn, sfxBtn, larryBtn, trackBtn, qualityBtn, camBtn, hudBtn, editionBtn, ctrlHeader, ctrlGrid);
 
   const closeBtn = document.createElement('button');
   closeBtn.innerText = 'RESUME';
@@ -287,8 +344,21 @@ export function createOptionsOverlay(
     setQuality(q: QualityPreset) {
       currentQuality = q;
       updateQualityLabel();
-      onQualityChange?.(q);
+      cbs.onQualityChange?.(q);
       persist();
+    },
+    setCameraMode(mode: CameraMode) {
+      currentCamera = mode;
+      updateCamLabel();
+      persist();
+    },
+    setHudStyle(style: HudStyle) {
+      currentHud = style;
+      updateHudLabel();
+      persist();
+    },
+    getEdition() {
+      return currentEdition;
     },
     domElement: overlay,
   };

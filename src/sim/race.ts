@@ -16,6 +16,7 @@ const START_Z = PLATEAU_BASE;
  */
 const FRONT_ROW_GAP = 3.5;
 const BACK_ROW_GAP = 8.5;
+const THIRD_ROW_GAP = 13.5;
 const COLUMN_LATERAL = 2.3;
 
 /** Finds the closest centerline sample at wrapped arc-length `s`. */
@@ -39,15 +40,18 @@ export function halfLapDistance(track: TrackGeometry): number {
 }
 
 /**
- * Creates the start grid: four cars in a 2 x 2 formation behind the start line, all at the plateau height and on
- * the road of the centerline (DESIGN.md D6, task T011).
+ * Creates the start grid: 4 cars (classic 2x2) or 6 cars (Edition 2027 3x2) behind the start line,
+ * all at the plateau height and on the road of the centerline (DESIGN.md D6, task T011).
  */
-export function createStartGrid(track: TrackGeometry): CarState[] {
+export function createStartGrid(track: TrackGeometry, carCount: 4 | 6 = 4): CarState[] {
   const start = track.samples[0]!;
   const rows = [
     { gap: FRONT_ROW_GAP, laterals: [-COLUMN_LATERAL, COLUMN_LATERAL], alignStart: true },
     { gap: BACK_ROW_GAP, laterals: [-COLUMN_LATERAL, COLUMN_LATERAL], alignStart: false },
   ];
+  if (carCount >= 6) {
+    rows.push({ gap: THIRD_ROW_GAP, laterals: [-COLUMN_LATERAL, COLUMN_LATERAL], alignStart: false });
+  }
   const cars: CarState[] = [];
   for (const row of rows) {
     const smp = sampleAtS(track, track.length - row.gap);
@@ -156,9 +160,11 @@ export function createRace(): RaceState {
   return { phase: 'countdown', countdown: RACE.COUNTDOWN, lap: 0, laps: 0, position: 0, results: [], events: [] };
 }
 
-/** Task T013: points and prize money per finishing place, RESEARCH.md 1.4. */
+/** Task T013: points and prize money per finishing place, RESEARCH.md 1.4 (plus 6-car Edition 2027 table). */
 const POINTS_BY_PLACE = [400, 200, 100, 0];
 const PRIZE_BY_PLACE = [10000, 7000, 4000, 0];
+const POINTS_BY_PLACE_6 = [400, 250, 150, 100, 50, 0];
+const PRIZE_BY_PLACE_6 = [10000, 7000, 5000, 3000, 1500, 0];
 
 interface FinishingCar {
   carIndex: number;
@@ -176,11 +182,13 @@ export function finishingOrder(cars: CarState[]): FinishingCar[] {
 /** Task T013: placing results in finishing order, with the place, points and prize of RESEARCH.md 1.4. */
 export function computeResults(cars: CarState[]): RaceResultEntry[] {
   const order = finishingOrder(cars);
+  const pts = cars.length > 4 ? POINTS_BY_PLACE_6 : POINTS_BY_PLACE;
+  const prz = cars.length > 4 ? PRIZE_BY_PLACE_6 : PRIZE_BY_PLACE;
   return order.map((entry, i) => ({
     carIndex: entry.carIndex,
     place: i + 1,
-    points: POINTS_BY_PLACE[i]!,
-    prize: PRIZE_BY_PLACE[i]!,
+    points: pts[i] ?? 0,
+    prize: prz[i] ?? 0,
   }));
 }
 

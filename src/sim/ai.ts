@@ -1,6 +1,13 @@
 import { TILE, projectOnTrack, type TrackGeometry, type TrackSample } from './track';
 import type { CarState } from './car';
 import type { InputState, Vec2 } from './types';
+import { areTeammates, type TeamMode } from './edition2027';
+
+export interface AiOptions {
+  teamMode?: TeamMode;
+  legend?: boolean;
+  mines?: ReadonlyArray<{ pos: Vec2 }>;
+}
 
 function sampleAhead(track: TrackGeometry, s: number, ahead: number): TrackSample {
   const samples = track.samples;
@@ -13,13 +20,14 @@ function sampleAhead(track: TrackGeometry, s: number, ahead: number): TrackSampl
 
 /**
  * Competitive AI with per-rival racing lines, deterministic section weaving, active overtaking around
- * cars ahead, side-by-side pack spacing, and tactical weapon/mine/boost usage (100% pure & deterministic).
+ * cars ahead, side-by-side pack spacing, mine dodging, team awareness & Legend 2027 pacing (100% pure & deterministic).
  */
 export function autopilotInput(
   car: CarState,
   track: TrackGeometry,
   cars?: CarState[],
   carIndex?: number,
+  opts?: AiOptions,
 ): InputState {
   if (car.armor <= 0) {
     return { throttle: 0, steer: 0, fire: false, drop: false, boost: false, hardTurn: false };
@@ -53,9 +61,11 @@ export function autopilotInput(
   let drop = false;
   let boost = false;
 
+  const teamMode: TeamMode = opts?.teamMode ?? 'ffa';
   if (cars && cars.length > 1) {
     const inStartStretch = car.lap.lap === 0 && proj.s < 90;
-    for (const other of cars) {
+    for (let oIdx = 0; oIdx < cars.length; oIdx++) {
+      const other = cars[oIdx]!;
       if (other === car || other.armor <= 0) continue;
       const dx = other.pos.x - car.pos.x;
       const dy = other.pos.y - car.pos.y;
@@ -78,17 +88,33 @@ export function autopilotInput(
         targetLat += relLeft >= 0 ? -1.4 : 1.4;
       }
 
+      if (areTeammates(idx, oIdx, teamMode)) continue;
+
       const angle = Math.atan2(dy, dx);
       const angleDiff = Math.abs(((angle - car.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      const aimCone = opts?.legend ? 0.36 : 0.3;
 
       // Fire forward weapons when a live rival is in gun sights
-      if (!inStartStretch && dist < 32 && angleDiff < 0.3) {
+      if (!inStartStretch && dist < 32 && angleDiff < aimCone) {
         fire = true;
       }
 
       // Drop mines/oil when pursued closely from behind
       if (!inStartStretch && dist < 16 && Math.abs(angleDiff - Math.PI) < 0.42) {
         drop = true;
+      }
+    }
+  }
+
+  // Active mine dodging: swerve away from mines directly ahead
+  if (opts?.mines && opts.mines.length > 0) {
+    for (const m of opts.mines) {
+      const dx = m.pos.x - car.pos.x;
+      const dy = m.pos.y - car.pos.y;
+      const relFwd = dx * fwdX + dy * fwdY;
+      const relLeft = dx * leftX + dy * leftY;
+      if (relFwd > 2 && relFwd < 17 && Math.abs(relLeft) < 2.8) {
+        targetLat += relLeft >= 0 ? -3.0 : 3.0;
       }
     }
   }

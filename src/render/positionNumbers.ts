@@ -25,7 +25,7 @@ export interface PositionNumberHandle {
 const ABOVE_CAR = 3.6;
 const LABEL_W = 3.0;
 const LABEL_H = 1.1;
-const ORDINALS = ['1ST', '2ND', '3RD', '4TH'];
+const ORDINALS = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH'];
 
 let fontReady = false;
 void document.fonts?.load(`32px 'Press Start 2P'`).then(() => {
@@ -84,7 +84,7 @@ export function updatePositionNumbers(
     const sprite = handle.sprites[i]!;
     const car = cars[i]!;
     sprite.visible = car.armor > 0;
-    const tex = textures[Math.min(3, Math.max(0, placeOf(cars, i) - 1))]!;
+    const tex = textures[Math.min(ORDINALS.length - 1, Math.max(0, placeOf(cars, i) - 1))]!;
     if (sprite.material.map !== tex) {
       sprite.material.map = tex;
       sprite.material.needsUpdate = true;

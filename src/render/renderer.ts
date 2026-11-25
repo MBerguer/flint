@@ -15,6 +15,7 @@ export class Renderer {
   readonly sun: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
   composer?: EffectComposer;
+  renderPass?: RenderPass;
   bloomPass?: UnrealBloomPass;
   postPass?: NextGenPostHandle;
   private bloomActive: boolean;
@@ -81,7 +82,7 @@ export class Renderer {
   private initComposer(w: number, h: number): void {
     const width = Math.max(w, 640);
     const height = Math.max(h, 360);
-    const renderPass = new RenderPass(this.scene, this.iso.camera);
+    this.renderPass = new RenderPass(this.scene, this.iso.getActiveCamera());
     // Half-resolution bloom looks identical while cutting GPU fillrate by ~4x on Retina displays
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.floor(width / 2), Math.floor(height / 2)),
@@ -96,7 +97,7 @@ export class Renderer {
     this.composer = new EffectComposer(this.gl);
     this.composer.setPixelRatio(this.gl.getPixelRatio());
     this.composer.setSize(width, height);
-    this.composer.addPass(renderPass);
+    this.composer.addPass(this.renderPass);
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(this.postPass.pass);
   }
@@ -202,13 +203,15 @@ export class Renderer {
   render(): void {
     const w = this.gl.domElement.clientWidth;
     const h = this.gl.domElement.clientHeight;
+    const activeCam = this.iso.getActiveCamera();
     this.gl.setViewport(0, 0, w, h);
     this.gl.setScissorTest(false);
     if (this.bloomActive) {
       this.ensureComposer();
+      if (this.renderPass) this.renderPass.camera = activeCam;
       this.composer?.render();
     } else {
-      this.gl.render(this.scene, this.iso.camera);
+      this.gl.render(this.scene, activeCam);
     }
   }
 

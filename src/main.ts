@@ -26,6 +26,7 @@ import { createRaceBanner } from './ui/raceBanner';
 import { loadChampionshipProgress, saveChampionshipProgress, clearChampionshipProgress, loadSettings } from './core/storage';
 import { applyCarStats } from './sim/carStats';
 import { buildRaceSession, syncRaceSession, updateSessionVisuals, handleSessionCombatFx, type RaceSessionState } from './core/raceSession';
+import { ReplayController, bindRaceHotkeys } from './core/replay';
 
 const bootStartTime = typeof performance !== 'undefined' ? performance.now() : 0;
 let bootDurationMs = 0;
@@ -81,10 +82,22 @@ const audio = new AudioSystem();
 if (navigator.webdriver || window.location.search.includes('mute=1')) audio.setSilent(true);
 const initialSettings = loadSettings();
 renderer.setQuality(initialSettings.quality);
-const optionsOverlay: OptionsHandle = createOptionsOverlay(uiRoot, audio, (q) => {
-  renderer.setQuality(q);
-  session.dynamicLights.setEnabled(q !== 'low');
-  session.weather.setEnabled(q !== 'low');
+renderer.iso.setMode(initialSettings.cameraMode ?? 'iso');
+let currentHudStyle = initialSettings.hudStyle ?? 'classic';
+hud.setStyle(currentHudStyle);
+const replay = new ReplayController();
+const optionsOverlay: OptionsHandle = createOptionsOverlay(uiRoot, audio, {
+  onQualityChange: (q) => { renderer.setQuality(q); session.dynamicLights.setEnabled(q !== 'low'); session.weather.setEnabled(q !== 'low'); },
+  onCameraModeChange: (m) => renderer.iso.setMode(m),
+  onHudStyleChange: (s) => { currentHudStyle = s; hud.setStyle(s); },
+  onEditionChange: () => { if (screenManager.getScreen() === 'race') reloadRaceFromChampionship(); },
+});
+bindRaceHotkeys({
+  isRaceActive: () => screenManager.getScreen() === 'race' && !optionsOverlay.isOpen(),
+  onCycleCamera: () => optionsOverlay.setCameraMode(renderer.iso.cycleMode()),
+  onToggleHud: () => { currentHudStyle = currentHudStyle === 'classic' ? 'tactical' : 'classic'; hud.setStyle(currentHudStyle); optionsOverlay.setHudStyle(currentHudStyle); },
+  replay,
+  onExitReplay: () => results.setVisible(true),
 });
 
 const photoMode: PhotoModeHandle = createPhotoMode(renderer, uiRoot, () => ({
@@ -92,13 +105,16 @@ const photoMode: PhotoModeHandle = createPhotoMode(renderer, uiRoot, () => ({
   z: session.cars[0]!.z,
 }));
 
-function reloadRaceFromChampionship(): void {
-  syncRaceSession(session, renderer, champ);
+function reloadRaceFromChampionship(preserveReplay = false): void {
+  const carCount: 4 | 6 = optionsOverlay.getEdition() === 'edition2027' ? 6 : 4;
+  syncRaceSession(session, renderer, champ, carCount);
+  if (!preserveReplay) replay.reset();
   lastPhase = undefined;
   results.hide();
 }
 
 const results = createResultsOverlay(uiRoot, () => {
+  replay.stopPlayback();
   const place = placeOf(session.cars, 0);
   const killBonus = (session.cars[0]?.kills ?? 0) * 1000;
   const prize = (FINISHING_PRIZES[place - 1] ?? 0) + killBonus;
@@ -120,6 +136,10 @@ const results = createResultsOverlay(uiRoot, () => {
   saveChampionshipProgress(champ);
   screenManager.setScreen('hub');
   audio.setMusicTrack('menu');
+}, () => {
+  if (!replay.hasRecording()) return;
+  reloadRaceFromChampionship(true);
+  replay.startPlayback();
 });
 
 const screenManager = new ScreenManager(uiRoot, champ, {
@@ -228,6 +248,8 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
   session.combatFx.update(session.combat, dt);
   session.particles.update(dt);
   hud.update(player, session.race);
+  const replayTag = replay.isActive() ? `REPLAY ${replay.isSlowMo() ? '0.5x' : '1.0x'} [S] SLOW [V] CAM [ESC] EXIT` : undefined;
+  hud.updateTelemetry(carSpeed(player) * 5.8, renderer.iso.getMode(), audio.getRaceSongTitle(), replayTag);
   raceBanner.update(session.race, player, true);
   if (isSplit && hudP2) {
     hudP2.container.style.display = 'flex';
@@ -236,13 +258,13 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
   }
   for (let i = 0; i < session.cars.length; i++) updateCar(session.carMeshes[i]!, session.cars[i]!, dt, alpha);
   if (isSplit) {
-    renderer.iso.follow(interpolatedCarPos(session.carMeshes[0]!, session.cars[0]!, alpha, camPosScratch1), toThree(session.cars[0]!.vel.x, session.cars[0]!.vel.y, session.cars[0]!.vz, camVelScratch), false, dt);
-    renderer.iso2.follow(interpolatedCarPos(session.carMeshes[1]!, session.cars[1]!, alpha, camPosScratch2), toThree(session.cars[1]!.vel.x, session.cars[1]!.vel.y, session.cars[1]!.vz, camVelScratch), false, dt);
+    renderer.iso.follow(interpolatedCarPos(session.carMeshes[0]!, session.cars[0]!, alpha, camPosScratch1), toThree(session.cars[0]!.vel.x, session.cars[0]!.vel.y, session.cars[0]!.vz, camVelScratch), false, dt, session.cars[0]!.heading, session.cars[0]!.boostTimer > 0);
+    renderer.iso2.follow(interpolatedCarPos(session.carMeshes[1]!, session.cars[1]!, alpha, camPosScratch2), toThree(session.cars[1]!.vel.x, session.cars[1]!.vel.y, session.cars[1]!.vz, camVelScratch), false, dt, session.cars[1]!.heading, session.cars[1]!.boostTimer > 0);
   } else {
-    renderer.iso.follow(interpolatedCarPos(session.carMeshes[0]!, player, alpha, camPosScratch1), toThree(player.vel.x, player.vel.y, player.vz, camVelScratch), false, dt);
+    renderer.iso.follow(interpolatedCarPos(session.carMeshes[0]!, player, alpha, camPosScratch1), toThree(player.vel.x, player.vel.y, player.vz, camVelScratch), false, dt, player.heading, player.boostTimer > 0);
   }
   updateSessionVisuals(session, renderer, camPosScratch1, dt);
-  updatePositionNumbers(session.positionNumbers, session.cars, renderer.iso.camera, window.innerWidth, window.innerHeight, session.carMeshes);
+  updatePositionNumbers(session.positionNumbers, session.cars, renderer.iso.getActiveCamera(), window.innerWidth, window.innerHeight, session.carMeshes);
   if (draw) drawScene();
   else needsDraw = true;
   drawMinimap(minimap, session.track, session.cars);
@@ -291,12 +313,21 @@ const loop = new FixedLoop({
     tick++;
     const { cars, track, race, combat, carMeshes, hazards, hazardCooldowns } = session;
     const phase = race.phase;
-    const inputs: InputState[] = [];
-    for (let i = 0; i < cars.length; i++) {
-      if (phase === 'countdown') inputs.push(NO_INPUT);
-      else if (i === 0 && !autopilotEnabled) inputs.push(input.read(0) ?? NO_INPUT);
-      else if (i === 1 && isSplit && !autopilotEnabled) inputs.push(input.read(1) ?? NO_INPUT);
-      else inputs.push(autopilotInput(cars[i]!, track, cars, i));
+    let inputs: InputState[] = [];
+    if (replay.isActive()) {
+      const next = replay.nextFrame(cars.length);
+      if (next === 'skip') return;
+      if (next === 'done') { results.setVisible(true); return; }
+      inputs = next;
+    } else {
+      const aiOpts = { mines: combat.mines, legend: optionsOverlay.getEdition() === 'edition2027' };
+      for (let i = 0; i < cars.length; i++) {
+        if (phase === 'countdown') inputs.push(NO_INPUT);
+        else if (i === 0 && !autopilotEnabled) inputs.push(input.read(0) ?? NO_INPUT);
+        else if (i === 1 && isSplit && !autopilotEnabled) inputs.push(input.read(1) ?? NO_INPUT);
+        else inputs.push(autopilotInput(cars[i]!, track, cars, i, aiOpts));
+      }
+      if (phase === 'race') replay.record(inputs);
     }
     const prevArmors = cars.map((c) => c.armor);
     captureCarPoses(carMeshes, cars);
@@ -332,22 +363,18 @@ const loop = new FixedLoop({
 });
 
 const api: DebugApi = buildDebugApi({
-  errors,
-  loop,
-  audio,
+  errors, loop, audio, renderFrame, drawScene, minimap, optionsOverlay, photoMode, renderer, toThree, logEvent,
   setAutopilot: (e) => { autopilotEnabled = e; },
-  renderFrame,
   setInputOverride: (p, v) => input.setOverride(p, v),
-  drawScene,
   getNeedsDraw: () => needsDraw,
-  minimap,
+  setScreen: (name) => screenManager.setScreen(name as ScreenName),
+  cars: session.cars, combat: session.combat, particles: session.particles, positionNumbers: session.positionNumbers,
+  getRecentEvents: () => recentEvents.splice(0, recentEvents.length),
   getSnapshot: () => {
     const player = session.cars[0]!;
     return {
-      tick,
-      bootTimeMs: bootDurationMs,
-      showroom: isShowroom,
-      isSplit,
+      tick, bootTimeMs: bootDurationMs, showroom: isShowroom, isSplit, planet: session.activePlanet,
+      programCount: renderer.getProgramCount(), optionsOpen: optionsOverlay.isOpen(),
       track: { id: session.track.def.id, length: session.track.length, samples: session.track.samples },
       player: { x: player.pos.x, y: player.pos.y, z: player.z, heading: player.heading, speed: carSpeed(player), lap: player.lap.lap },
       cars: session.cars.map((c) => ({ x: c.pos.x, y: c.pos.y, z: c.z, heading: c.heading, speed: carSpeed(c), lap: c.lap.lap })),
@@ -356,28 +383,13 @@ const api: DebugApi = buildDebugApi({
         kills: session.cars.map((c) => c.kills), armor: session.cars.map((c) => c.armor), charges: session.cars.map((c) => c.charges),
         projectiles: session.combat.projectiles.length, mines: session.combat.mines.length, hazards: session.hazards.length,
       },
-      planet: session.activePlanet,
-      programCount: renderer.getProgramCount(),
       audio: { music: audio.options.music, sfx: audio.options.sfx, announcer: audio.options.announcer },
-      optionsOpen: optionsOverlay.isOpen(),
       championship: {
         driver: champ.driver.name, money: champ.money, score: champ.score,
-        raceNumber: champ.raceNumber, planet: champ.planet, division: champ.division,
-        screen: screenManager.getScreen(),
+        raceNumber: champ.raceNumber, planet: champ.planet, division: champ.division, screen: screenManager.getScreen(),
       },
     };
   },
-  setScreen: (name) => screenManager.setScreen(name as ScreenName),
-  optionsOverlay,
-  photoMode,
-  cars: session.cars,
-  combat: session.combat,
-  particles: session.particles,
-  positionNumbers: session.positionNumbers,
-  renderer,
-  toThree,
-  logEvent,
-  getRecentEvents: () => recentEvents.splice(0, recentEvents.length),
 });
 window.__game = api;
 loop.start();

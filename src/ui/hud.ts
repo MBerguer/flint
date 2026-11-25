@@ -1,10 +1,13 @@
 import '@fontsource/press-start-2p/400.css';
 import type { CarState } from '../sim/car';
 import type { RaceState } from '../sim/race';
+import type { CameraMode, HudStyle } from '../core/storage';
 
 export interface HudHandle {
   container: HTMLElement;
   update(player: CarState, race: RaceState): void;
+  setStyle(style: HudStyle): void;
+  updateTelemetry(speedKmh: number, cameraMode: CameraMode, songTitle: string, replayLabel?: string): void;
 }
 
 /**
@@ -80,9 +83,55 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
   let lastLap = -1;
   let lastLit = -1;
   let lastLow = false;
+  let hudStyle: HudStyle = 'classic';
+  let lastSpeed = -1;
+  let lastMeta = '';
+
+  // 2027 Tactical bottom-center telemetry dock (hidden in Classic 1993 mode)
+  const dock = document.createElement('div');
+  dock.id = playerId === 0 ? 'hud-tactical-dock' : `hud-tactical-dock-p${playerId}`;
+  dock.style.cssText = `
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: none; align-items: center; gap: 16px;
+    background: rgba(6, 12, 26, 0.78); backdrop-filter: blur(8px);
+    border: 2px solid rgba(56, 189, 248, 0.55); border-radius: 6px;
+    padding: 8px 16px; font-family: ${FONT}; color: #e2e8f0; font-size: 9px;
+    box-shadow: 0 0 22px rgba(14, 165, 233, 0.35); pointer-events: none; z-index: 40;
+  `;
+  const speedEl = document.createElement('span');
+  speedEl.style.cssText = 'color:#38bdf8;font-size:12px;min-width:92px;';
+  const barWrap = document.createElement('div');
+  barWrap.style.cssText = 'width:110px;height:8px;background:#1e293b;border-radius:4px;overflow:hidden;';
+  const barFill = document.createElement('div');
+  barFill.style.cssText = 'height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#facc15,#ef4444);transition:width 0.08s;';
+  barWrap.appendChild(barFill);
+  const metaEl = document.createElement('span');
+  metaEl.style.cssText = 'color:#facc15;font-size:8px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+  dock.append(speedEl, barWrap, metaEl);
+  if (playerId === 0) parent.appendChild(dock);
 
   return {
     container,
+    setStyle(style: HudStyle) {
+      hudStyle = style;
+      dock.style.display = style === 'tactical' && container.style.display !== 'none' ? 'flex' : 'none';
+    },
+    updateTelemetry(speedKmh: number, cameraMode: CameraMode, songTitle: string, replayLabel?: string) {
+      const showDock = (hudStyle === 'tactical' || Boolean(replayLabel)) && container.style.display !== 'none';
+      dock.style.display = showDock ? 'flex' : 'none';
+      if (!showDock) return;
+      const rounded = Math.round(speedKmh);
+      if (rounded !== lastSpeed) {
+        lastSpeed = rounded;
+        speedEl.textContent = `${rounded} KM/H`;
+        barFill.style.width = `${Math.min(100, Math.round((rounded / 260) * 100))}%`;
+      }
+      const meta = replayLabel ?? `[V] ${cameraMode.toUpperCase()} • ♪ ${songTitle}`;
+      if (meta !== lastMeta) {
+        lastMeta = meta;
+        metaEl.textContent = meta;
+      }
+    },
     update(player: CarState) {
       const fwd = player.charges ?? player.forwardCharges ?? 0;
       const drop = player.dropCharges ?? 0;
