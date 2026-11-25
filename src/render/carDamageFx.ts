@@ -143,12 +143,16 @@ export function updateCarDamageGlow(carMeshes: CarMeshHandle[], cars: CarState[]
     const ratio = car.armor / Math.max(1, car.maxArmor ?? 400);
     const crit = ratio < 0.35 ? (0.35 - ratio) / 0.35 : 0;
     const pulse = crit > 0 ? 0.5 + 0.5 * Math.sin(timeSec * (10 + crit * 14)) : 0;
-    // Slight heat-pulse jitter on engine/body when critically damaged
+    // Slight heat-pulse jitter on engine/body when critically damaged (preserving suspension baseY!)
     if (handle.bodyGroup) {
+      if (handle.bodyGroup.userData.baseY === undefined) {
+        handle.bodyGroup.userData.baseY = handle.bodyGroup.position.y;
+      }
+      const baseY = handle.bodyGroup.userData.baseY as number;
       if (crit > 0.2) {
-        handle.bodyGroup.position.y = Math.sin(timeSec * 36 + i) * 0.03 * crit * pulse;
-      } else if (handle.bodyGroup.position.y !== 0) {
-        handle.bodyGroup.position.y = 0;
+        handle.bodyGroup.position.y = baseY + Math.sin(timeSec * 36 + i) * 0.03 * crit * pulse;
+      } else if (handle.bodyGroup.position.y !== baseY) {
+        handle.bodyGroup.position.y = baseY;
       }
     }
   }

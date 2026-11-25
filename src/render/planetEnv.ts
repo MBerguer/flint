@@ -17,11 +17,11 @@ export interface PlanetVisualProfile {
 export const PLANET_VISUAL_PROFILES: Record<string, PlanetVisualProfile> = {
   chem6: {
     skyTop: 0x0b1712,
-    skyHorizon: 0x2c4a22,
+    skyHorizon: 0x3b4a2e,
     groundBounce: 0x6b4b12,
     keyLight: 0xfff0cc,
-    rimLight: 0x4ade80,
-    gradeTint: [1.03, 1.02, 0.94],
+    rimLight: 0xd9f99d,
+    gradeTint: [1.03, 1.01, 0.94],
     contrast: 1.07,
     saturation: 1.12,
     sprayColor: 0x84cc16,

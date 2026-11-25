@@ -47,19 +47,19 @@ export class Renderer {
 
     // Per-planet procedural HDR PMREM image-based lighting
     this.scene.environment = getPlanetEnvironmentTexture(this.gl, 'chem6');
-    this.scene.environmentIntensity = 0.72;
+    this.scene.environmentIntensity = 0.48;
 
     this.hemi = new THREE.HemisphereLight(0x9fb6ff, 0x2a1d14, 0.85);
     this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xfff1dd, 2.35);
-    this.sun.position.set(-45, 95, 32);
+    this.sun.position.set(55, 130, 45);
     this.sun.castShadow = true;
     const shadowSize = navigator.webdriver ? 512 : 1024;
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.04;
+    this.sun.shadow.bias = -0.0012;
+    this.sun.shadow.normalBias = 0.08;
     const sc = this.sun.shadow.camera;
-    sc.left = -78; sc.right = 78; sc.top = 78; sc.bottom = -78; sc.near = 10; sc.far = 260;
+    sc.left = -110; sc.right = 110; sc.top = 110; sc.bottom = -110; sc.near = 10; sc.far = 340;
     this.scene.add(this.sun, this.sun.target);
 
     // Bloom + Next-Gen Post-FX: active for real players or when explicitly enabled
@@ -118,10 +118,10 @@ export class Renderer {
     this.postPass?.setPlanetProfile(profile);
   }
 
-  /** Tracks the active camera target with a tight shadow frustum for crisp 2048²/1024² shadows. */
+  /** Tracks the active camera target with a shadow frustum for crisp 2048²/1024² shadows. */
   updateShadowFocus(target: THREE.Vector3): void {
     this.sun.target.position.copy(target);
-    this.sun.position.set(target.x - 45, target.y + 95, target.z + 32);
+    this.sun.position.set(target.x + 55, target.y + 130, target.z + 45);
     this.sun.target.updateMatrixWorld();
   }
 
