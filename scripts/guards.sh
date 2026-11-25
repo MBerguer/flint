@@ -15,7 +15,13 @@ check() {
 check 'as unknown as' 'double casts hide real type errors (v1 crashed this way)'
 check '@ts-(ignore|expect-error|nocheck)' 'type checks must not be silenced'
 check '\b(it|test|describe)\.(skip|only|todo)\(' 'tests must not be skipped or focused'
-check 'three/webgpu' 'the renderer is WebGL2 only, see docs/DESIGN.md'
+# WebGPU is only allowed inside src/render/backend/ (with WebGL2 fallback for Playwright headless)
+webgpu_hits=$(grep -rnE 'three/webgpu' src tests e2e 2>/dev/null | grep -v '^src/render/backend/' || true)
+if [ -n "$webgpu_hits" ]; then
+  echo "GUARD FAILED: three/webgpu must stay isolated behind src/render/backend/"
+  echo "$webgpu_hits" | head -10
+  fail=1
+fi
 lines=$(find src -name '*.ts' -exec wc -l {} + 2>/dev/null | awk '$2 != "total" && $1 > 400 {print $2" ("$1" lines)"}')
 if [ -n "$lines" ]; then
   echo "GUARD FAILED: files over 400 lines, split them into modules:"

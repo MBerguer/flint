@@ -5,10 +5,13 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { IsoCamera } from './camera';
 import { getPlanetEnvironmentTexture, getPlanetVisualProfile } from './planetEnv';
 import { createNextGenPostPass, type NextGenPostHandle } from './postProcess';
+import { createWebGpuBackend, shouldUseWebGpu, type WebGpuBackendHandle } from './backend/webgpuBackend';
 
-/** Owns the WebGL renderer, the scene, lights, atmosphere, bloom, post-FX and cameras. WebGL2 only. */
+/** Owns the dual WebGPU+TSL / WebGL2 renderer, scene, lights, atmosphere, bloom, post-FX and cameras. */
 export class Renderer {
   readonly gl: THREE.WebGLRenderer;
+  webgpu?: WebGpuBackendHandle;
+  private backendName: 'webgpu' | 'webgl2' = 'webgl2';
   readonly scene = new THREE.Scene();
   readonly iso: IsoCamera;
   readonly iso2: IsoCamera;
@@ -67,16 +70,51 @@ export class Renderer {
     const isAutomated = typeof navigator !== 'undefined' && navigator.webdriver;
     this.bloomActive = (!isAutomated || hasBloomParam);
 
+    // Dual Backend: upgrade seamlessly to native WebGPURenderer + TSL (GTAO + SSR + Bloom + CSM 2048²) when available
+    if (shouldUseWebGpu()) {
+      const wg = createWebGpuBackend(container);
+      this.webgpu = wg;
+      void wg.ready.then((ok) => {
+        if (!ok) {
+          this.webgpu = undefined;
+          return;
+        }
+        this.backendName = 'webgpu';
+        this.gl.domElement.style.display = 'none';
+        wg.domElement.style.display = 'block';
+        container.appendChild(wg.domElement);
+        wg.attachCsm(this.sun, this.iso.getActiveCamera());
+      });
+    }
+
     window.addEventListener('resize', () => {
       const w = container.clientWidth;
       const h = container.clientHeight;
       this.gl.setSize(w, h);
+      this.webgpu?.setSize(w, h);
       this.iso.resize(w / h);
       this.iso2.resize((w / h) * 2);
       if (this.composer) {
         this.composer.setSize(w, h);
       }
     });
+  }
+
+  getBackendName(): 'webgpu' | 'webgl2' {
+    return this.backendName;
+  }
+
+  getActiveCanvas(): HTMLCanvasElement {
+    return this.backendName === 'webgpu' && this.webgpu ? this.webgpu.domElement : this.gl.domElement;
+  }
+
+  setCanvasVisible(visible: boolean): void {
+    if (this.backendName === 'webgpu' && this.webgpu) {
+      this.gl.domElement.style.display = 'none';
+      this.webgpu.domElement.style.display = visible ? 'block' : 'none';
+    } else {
+      this.gl.domElement.style.display = visible ? 'block' : 'none';
+    }
   }
 
   private initComposer(w: number, h: number): void {
@@ -201,9 +239,13 @@ export class Renderer {
   }
 
   render(): void {
+    const activeCam = this.iso.getActiveCamera();
+    if (this.backendName === 'webgpu' && this.webgpu?.isReady()) {
+      this.webgpu.render(this.scene, activeCam);
+      return;
+    }
     const w = this.gl.domElement.clientWidth;
     const h = this.gl.domElement.clientHeight;
-    const activeCam = this.iso.getActiveCamera();
     this.gl.setViewport(0, 0, w, h);
     this.gl.setScissorTest(false);
     if (this.bloomActive) {

@@ -230,7 +230,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
   const isRacing = screenManager.getScreen() === 'race';
   if (!isRacing && !isShowroom) {
     audio.stopEngine();
-    renderer.gl.domElement.style.display = 'none';
+    renderer.setCanvasVisible(false);
     hud.container.style.display = 'none';
     minimap.style.display = 'none';
     if (minimapP2) minimapP2.style.display = 'none';
@@ -238,7 +238,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
     markReady();
     return;
   }
-  renderer.gl.domElement.style.display = 'block';
+  renderer.setCanvasVisible(true);
   if (session.planetProps) session.planetProps.update(performance.now() / 1000, dt);
   session.hazardsFx.update(performance.now() / 1000);
   hud.container.style.display = 'flex';
@@ -249,7 +249,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
   const focusCar = session.cars[focusIdx]!;
   const player = session.cars[0]!;
   session.combatFx.update(session.combat, dt);
-  session.particles.update(dt);
+  session.particles.update(dt, renderer.iso.getActiveCamera());
   hud.update(focusCar, session.race);
   const modeTag = replay.isActive()
     ? `REPLAY ${replay.isSlowMo() ? '0.5x' : '1.0x'} [S] SLOW [V] CAM [ESC] EXIT`
@@ -378,6 +378,7 @@ const api: DebugApi = buildDebugApi({
     const player = session.cars[0]!;
     return {
       tick, bootTimeMs: bootDurationMs, showroom: isShowroom, isSplit, planet: session.activePlanet,
+      backend: renderer.getBackendName(),
       programCount: renderer.getProgramCount(), optionsOpen: optionsOverlay.isOpen(),
       track: { id: session.track.def.id, length: session.track.length, samples: session.track.samples },
       player: { x: player.pos.x, y: player.pos.y, z: player.z, heading: player.heading, speed: carSpeed(player), lap: player.lap.lap },

@@ -71,14 +71,23 @@ function wheel(): THREE.Group {
     spin.add(b);
   }
 
-  // Deep-dish chrome rim + dark inner dish + hub cap
-  const rimOuter = new THREE.Mesh(new THREE.CylinderGeometry(WHEEL_R * 0.54, WHEEL_R * 0.54, WHEEL_W + 0.03, 18), CHROME);
+  // Deep-dish machined 6-spoke beadlock chrome rim + vented brake disc + red caliper
+  const rimOuter = new THREE.Mesh(new THREE.CylinderGeometry(WHEEL_R * 0.56, WHEEL_R * 0.56, WHEEL_W + 0.03, 20), CHROME);
   rimOuter.rotation.z = Math.PI / 2;
   spin.add(rimOuter);
-  const rimDish = new THREE.Mesh(new THREE.CylinderGeometry(WHEEL_R * 0.42, WHEEL_R * 0.42, WHEEL_W + 0.05, 16), GUNMETAL);
+  const rimDish = new THREE.Mesh(new THREE.CylinderGeometry(WHEEL_R * 0.44, WHEEL_R * 0.44, WHEEL_W + 0.05, 18), GUNMETAL);
   rimDish.rotation.z = Math.PI / 2;
   spin.add(rimDish);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, WHEEL_W + 0.1, 10), CHROME);
+  const spokeGeo = new THREE.BoxGeometry(WHEEL_W + 0.07, WHEEL_R * 0.82, 0.07);
+  for (let s = 0; s < 3; s++) {
+    const sp = new THREE.Mesh(spokeGeo, CHROME);
+    sp.rotation.x = (s / 3) * Math.PI;
+    spin.add(sp);
+  }
+  const brakeDisc = new THREE.Mesh(new THREE.CylinderGeometry(WHEEL_R * 0.36, WHEEL_R * 0.36, WHEEL_W + 0.01, 14), DARK);
+  brakeDisc.rotation.z = Math.PI / 2;
+  spin.add(brakeDisc);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, WHEEL_W + 0.11, 12), SPRING_RED);
   cap.rotation.z = Math.PI / 2;
   spin.add(cap);
 
@@ -199,6 +208,42 @@ export function buildMonsterTruck(color: number, variant: 'dirtDevil' | 'maraude
       top.rotation.x = Math.PI / 2;
       top.position.set(x, 1.52, 0);
       lift.add(top);
+    }
+
+    // Roof-mounted off-road LED lightbar (6 glowing cells)
+    const barHousing = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 1.05), GUNMETAL);
+    barHousing.position.set(0.24, 1.62, 0);
+    lift.add(barHousing);
+    const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 0.92), LAMP);
+    ledStrip.position.set(0.32, 1.62, 0);
+    lift.add(ledStrip);
+
+    // Exposed supercharged V8 intake scoop & twin chrome header pipes on rear deck
+    const v8Block = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.72), GUNMETAL);
+    v8Block.position.set(-1.18, 0.72, 0);
+    lift.add(v8Block);
+    const blowerTop = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.18, 0.44), CHROME);
+    blowerTop.position.set(-1.14, 0.92, 0);
+    lift.add(blowerTop);
+    // Carbon rear aero wing
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.06, 1.72), DARK);
+    wing.position.set(-1.58, 1.32, 0);
+    wing.rotation.z = -0.18;
+    lift.add(wing);
+    for (const wz of [-0.58, 0.58]) {
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.06), GUNMETAL);
+      pylon.position.set(-1.55, 0.98, wz);
+      lift.add(pylon);
+    }
+    // Armored front steel bash plate + red tow shackles
+    const skid = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 1.25), GUNMETAL);
+    skid.position.set(1.88, 0.06, 0);
+    skid.rotation.z = 0.45;
+    lift.add(skid);
+    for (const tz of [-0.46, 0.46]) {
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.028, 6, 10), SPRING_RED);
+      hook.position.set(2.1, 0.22, tz);
+      lift.add(hook);
     }
   }
 

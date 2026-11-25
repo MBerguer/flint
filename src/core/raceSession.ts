@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { getPlanetSetup, type PlanetSetup } from '../render/planetConfig';
 import { buildTrackKit, buildGround, getTrackKitStyle } from '../render/trackKit';
 import { buildTrackDecorations } from '../render/trackDecorations';
+import { buildChem6IndustrialDetail } from '../render/chem6Detail';
 import { CAR_COLORS, buildCar, type CarMeshHandle } from '../render/carMesh';
 import { buildHazardsFx, type HazardsFxHandle } from '../render/hazardsFx';
 import { buildCombatFx, type CombatFxHandle } from '../render/combatFx';
@@ -109,6 +110,7 @@ export function buildRaceSession(
   renderer.scene.add(buildTrackKit(track, getTrackKitStyle(activePlanet)));
   if (activePlanet === 'chem6') {
     renderer.scene.add(buildTrackDecorations(track));
+    renderer.scene.add(buildChem6IndustrialDetail(track));
   }
   if (planetProps) renderer.scene.add(planetProps.group);
   renderer.scene.add(hazardsFx.group);

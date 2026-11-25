@@ -1,6 +1,7 @@
 // src/render/planetEnv.ts - Per-planet procedural equirectangular HDR-like PMREM sky domes & color grading profiles
 
 import * as THREE from 'three';
+import { shouldUseWebGpu } from './backend/webgpuBackend';
 
 export interface PlanetVisualProfile {
   readonly skyTop: number;
@@ -144,8 +145,9 @@ function buildEquirectSkyCanvas(p: PlanetVisualProfile): HTMLCanvasElement {
 }
 
 /**
- * Generates a rich procedural equirectangular PMREM environment map tailored to each planet
- * so clearcoat car bodies, chrome spikes, and wet/icy roads reflect authentic skies, sun discs, and horizons.
+ * Generates a rich procedural equirectangular environment map tailored to each planet.
+ * Uses standard EquirectangularReflectionMapping CanvasTexture so BOTH WebGPURenderer and WebGLRenderer
+ * automatically generate native IBL PMREM without cross-context render-target conflicts.
  */
 export function getPlanetEnvironmentTexture(gl: THREE.WebGLRenderer, planet: string): THREE.Texture {
   const key = planet in PLANET_VISUAL_PROFILES ? planet : 'chem6';
@@ -153,24 +155,30 @@ export function getPlanetEnvironmentTexture(gl: THREE.WebGLRenderer, planet: str
   if (cached) return cached;
 
   const p = getPlanetVisualProfile(key);
-  const pmrem = new THREE.PMREMGenerator(gl);
   let tex: THREE.Texture;
 
   if (typeof document !== 'undefined') {
-    pmrem.compileEquirectangularShader();
     const equirect = new THREE.CanvasTexture(buildEquirectSkyCanvas(p));
     equirect.mapping = THREE.EquirectangularReflectionMapping;
     equirect.colorSpace = THREE.SRGBColorSpace;
-    const rt = pmrem.fromEquirectangular(equirect);
-    equirect.dispose();
-    tex = rt.texture;
+    equirect.needsUpdate = true;
+    if (!shouldUseWebGpu()) {
+      const pmrem = new THREE.PMREMGenerator(gl);
+      pmrem.compileEquirectangularShader();
+      tex = pmrem.fromEquirectangular(equirect).texture;
+      equirect.dispose();
+      pmrem.dispose();
+    } else {
+      tex = equirect;
+    }
   } else {
-    const fallbackScene = new THREE.Scene();
-    fallbackScene.background = new THREE.Color(p.skyHorizon);
-    tex = pmrem.fromScene(fallbackScene, 0.04).texture;
+    const data = new Uint8Array([32, 48, 32, 255]);
+    const fallback = new THREE.DataTexture(data, 1, 1);
+    fallback.mapping = THREE.EquirectangularReflectionMapping;
+    fallback.needsUpdate = true;
+    tex = fallback;
   }
 
-  pmrem.dispose();
   envCache.set(key, tex);
   return tex;
 }

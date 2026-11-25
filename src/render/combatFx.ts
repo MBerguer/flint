@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CombatState } from '../sim/combat';
 import { toThree } from './coords';
+import { getFireSpriteTexture, getShockwaveSpriteTexture, getSmokeSpriteTexture } from './fxTextures';
 
 export interface CombatFxHandle {
   group: THREE.Group;
@@ -57,11 +58,11 @@ export function buildCombatFx(): CombatFxHandle {
     roughness: 0.3,
   });
 
-  // Explosions: layered fireball (core, flame, dark smoke) + shockwave ring + light flash
-  const explosionCoreGeo = new THREE.SphereGeometry(0.7, 12, 12);
-  const explosionFlameGeo = new THREE.SphereGeometry(1.1, 12, 12);
-  const explosionSmokeGeo = new THREE.SphereGeometry(1.4, 12, 12);
-  const explosionRingGeo = new THREE.RingGeometry(0.8, 1.5, 24);
+  // Explosions: textured FBM fire/smoke sprites + textured additive heat-wave blast plane (no solid spheres/rings)
+  const explosionWaveGeo = new THREE.PlaneGeometry(3.2, 3.2);
+  const fireSpriteTex = getFireSpriteTexture();
+  const smokeSpriteTex = getSmokeSpriteTexture();
+  const waveSpriteTex = getShockwaveSpriteTexture();
 
   // Dynamic mesh pools
   const projMeshes: THREE.Group[] = [];
@@ -104,53 +105,58 @@ export function buildCombatFx(): CombatFxHandle {
   function createExplosionMesh(): THREE.Group {
     const g = new THREE.Group();
 
-    // 1. Incandescent white-hot core
-    const coreMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
+    // 1. Incandescent textured FBM fire core sprite
+    const coreMat = new THREE.SpriteMaterial({
+      map: fireSpriteTex,
+      color: 0xfff3b0,
       transparent: true,
       opacity: 0.95,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const core = new THREE.Mesh(explosionCoreGeo, coreMat);
+    const core = new THREE.Sprite(coreMat);
     core.name = 'core';
     core.renderOrder = 8;
     g.add(core);
 
-    // 2. Fiery orange/red flame layer
-    const flameMat = new THREE.MeshBasicMaterial({
-      color: 0xff4800,
+    // 2. Fiery orange/red turbulent flame sprite
+    const flameMat = new THREE.SpriteMaterial({
+      map: fireSpriteTex,
+      color: 0xff5a12,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.9,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const flame = new THREE.Mesh(explosionFlameGeo, flameMat);
+    const flame = new THREE.Sprite(flameMat);
     flame.name = 'flame';
     flame.renderOrder = 7;
     g.add(flame);
 
-    // 3. Dark soot / charcoal billowing smoke rim
-    const smokeMat = new THREE.MeshBasicMaterial({
-      color: 0x18181c,
+    // 3. Billowing dark-charcoal FBM smoke plume sprite
+    const smokeMat = new THREE.SpriteMaterial({
+      map: smokeSpriteTex,
+      color: 0x1c1d22,
       transparent: true,
-      opacity: 0.75,
+      opacity: 0.82,
       depthWrite: false,
     });
-    const smoke = new THREE.Mesh(explosionSmokeGeo, smokeMat);
+    const smoke = new THREE.Sprite(smokeMat);
     smoke.name = 'smoke';
     smoke.renderOrder = 6;
     g.add(smoke);
 
-    // 4. Expanding ground shockwave ring
+    // 4. Expanding textured additive ground heat-wave blast
     const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xff9900,
+      map: waveSpriteTex,
+      color: 0xff9922,
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
-    const ring = new THREE.Mesh(explosionRingGeo, ringMat);
+    const ring = new THREE.Mesh(explosionWaveGeo, ringMat);
     ring.name = 'ring';
     ring.rotation.x = -Math.PI / 2;
     ring.renderOrder = 5;

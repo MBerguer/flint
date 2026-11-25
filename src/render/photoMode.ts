@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Renderer } from './renderer';
 import type { Vec2 } from '../sim/types';
 import { toThree } from './coords';
+import { createWebGpuPhotoTracer, type WebGpuPhotoTracer } from './backend/webgpuPathTracer';
 
 interface PathTracerInstance {
   bounces: number;
@@ -25,6 +26,7 @@ export function createPhotoMode(
 ): PhotoModeHandle {
   let active = false;
   let pathTracer: PathTracerInstance | null = null;
+  let webgpuTracer: WebGpuPhotoTracer | null = null;
   let pathTracerLoading = false;
   let photoCamera: THREE.PerspectiveCamera | null = null;
   let samples = 0;
@@ -77,7 +79,10 @@ export function createPhotoMode(
     photoCamera.position.set(target.x - 6, target.y + 4, target.z + 7);
     photoCamera.lookAt(target);
 
-    if (!pathTracer && renderer?.gl && !pathTracerLoading) {
+    if (renderer?.getBackendName?.() === 'webgpu' && renderer.webgpu?.isReady()) {
+      if (!webgpuTracer) webgpuTracer = createWebGpuPhotoTracer(renderer.webgpu);
+      webgpuTracer.reset();
+    } else if (!pathTracer && renderer?.gl && !pathTracerLoading) {
       pathTracerLoading = true;
       void import('three-gpu-pathtracer')
         .then(({ WebGLPathTracer }) => {
@@ -134,7 +139,13 @@ export function createPhotoMode(
     },
     update() {
       if (!active) return;
-      if (pathTracer && photoCamera) {
+      if (webgpuTracer && photoCamera && renderer?.getBackendName?.() === 'webgpu') {
+        webgpuTracer.renderSample(renderer.scene, photoCamera);
+        samples = webgpuTracer.samples;
+        if (banner) {
+          banner.innerHTML = `<div>📷 PHOTO MODE (KEY 'P' TO EXIT)</div><div style="color: #38bdf8; margin-top: 4px;">WEBGPU PATH TRACER &bull; SAMPLES: ${samples}</div>`;
+        }
+      } else if (pathTracer && photoCamera) {
         try {
           pathTracer.renderSample();
           samples = Math.floor(pathTracer.samples);

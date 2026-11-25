@@ -4,6 +4,8 @@ import { TILE, type TrackGeometry, type TrackSample } from '../sim/track';
 import { toThree } from './coords';
 import type { TrackKitStyle } from './trackStyles';
 import { createGroundPBR, createMetalPanelPBR, createRoadPBR } from './textures';
+import { createChem6RoadPbr2K, createChem6MetalPbr2K } from './chem6Pbr';
+import { CHEM6_KIT } from './trackStyles';
 
 export type { TrackKitStyle } from './trackStyles';
 export {
@@ -123,16 +125,35 @@ function buildRoad(track: TrackGeometry, style: TrackKitStyle): THREE.Mesh {
     quad(pos, v[0], v[1], v[2], v[3]);
     for (const p of [v[0], v[1], v[2], v[0], v[2], v[3]]) uv.push(...uvOf(p));
   });
-  const roadPbr = createRoadPBR(style);
-  const mat = new THREE.MeshStandardMaterial({
-    map: roadPbr.map,
-    bumpMap: roadPbr.bumpMap,
-    bumpScale: 0.08,
-    roughnessMap: roadPbr.roughnessMap,
-    roughness: 0.42,
-    metalness: 0.15,
-    envMapIntensity: 0.45,
-  });
+  const isChem6 = style === CHEM6_KIT;
+  const mat = isChem6
+    ? (() => {
+        const pbr = createChem6RoadPbr2K();
+        return new THREE.MeshStandardMaterial({
+          map: pbr.map,
+          normalMap: pbr.normalMap,
+          normalScale: new THREE.Vector2(1.25, 1.25),
+          roughnessMap: pbr.roughnessMap,
+          metalnessMap: pbr.metalnessMap,
+          aoMap: pbr.aoMap,
+          aoMapIntensity: 0.85,
+          roughness: 0.92,
+          metalness: 0.65,
+          envMapIntensity: 1.15,
+        });
+      })()
+    : (() => {
+        const roadPbr = createRoadPBR(style);
+        return new THREE.MeshStandardMaterial({
+          map: roadPbr.map,
+          bumpMap: roadPbr.bumpMap,
+          bumpScale: 0.08,
+          roughnessMap: roadPbr.roughnessMap,
+          roughness: 0.42,
+          metalness: 0.15,
+          envMapIntensity: 0.45,
+        });
+      })();
   const m = mesh(pos, mat, uv);
   m.name = 'road';
   return m;
@@ -171,26 +192,51 @@ function buildCurbsAndWalls(track: TrackGeometry, style: TrackKitStyle): THREE.G
     }
   });
   const g = new THREE.Group();
-  const curbPbr = createMetalPanelPBR(style.curb, 17);
-  const wallPbr = createMetalPanelPBR(style.wall, 31);
-  const curbMat = new THREE.MeshStandardMaterial({
-    map: curbPbr.map,
-    bumpMap: curbPbr.bumpMap,
-    bumpScale: 0.06,
-    roughnessMap: curbPbr.roughnessMap,
-    roughness: 0.4,
-    metalness: 0.78,
-    side: THREE.DoubleSide,
-  });
-  const wallMat = new THREE.MeshStandardMaterial({
-    map: wallPbr.map,
-    bumpMap: wallPbr.bumpMap,
-    bumpScale: 0.12,
-    roughnessMap: wallPbr.roughnessMap,
-    roughness: 0.78,
-    metalness: 0.35,
-    side: THREE.DoubleSide,
-  });
+  const isChem6 = style === CHEM6_KIT;
+  const curbPbr = isChem6 ? createChem6MetalPbr2K() : createMetalPanelPBR(style.curb, 17);
+  const wallPbr = isChem6 ? createChem6MetalPbr2K() : createMetalPanelPBR(style.wall, 31);
+  const curbMat = isChem6 && 'normalMap' in curbPbr
+    ? new THREE.MeshStandardMaterial({
+        map: curbPbr.map,
+        normalMap: curbPbr.normalMap,
+        normalScale: new THREE.Vector2(1.1, 1.1),
+        roughnessMap: curbPbr.roughnessMap,
+        metalnessMap: curbPbr.metalnessMap,
+        aoMap: curbPbr.aoMap,
+        roughness: 0.65,
+        metalness: 0.88,
+        side: THREE.DoubleSide,
+      })
+    : new THREE.MeshStandardMaterial({
+        map: curbPbr.map,
+        bumpMap: 'bumpMap' in curbPbr ? curbPbr.bumpMap : undefined,
+        bumpScale: 0.06,
+        roughnessMap: curbPbr.roughnessMap,
+        roughness: 0.4,
+        metalness: 0.78,
+        side: THREE.DoubleSide,
+      });
+  const wallMat = isChem6 && 'normalMap' in wallPbr
+    ? new THREE.MeshStandardMaterial({
+        map: wallPbr.map,
+        normalMap: wallPbr.normalMap,
+        normalScale: new THREE.Vector2(1.2, 1.2),
+        roughnessMap: wallPbr.roughnessMap,
+        metalnessMap: wallPbr.metalnessMap,
+        aoMap: wallPbr.aoMap,
+        roughness: 0.8,
+        metalness: 0.6,
+        side: THREE.DoubleSide,
+      })
+    : new THREE.MeshStandardMaterial({
+        map: wallPbr.map,
+        bumpMap: 'bumpMap' in wallPbr ? wallPbr.bumpMap : undefined,
+        bumpScale: 0.12,
+        roughnessMap: wallPbr.roughnessMap,
+        roughness: 0.78,
+        metalness: 0.35,
+        side: THREE.DoubleSide,
+      });
   const curbMesh = mesh(curb, curbMat, curbUv);
   const wallMesh = mesh(wall, wallMat, wallUv);
   // only the road shows car shadows; shadow lookups on the tall walls are pure cost
