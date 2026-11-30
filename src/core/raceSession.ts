@@ -214,6 +214,14 @@ export function updateSessionVisuals(
   renderer.updatePost(dt);
 }
 
+const PLANET_SPRAY_COLORS: Record<string, number> = {
+  bogmire: 0x3b6c7a,   // swamp water / mud splash
+  newMojave: 0xd97736, // ochre desert dust
+  nho: 0xe0f2fe,       // pulverized snow & ice shards
+  inferno: 0xff6b00,   // volcanic embers & ash
+  drakonis: 0x22c55e,  // alien green slime spray
+};
+
 /** Triggers dynamic flashes, wreck debris, blast decals, haptics, impact post-FX, and planet spray. */
 export function handleSessionCombatFx(
   session: RaceSessionState,
@@ -252,14 +260,27 @@ export function handleSessionCombatFx(
       logEvent('mine');
     }
   }
-  const sprayColor = getPlanetVisualProfile(activePlanet).sprayColor;
+  const sprayColor = PLANET_SPRAY_COLORS[activePlanet] ?? getPlanetVisualProfile(activePlanet).sprayColor;
   for (const c of cars) {
+    if (c.armor <= 0) continue;
+    const maxHp = Math.max(1, c.maxArmor ?? 400);
+    const hpRatio = c.armor / maxHp;
     if (c.grounded) {
-      if (c.boostTimer > 0 || Math.hypot(c.vel.x, c.vel.y) > 18) particles.emitExhaust(c.pos, c.z, c.heading, c.boostTimer > 0);
-      if (c.armor < 300) particles.emitDamageSmoke(c.pos, c.z, c.heading, (300 - c.armor) / 300);
+      const spd = Math.hypot(c.vel.x, c.vel.y);
+      if (c.boostTimer > 0 || spd > 18) particles.emitExhaust(c.pos, c.z, c.heading, c.boostTimer > 0);
+      // Progressive damage FX: light smoke < 60% HP, dense smoke + sparks < 30% HP ("about to blow")
+      if (hpRatio < 0.6) {
+        const sev = Math.min(1, (0.6 - hpRatio) / 0.55);
+        particles.emitDamageSmoke(c.pos, c.z, c.heading, sev);
+        if (hpRatio < 0.3 && Math.random() < 0.14) {
+          particles.emitSparks(c.pos, c.z);
+        }
+      }
       const lat = Math.abs(-c.vel.x * Math.sin(c.heading) + c.vel.y * Math.cos(c.heading));
       if (lat > 5.5 && c.model !== 'havac') {
         particles.emitSkidMark(c.pos, c.z, c.heading);
+        particles.emitSurfaceSpray(c.pos, c.z, c.heading, sprayColor);
+      } else if (spd > 20 && (activePlanet === 'bogmire' || activePlanet === 'nho' || activePlanet === 'newMojave') && Math.random() < 0.25) {
         particles.emitSurfaceSpray(c.pos, c.z, c.heading, sprayColor);
       }
     }
