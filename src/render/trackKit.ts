@@ -4,7 +4,7 @@ import { TILE, type TrackGeometry, type TrackSample } from '../sim/track';
 import { toThree } from './coords';
 import type { TrackKitStyle } from './trackStyles';
 import { createGroundPBR, createMetalPanelPBR, createRoadPBR } from './textures';
-import { createChem6RoadPbr2K, createChem6MetalPbr2K } from './chem6Pbr';
+import { createChem6RoadPbr2K, createChem6MetalPbr2K, createChem6GroundPbr2K } from './chem6Pbr';
 import { CHEM6_KIT } from './trackStyles';
 
 export type { TrackKitStyle } from './trackStyles';
@@ -195,48 +195,12 @@ function buildCurbsAndWalls(track: TrackGeometry, style: TrackKitStyle): THREE.G
   const isChem6 = style === CHEM6_KIT;
   const curbPbr = isChem6 ? createChem6MetalPbr2K() : createMetalPanelPBR(style.curb, 17);
   const wallPbr = isChem6 ? createChem6MetalPbr2K() : createMetalPanelPBR(style.wall, 31);
-  const curbMat = isChem6 && 'normalMap' in curbPbr
-    ? new THREE.MeshStandardMaterial({
-        map: curbPbr.map,
-        normalMap: curbPbr.normalMap,
-        normalScale: new THREE.Vector2(1.1, 1.1),
-        roughnessMap: curbPbr.roughnessMap,
-        metalnessMap: curbPbr.metalnessMap,
-        aoMap: curbPbr.aoMap,
-        roughness: 0.65,
-        metalness: 0.88,
-        side: THREE.DoubleSide,
-      })
-    : new THREE.MeshStandardMaterial({
-        map: curbPbr.map,
-        bumpMap: 'bumpMap' in curbPbr ? curbPbr.bumpMap : undefined,
-        bumpScale: 0.06,
-        roughnessMap: curbPbr.roughnessMap,
-        roughness: 0.4,
-        metalness: 0.78,
-        side: THREE.DoubleSide,
-      });
-  const wallMat = isChem6 && 'normalMap' in wallPbr
-    ? new THREE.MeshStandardMaterial({
-        map: wallPbr.map,
-        normalMap: wallPbr.normalMap,
-        normalScale: new THREE.Vector2(1.2, 1.2),
-        roughnessMap: wallPbr.roughnessMap,
-        metalnessMap: wallPbr.metalnessMap,
-        aoMap: wallPbr.aoMap,
-        roughness: 0.8,
-        metalness: 0.6,
-        side: THREE.DoubleSide,
-      })
-    : new THREE.MeshStandardMaterial({
-        map: wallPbr.map,
-        bumpMap: 'bumpMap' in wallPbr ? wallPbr.bumpMap : undefined,
-        bumpScale: 0.12,
-        roughnessMap: wallPbr.roughnessMap,
-        roughness: 0.78,
-        metalness: 0.35,
-        side: THREE.DoubleSide,
-      });
+  const mkMat = (pbr: ReturnType<typeof createMetalPanelPBR> | ReturnType<typeof createChem6MetalPbr2K>, r: number, m: number, b: number) =>
+    'normalMap' in pbr
+      ? new THREE.MeshStandardMaterial({ map: pbr.map, normalMap: pbr.normalMap, roughnessMap: pbr.roughnessMap, metalnessMap: pbr.metalnessMap, aoMap: pbr.aoMap, roughness: r, metalness: m, side: THREE.DoubleSide })
+      : new THREE.MeshStandardMaterial({ map: pbr.map, bumpMap: pbr.bumpMap, bumpScale: b, roughnessMap: pbr.roughnessMap, roughness: r, metalness: m, side: THREE.DoubleSide });
+  const curbMat = mkMat(curbPbr, isChem6 ? 0.65 : 0.4, isChem6 ? 0.88 : 0.78, 0.06);
+  const wallMat = mkMat(wallPbr, isChem6 ? 0.8 : 0.78, isChem6 ? 0.6 : 0.35, 0.12);
   const curbMesh = mesh(curb, curbMat, curbUv);
   const wallMesh = mesh(wall, wallMat, wallUv);
   // only the road shows car shadows; shadow lookups on the tall walls are pure cost
@@ -286,55 +250,69 @@ function buildStudsAndSpikes(track: TrackGeometry, style: TrackKitStyle): THREE.
 }
 
 function buildColumns(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
+  const isChem6 = style === CHEM6_KIT;
+  const step = isChem6 ? 5.6 : COLUMN_EVERY;
   const cans: THREE.Matrix4[] = [];
   const caps: THREE.Matrix4[] = [];
   const lights: THREE.Matrix4[] = [];
   const pillars: THREE.Matrix4[] = [];
   const p = new THREE.Vector3();
-  everyStep(track, COLUMN_EVERY, (f) => {
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  everyStep(track, step, (f) => {
     if (f.s.z > 2.5) return; // keep overpass bridges clear underneath for the lower road
+    q.setFromAxisAngle(up, f.s.heading);
     for (const side of [1, -1]) {
       const edge = side * (f.s.width / 2);
       const top = f.z - 0.4;
+      if (isChem6) {
+        // Heavy riveted structural steel I-beam cliff buttresses + horizontal catwalk brace (no bare toy cylinders!)
+        const h = Math.max(top, 1);
+        at(f, edge + side * 0.75, h / 2, p);
+        pillars.push(new THREE.Matrix4().compose(p.clone(), q.clone(), new THREE.Vector3(1.15, h, 1.45)));
+        at(f, edge + side * 1.15, top - 1.4, p);
+        caps.push(new THREE.Matrix4().compose(p.clone(), q.clone(), new THREE.Vector3(step * 0.96, 0.55, 0.85)));
+        at(f, edge + side * 1.42, top - 2.6, p);
+        lights.push(new THREE.Matrix4().compose(p.clone(), q.clone(), new THREE.Vector3(0.45, 0.22, 0.16)));
+        continue;
+      }
       for (let tier = 0; top - (tier + 1) * TIER_HEIGHT > -TIER_HEIGHT * 0.5; tier++) {
         const cz = top - tier * TIER_HEIGHT - TIER_HEIGHT / 2;
         at(f, edge + side * (COLUMN_RADIUS * 0.55), cz, p);
         cans.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z));
         at(f, edge + side * (COLUMN_RADIUS * 0.55), cz + TIER_HEIGHT / 2 - 0.2, p);
         caps.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z));
-        // two red lights on the outward face of the canister
         for (const dz of [0.45, -0.45]) {
           at(f, edge + side * (COLUMN_RADIUS * 1.5), cz + 0.7, p);
           const along = toThree(-f.ny, f.nx, 0, new THREE.Vector3()).multiplyScalar(dz);
           lights.push(new THREE.Matrix4().makeTranslation(p.x + along.x, p.y, p.z + along.z));
         }
       }
-      // a full-height mustard pillar just behind the canisters, showing in the gaps between them
       const pillarTop = f.z - 0.6;
       at(f, edge + side * 0.25, pillarTop / 2, p);
       pillars.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(new THREE.Matrix4().makeScale(1, Math.max(pillarTop, 0.1), 1)));
     }
   });
   const g = new THREE.Group();
+  if (isChem6) {
+    const steelPbr = createChem6MetalPbr2K();
+    const steelMat = new THREE.MeshStandardMaterial({
+      map: steelPbr.map, normalMap: steelPbr.normalMap, roughnessMap: steelPbr.roughnessMap,
+      metalnessMap: steelPbr.metalnessMap, aoMap: steelPbr.aoMap, roughness: 0.72, metalness: 0.85,
+    });
+    const braceMat = new THREE.MeshStandardMaterial({ color: 0x262c28, roughness: 0.55, metalness: 0.8 });
+    const ventMat = new THREE.MeshStandardMaterial({ color: 0xff6b00, emissive: 0xff5500, emissiveIntensity: 1.8 });
+    g.add(instanced(new THREE.BoxGeometry(1, 1, 1), steelMat, pillars));
+    g.add(instanced(new THREE.BoxGeometry(1, 1, 1), braceMat, caps));
+    g.add(instanced(new THREE.BoxGeometry(1, 1, 1), ventMat, lights));
+    return g;
+  }
   const canPbr = createMetalPanelPBR(style.column, 53);
-  const canMat = new THREE.MeshStandardMaterial({
-    map: canPbr.map,
-    bumpMap: canPbr.bumpMap,
-    bumpScale: 0.08,
-    roughnessMap: canPbr.roughnessMap,
-    roughness: 0.32,
-    metalness: 0.85,
-  });
+  const canMat = new THREE.MeshStandardMaterial({ map: canPbr.map, bumpMap: canPbr.bumpMap, bumpScale: 0.08, roughnessMap: canPbr.roughnessMap, roughness: 0.32, metalness: 0.85 });
   const capMat = new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.45, metalness: 0.85 });
   const lightMat = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: style.columnLight, emissiveIntensity: 1.2 });
   const pillarPbr = createMetalPanelPBR(style.pillar, 79);
-  const pillarMat = new THREE.MeshStandardMaterial({
-    map: pillarPbr.map,
-    bumpMap: pillarPbr.bumpMap,
-    bumpScale: 0.1,
-    roughness: 0.72,
-    metalness: 0.25,
-  });
+  const pillarMat = new THREE.MeshStandardMaterial({ map: pillarPbr.map, bumpMap: pillarPbr.bumpMap, bumpScale: 0.1, roughness: 0.72, metalness: 0.25 });
   g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS, COLUMN_RADIUS, TIER_HEIGHT - 0.5, 12), canMat, cans));
   g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS * 1.05, COLUMN_RADIUS * 1.05, 0.35, 12, 1, true), capMat, caps));
   g.add(instanced(new THREE.BoxGeometry(0.3, 0.3, 0.3), lightMat, lights));
@@ -374,21 +352,20 @@ const MARGIN_TILES = 18;
 const GROUND_COLOR = 0x6b5a3f;
 
 /** Ground plane at z = 0 covering the track and extending well beyond the horizon in all directions. */
-export function buildGround(color: THREE.ColorRepresentation = GROUND_COLOR): THREE.Mesh {
+export function buildGround(color: THREE.ColorRepresentation = GROUND_COLOR, planet?: string): THREE.Mesh {
   const size = (GRID_TILES + MARGIN_TILES * 2) * TILE;
   const cx = (GRID_TILES / 2) * TILE;
-  const groundPbr = createGroundPBR(color);
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(size, size),
-    new THREE.MeshStandardMaterial({
-      map: groundPbr.map,
-      bumpMap: groundPbr.bumpMap,
-      bumpScale: 0.25,
-      roughnessMap: groundPbr.roughnessMap,
-      roughness: 0.92,
-      metalness: 0.15,
-    }),
-  );
+  const isChem6 = planet === 'chem6';
+  const mat = isChem6
+    ? (() => {
+        const pbr = createChem6GroundPbr2K();
+        return new THREE.MeshStandardMaterial({ map: pbr.map, normalMap: pbr.normalMap, normalScale: new THREE.Vector2(1.1, 1.1), roughnessMap: pbr.roughnessMap, aoMap: pbr.aoMap, roughness: 0.92, metalness: 0.08 });
+      })()
+    : (() => {
+        const gPbr = createGroundPBR(color);
+        return new THREE.MeshStandardMaterial({ map: gPbr.map, bumpMap: gPbr.bumpMap, bumpScale: 0.25, roughnessMap: gPbr.roughnessMap, roughness: 0.92, metalness: 0.15 });
+      })();
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cx, 0, -cx);
   ground.receiveShadow = true;

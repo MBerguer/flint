@@ -70,6 +70,7 @@ function heightToNormalCanvas(heightC: HTMLCanvasElement, strength = 2.6): HTMLC
 
 let cachedRoad: FullPbrSet | null = null;
 let cachedMetal: FullPbrSet | null = null;
+let cachedGround: FullPbrSet | null = null;
 
 /**
  * Chem VI Wet Industrial Steel-Asphalt Road PBR (Albedo + Normal + Roughness + Metalness + AO).
@@ -257,4 +258,84 @@ export function createChem6MetalPbr2K(): FullPbrSet {
     aoMap: toTex(aoC, 1, 1, false),
   };
   return cachedMetal;
+}
+
+/**
+ * Chem VI Scorched Industrial Wasteland Terrain PBR (replaces flat mustard checkerboard).
+ * Weathered basalt/concrete refinery basin with cracked plates, drainage grates, ochre-rust grime & subtle toxic seepage.
+ */
+export function createChem6GroundPbr2K(): FullPbrSet {
+  if (cachedGround) return cachedGround;
+  const size = typeof navigator !== 'undefined' && navigator.webdriver ? 256 : 1024;
+  const rng = mulberry32(0xc6920d);
+  const s = size / 256;
+
+  const [albC, ag] = mkCanvas(size);
+  const [hgtC, hg] = mkCanvas(size);
+  const [rghC, rg] = mkCanvas(size);
+  const [metC, mg] = mkCanvas(size);
+  const [aoC, aog] = mkCanvas(size);
+
+  // Dark weathered industrial concrete / basalt-ochre basin
+  ag.fillStyle = '#262520';
+  ag.fillRect(0, 0, size, size);
+  hg.fillStyle = '#808080';
+  hg.fillRect(0, 0, size, size);
+  rg.fillStyle = '#d4d4d4';
+  rg.fillRect(0, 0, size, size);
+  mg.fillStyle = '#141414';
+  mg.fillRect(0, 0, size, size);
+  aog.fillStyle = '#e6e6e6';
+  aog.fillRect(0, 0, size, size);
+
+  // Organic scorched earth / rusted industrial sediment patches
+  for (let i = 0; i < 42; i++) {
+    const px = rng() * size;
+    const py = rng() * size;
+    const rad = (18 + rng() * 52) * s;
+    const warm = i % 3 === 0;
+    const grad = ag.createRadialGradient(px, py, rad * 0.1, px, py, rad);
+    grad.addColorStop(0, warm ? 'rgba(84, 62, 34, 0.32)' : 'rgba(26, 36, 28, 0.38)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ag.fillStyle = grad;
+    ag.beginPath();
+    ag.arc(px, py, rad, 0, Math.PI * 2);
+    ag.fill();
+  }
+
+  // Grit & fractured aggregate rock detail
+  for (let i = 0; i < size * 4; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const d = Math.floor((rng() - 0.5) * 28);
+    const v = Math.max(16, Math.min(72, 38 + d));
+    ag.fillStyle = `rgba(${v + 4},${v + 2},${v - 4},0.5)`;
+    ag.fillRect(x, y, 2 * s, 2 * s);
+    const hv = Math.max(30, Math.min(225, 128 + d * 3));
+    hg.fillStyle = `rgb(${hv},${hv},${hv})`;
+    hg.fillRect(x, y, 2 * s, 2 * s);
+  }
+
+  // Subtle recessed drainage trench seams & industrial grate panels
+  ag.strokeStyle = 'rgba(12, 14, 12, 0.6)';
+  ag.lineWidth = 2.2 * s;
+  hg.strokeStyle = '#303030';
+  hg.lineWidth = 2.5 * s;
+  aog.strokeStyle = '#505050';
+  aog.lineWidth = 3.5 * s;
+  for (const offset of [0, size / 2]) {
+    ag.beginPath(); ag.moveTo(offset, 0); ag.lineTo(offset, size); ag.moveTo(0, offset); ag.lineTo(size, offset); ag.stroke();
+    hg.beginPath(); hg.moveTo(offset, 0); hg.lineTo(offset, size); hg.moveTo(0, offset); hg.lineTo(size, offset); hg.stroke();
+    aog.beginPath(); aog.moveTo(offset, 0); aog.lineTo(offset, size); aog.moveTo(0, offset); aog.lineTo(size, offset); aog.stroke();
+  }
+
+  const normalC = heightToNormalCanvas(hgtC, 2.4);
+  cachedGround = {
+    map: toTex(albC, 28, 28, true),
+    normalMap: toTex(normalC, 28, 28, false),
+    roughnessMap: toTex(rghC, 28, 28, false),
+    metalnessMap: toTex(metC, 28, 28, false),
+    aoMap: toTex(aoC, 28, 28, false),
+  };
+  return cachedGround;
 }

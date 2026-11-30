@@ -1,4 +1,4 @@
-// src/render/decals.ts - Persistent ring-buffered blast craters & scorch marks on the road
+// src/render/decals.ts - Soft FBM-feathered persistent scorch & blast marks on the road
 
 import * as THREE from 'three';
 import { toThree } from './coords';
@@ -9,34 +9,37 @@ export interface DecalsHandle {
   stampBlast(pos: Vec2, z: number, radius?: number): void;
 }
 
-const MAX_DECALS = 160;
+const MAX_DECALS = 120;
 
-function createScorchTexture(): THREE.CanvasTexture | null {
+function createSoftScorchTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
+  const size = 128;
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
-  grad.addColorStop(0, 'rgba(8, 6, 5, 0.92)');
-  grad.addColorStop(0.42, 'rgba(26, 16, 10, 0.72)');
-  grad.addColorStop(0.72, 'rgba(52, 24, 8, 0.35)');
-  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 128, 128);
-
-  // Subtle radial soot streaks
-  ctx.strokeStyle = 'rgba(12, 10, 8, 0.45)';
-  ctx.lineWidth = 3;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2 + (i % 2) * 0.12;
-    ctx.beginPath();
-    ctx.moveTo(64 + Math.cos(a) * 14, 64 + Math.sin(a) * 14);
-    ctx.lineTo(64 + Math.cos(a) * 56, 64 + Math.sin(a) * 56);
-    ctx.stroke();
+  const img = ctx.createImageData(size, size);
+  const d = img.data;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const nx = (x / size) * 2 - 1;
+      const ny = (y / size) * 2 - 1;
+      const r = Math.hypot(nx, ny);
+      const ang = Math.atan2(ny, nx);
+      // Organic star-like soot rays + soft Gaussian falloff (zero hard ring!)
+      const ray = 0.5 + 0.5 * Math.sin(ang * 7.0 + Math.sin(ang * 3.0) * 1.4);
+      const distortedR = r / (0.78 + ray * 0.24);
+      const alpha = Math.max(0, Math.exp(-distortedR * distortedR * 3.6) - 0.04) * 0.72;
+      const idx = (y * size + x) * 4;
+      d[idx] = 14;
+      d[idx + 1] = 11;
+      d[idx + 2] = 9;
+      d[idx + 3] = Math.round(Math.min(1, alpha) * 255);
+    }
   }
+  ctx.putImageData(img, 0, 0);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.needsUpdate = true;
@@ -46,12 +49,12 @@ function createScorchTexture(): THREE.CanvasTexture | null {
 export function createBlastDecals(): DecalsHandle {
   const geom = new THREE.PlaneGeometry(1, 1);
   geom.rotateX(-Math.PI / 2);
-  const tex = createScorchTexture();
+  const tex = createSoftScorchTexture();
   const mat = new THREE.MeshBasicMaterial({
     map: tex,
-    color: tex ? 0xffffff : 0x111111,
+    color: 0xffffff,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.62,
     depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -3,
@@ -69,8 +72,8 @@ export function createBlastDecals(): DecalsHandle {
 
   return {
     mesh,
-    stampBlast(pos: Vec2, z: number, radius = 4.6): void {
-      const p = toThree(pos.x, pos.y, z + 0.05, posScratch);
+    stampBlast(pos: Vec2, z: number, radius = 4.2): void {
+      const p = toThree(pos.x, pos.y, z + 0.04, posScratch);
       dummy.position.set(p.x, p.y, p.z);
       dummy.rotation.set(0, Math.random() * Math.PI * 2, 0);
       dummy.scale.set(radius, 1, radius);

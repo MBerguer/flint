@@ -66,9 +66,12 @@ export function buildRaceSession(
   const query = searchOverride ?? `?planet=${champ.planet}`;
   const setup = getPlanetSetup(query, useChampCar ? champ.raceNumber : undefined);
   const { activePlanet, track, hazards, carModels, sky, ground, props: planetProps } = setup;
-  renderer.setAtmosphere(sky);
+  if (activePlanet === 'chem6') {
+    renderer.setAtmosphere(0x131915, 290, 520);
+  } else {
+    renderer.setAtmosphere(sky);
+  }
   renderer.setPlanetEnvironment(activePlanet);
-  renderer.scene.background = new THREE.Color(sky);
 
   const cars = createStartGrid(track, carCount);
   const boss = PLANET_BOSSES[champ.planet];
@@ -106,7 +109,7 @@ export function buildRaceSession(
   const decals = createBlastDecals();
   const positionNumbers = buildPositionNumbers(cars);
 
-  renderer.scene.add(buildGround(ground));
+  renderer.scene.add(buildGround(ground, activePlanet));
   renderer.scene.add(buildTrackKit(track, getTrackKitStyle(activePlanet)));
   if (activePlanet === 'chem6') {
     renderer.scene.add(buildTrackDecorations(track));
