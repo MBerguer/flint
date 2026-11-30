@@ -7,7 +7,13 @@ import {
   OnlineArenaPeer,
   type NetPacket,
 } from '../src/net/onlineLobby';
-import { NO_INPUT } from '../src/sim/types';
+import { NO_INPUT, type InputState } from '../src/sim/types';
+import { computeStateChecksum, LockstepBuffer, type ScheduledInput } from '../src/net/lockstep';
+import { buildTrackFromSpec } from '../src/sim/trackGrid';
+import { CHEM6_1 } from '../src/data/tracks/chem6-1';
+import { createRace, createStartGrid, stepRace } from '../src/sim/race';
+import { autopilotInput } from '../src/sim/ai';
+import { SIM_DT } from '../src/core/loop';
 
 describe('Online Arena WebRTC P2P protocol, multi-peer input sync & spectator mode', () => {
   it('encodes and decodes deterministic input, assign, ping, pong and start packets', () => {
@@ -59,5 +65,100 @@ describe('Online Arena WebRTC P2P protocol, multi-peer input sync & spectator mo
     expect(peer.cycleSpectatorTarget(6)).toBe(1);
     expect(peer.cycleSpectatorTarget(6)).toBe(2);
     peer.close();
+  });
+
+  it('keeps Host and Guest bit-for-bit identical over 180 ticks under 3-tick latency and out-of-order packets', () => {
+    const track = buildTrackFromSpec(CHEM6_1);
+    const hostCars = createStartGrid(track, 4);
+    const guestCars = createStartGrid(track, 4);
+    const hostRace = createRace();
+    const guestRace = createRace();
+    hostRace.phase = 'race';
+    guestRace.phase = 'race';
+
+    const DELAY = 3;
+    const hostBuf = new LockstepBuffer(DELAY);
+    const guestBuf = new LockstepBuffer(DELAY);
+    hostBuf.registerPeer(0);
+    hostBuf.registerPeer(1);
+    guestBuf.registerPeer(0);
+    guestBuf.registerPeer(1);
+
+    // Queued packets in flight with artificial latency + deliberate out-of-order arrival swaps
+    const toGuest: { deliverAt: number; pkt: ScheduledInput }[] = [];
+    const toHost: { deliverAt: number; pkt: ScheduledInput }[] = [];
+
+    let hostTick = 0;
+    let guestTick = 0;
+    const TARGET_TICKS = 180;
+
+    for (let netFrame = 0; netFrame < 400 && (hostTick < TARGET_TICKS || guestTick < TARGET_TICKS); netFrame++) {
+      // Host & Guest sample deterministic local inputs and send them into the delayed channel
+      if (netFrame < TARGET_TICKS + DELAY) {
+        const hIn: InputState = {
+          ...NO_INPUT,
+          throttle: 1,
+          steer: Math.sin(netFrame * 0.08) * 0.5,
+          boost: netFrame === 40,
+        };
+        const gIn: InputState = {
+          ...NO_INPUT,
+          throttle: 1,
+          steer: Math.cos(netFrame * 0.07) * 0.5,
+          fire: netFrame === 65,
+        };
+        const hSched = hostBuf.scheduleLocalInput(netFrame, 0, hIn);
+        const gSched = guestBuf.scheduleLocalInput(netFrame, 1, gIn);
+        // Deliberately deliver even/odd packets out of order (2-tick vs 3-tick jitter)
+        toGuest.push({ deliverAt: netFrame + (netFrame % 2 === 0 ? 3 : 2), pkt: hSched });
+        toHost.push({ deliverAt: netFrame + (netFrame % 2 === 0 ? 2 : 3), pkt: gSched });
+      }
+
+      // Deliver arrived packets (out of order!)
+      for (let i = toGuest.length - 1; i >= 0; i--) {
+        if (toGuest[i]!.deliverAt <= netFrame) {
+          const { pkt } = toGuest.splice(i, 1)[0]!;
+          guestBuf.receiveInput(pkt.targetTick, pkt.playerIndex, pkt.input);
+        }
+      }
+      for (let i = toHost.length - 1; i >= 0; i--) {
+        if (toHost[i]!.deliverAt <= netFrame) {
+          const { pkt } = toHost.splice(i, 1)[0]!;
+          hostBuf.receiveInput(pkt.targetTick, pkt.playerIndex, pkt.input);
+        }
+      }
+
+      // Advance Host only when all active peers' inputs for hostTick are confirmed
+      while (hostTick < TARGET_TICKS && hostBuf.isTickReady(hostTick)) {
+        const inputs = hostBuf.consumeTickInputs(hostTick, hostCars.length, (slot) =>
+          autopilotInput(hostCars[slot]!, track, hostCars, slot),
+        );
+        stepRace(hostCars, inputs, track, hostRace, SIM_DT);
+        hostTick++;
+      }
+
+      // Advance Guest only when all active peers' inputs for guestTick are confirmed
+      while (guestTick < TARGET_TICKS && guestBuf.isTickReady(guestTick)) {
+        const inputs = guestBuf.consumeTickInputs(guestTick, guestCars.length, (slot) =>
+          autopilotInput(guestCars[slot]!, track, guestCars, slot),
+        );
+        stepRace(guestCars, inputs, track, guestRace, SIM_DT);
+        guestTick++;
+      }
+    }
+
+    expect(hostTick).toBe(TARGET_TICKS);
+    expect(guestTick).toBe(TARGET_TICKS);
+    expect(computeStateChecksum(hostCars)).toBe(computeStateChecksum(guestCars));
+
+    // Bit-for-bit equality across all 4 cars (position, velocity, heading, armor)
+    for (let i = 0; i < hostCars.length; i++) {
+      expect(hostCars[i]!.pos.x).toBe(guestCars[i]!.pos.x);
+      expect(hostCars[i]!.pos.y).toBe(guestCars[i]!.pos.y);
+      expect(hostCars[i]!.vel.x).toBe(guestCars[i]!.vel.x);
+      expect(hostCars[i]!.vel.y).toBe(guestCars[i]!.vel.y);
+      expect(hostCars[i]!.heading).toBe(guestCars[i]!.heading);
+      expect(hostCars[i]!.armor).toBe(guestCars[i]!.armor);
+    }
   });
 });
