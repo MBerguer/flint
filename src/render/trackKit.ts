@@ -3,9 +3,20 @@ import { PLATEAU_BASE } from '../data/tuning';
 import { TILE, type TrackGeometry, type TrackSample } from '../sim/track';
 import { toThree } from './coords';
 import type { TrackKitStyle } from './trackStyles';
-import { createGroundPBR, createMetalPanelPBR, createRoadPBR } from './textures';
+import { createGroundPBR, createMetalPanelPBR } from './textures';
 import { createChem6RoadPbr2K, createChem6MetalPbr2K, createChem6SilverCylinderPbr2K, createChem6GroundPbr2K } from './chem6Pbr';
-import { CHEM6_KIT } from './trackStyles';
+import { createPlanetRoadPbr, type OtherPlanet } from './planetPbr';
+import { createPlanetGroundMaterial, createPlanetWallMaterial } from './planetSurfacePbr';
+import { CHEM6_KIT, DRAKONIS_KIT, BOGMIRE_KIT, NEW_MOJAVE_KIT, NHO_KIT, INFERNO_KIT } from './trackStyles';
+
+function planetOfStyle(style: TrackKitStyle): OtherPlanet | null {
+  if (style === DRAKONIS_KIT) return 'drakonis';
+  if (style === BOGMIRE_KIT) return 'bogmire';
+  if (style === NEW_MOJAVE_KIT) return 'newMojave';
+  if (style === NHO_KIT) return 'nho';
+  if (style === INFERNO_KIT) return 'inferno';
+  return null;
+}
 
 export type { TrackKitStyle } from './trackStyles';
 export {
@@ -126,34 +137,22 @@ function buildRoad(track: TrackGeometry, style: TrackKitStyle): THREE.Mesh {
     for (const p of [v[0], v[1], v[2], v[0], v[2], v[3]]) uv.push(...uvOf(p));
   });
   const isChem6 = style === CHEM6_KIT;
-  const mat = isChem6
-    ? (() => {
-        const pbr = createChem6RoadPbr2K();
-        return new THREE.MeshStandardMaterial({
-          map: pbr.map,
-          normalMap: pbr.normalMap,
-          normalScale: new THREE.Vector2(1.25, 1.25),
-          roughnessMap: pbr.roughnessMap,
-          metalnessMap: pbr.metalnessMap,
-          aoMap: pbr.aoMap,
-          aoMapIntensity: 0.85,
-          roughness: 0.92,
-          metalness: 0.65,
-          envMapIntensity: 1.15,
-        });
-      })()
-    : (() => {
-        const roadPbr = createRoadPBR(style);
-        return new THREE.MeshStandardMaterial({
-          map: roadPbr.map,
-          bumpMap: roadPbr.bumpMap,
-          bumpScale: 0.08,
-          roughnessMap: roadPbr.roughnessMap,
-          roughness: 0.42,
-          metalness: 0.15,
-          envMapIntensity: 0.45,
-        });
-      })();
+  const otherPlanet = planetOfStyle(style);
+  const pbr = isChem6 ? createChem6RoadPbr2K() : createPlanetRoadPbr(otherPlanet ?? 'drakonis');
+  const emissiveMap = 'emissiveMap' in pbr ? (pbr.emissiveMap as THREE.CanvasTexture | undefined) : undefined;
+  const mat = new THREE.MeshStandardMaterial({
+    map: pbr.map,
+    normalMap: pbr.normalMap,
+    normalScale: new THREE.Vector2(otherPlanet === 'nho' ? 0.9 : 1.25, otherPlanet === 'nho' ? 0.9 : 1.25),
+    roughnessMap: pbr.roughnessMap,
+    metalnessMap: pbr.metalnessMap,
+    aoMap: pbr.aoMap,
+    aoMapIntensity: 0.85,
+    ...(emissiveMap ? { emissive: 0xffffff, emissiveMap, emissiveIntensity: otherPlanet === 'inferno' ? 2.1 : 1.35 } : {}),
+    roughness: otherPlanet === 'nho' ? 0.72 : 0.92,
+    metalness: otherPlanet === 'nho' ? 0.35 : isChem6 ? 0.65 : 0.45,
+    envMapIntensity: otherPlanet === 'nho' ? 1.45 : 1.15,
+  });
   const m = mesh(pos, mat, uv);
   m.name = 'road';
   return m;
@@ -193,14 +192,14 @@ function buildCurbsAndWalls(track: TrackGeometry, style: TrackKitStyle): THREE.G
   });
   const g = new THREE.Group();
   const isChem6 = style === CHEM6_KIT;
+  const otherPlanet = planetOfStyle(style);
   const curbPbr = isChem6 ? createChem6MetalPbr2K() : createMetalPanelPBR(style.curb, 17);
-  const wallPbr = isChem6 ? createChem6MetalPbr2K() : createMetalPanelPBR(style.wall, 31);
-  const mkMat = (pbr: ReturnType<typeof createMetalPanelPBR> | ReturnType<typeof createChem6MetalPbr2K>, r: number, m: number, b: number) =>
-    'normalMap' in pbr
-      ? new THREE.MeshStandardMaterial({ map: pbr.map, normalMap: pbr.normalMap, roughnessMap: pbr.roughnessMap, metalnessMap: pbr.metalnessMap, aoMap: pbr.aoMap, roughness: r, metalness: m, side: THREE.DoubleSide })
-      : new THREE.MeshStandardMaterial({ map: pbr.map, bumpMap: pbr.bumpMap, bumpScale: b, roughnessMap: pbr.roughnessMap, roughness: r, metalness: m, side: THREE.DoubleSide });
-  const curbMat = mkMat(curbPbr, isChem6 ? 0.65 : 0.4, isChem6 ? 0.88 : 0.78, 0.06);
-  const wallMat = mkMat(wallPbr, isChem6 ? 0.8 : 0.78, isChem6 ? 0.6 : 0.35, 0.12);
+  const curbMat = 'normalMap' in curbPbr
+    ? new THREE.MeshStandardMaterial({ map: curbPbr.map, normalMap: curbPbr.normalMap, roughnessMap: curbPbr.roughnessMap, metalnessMap: curbPbr.metalnessMap, aoMap: curbPbr.aoMap, roughness: 0.65, metalness: 0.88, side: THREE.DoubleSide })
+    : new THREE.MeshStandardMaterial({ map: curbPbr.map, bumpMap: curbPbr.bumpMap, bumpScale: 0.06, roughnessMap: curbPbr.roughnessMap, roughness: 0.38, metalness: 0.72, side: THREE.DoubleSide });
+  const wallMat = isChem6
+    ? (() => { const w = createChem6MetalPbr2K(); return new THREE.MeshStandardMaterial({ map: w.map, normalMap: w.normalMap, roughnessMap: w.roughnessMap, metalnessMap: w.metalnessMap, aoMap: w.aoMap, roughness: 0.8, metalness: 0.6, side: THREE.DoubleSide }); })()
+    : createPlanetWallMaterial(otherPlanet ?? 'drakonis', THREE.DoubleSide);
   const curbMesh = mesh(curb, curbMat, curbUv);
   const wallMesh = mesh(wall, wallMat, wallUv);
   // only the road shows car shadows; shadow lookups on the tall walls are pure cost
@@ -331,12 +330,13 @@ function buildColumns(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
     g.add(instanced(new THREE.BoxGeometry(1.15, 1, 1.15), bronzeMat, pillars));
     return g;
   }
-  const canPbr = createMetalPanelPBR(style.column, 53);
-  const canMat = new THREE.MeshStandardMaterial({ map: canPbr.map, bumpMap: canPbr.bumpMap, bumpScale: 0.08, roughnessMap: canPbr.roughnessMap, roughness: 0.32, metalness: 0.85 });
-  const capMat = new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.45, metalness: 0.85 });
-  const lightMat = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: style.columnLight, emissiveIntensity: 1.2 });
-  const pillarPbr = createMetalPanelPBR(style.pillar, 79);
-  const pillarMat = new THREE.MeshStandardMaterial({ map: pillarPbr.map, bumpMap: pillarPbr.bumpMap, bumpScale: 0.1, roughness: 0.72, metalness: 0.25 });
+  const otherPlanet = planetOfStyle(style);
+  const canMat = otherPlanet
+    ? createPlanetWallMaterial(otherPlanet)
+    : (() => { const c = createMetalPanelPBR(style.column, 53); return new THREE.MeshStandardMaterial({ map: c.map, bumpMap: c.bumpMap, bumpScale: 0.08, roughnessMap: c.roughnessMap, roughness: 0.32, metalness: 0.85 }); })();
+  const capMat = new THREE.MeshStandardMaterial({ color: style.wall, roughness: 0.45, metalness: 0.7 });
+  const lightMat = new THREE.MeshStandardMaterial({ color: style.columnLight, emissive: style.columnLight, emissiveIntensity: 2.2 });
+  const pillarMat = new THREE.MeshStandardMaterial({ color: style.pillar, roughness: 0.75, metalness: 0.3 });
   g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS, COLUMN_RADIUS, TIER_HEIGHT - 0.5, 12), canMat, cans));
   g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS * 1.05, COLUMN_RADIUS * 1.05, 0.35, 12, 1, true), capMat, caps));
   g.add(instanced(new THREE.BoxGeometry(0.3, 0.3, 0.3), lightMat, lights));
@@ -380,15 +380,12 @@ export function buildGround(color: THREE.ColorRepresentation = GROUND_COLOR, pla
   const size = (GRID_TILES + MARGIN_TILES * 2) * TILE;
   const cx = (GRID_TILES / 2) * TILE;
   const isChem6 = planet === 'chem6';
+  const other = (planet === 'drakonis' || planet === 'bogmire' || planet === 'newMojave' || planet === 'nho' || planet === 'inferno') ? planet : null;
   const mat = isChem6
-    ? (() => {
-        const pbr = createChem6GroundPbr2K();
-        return new THREE.MeshStandardMaterial({ map: pbr.map, normalMap: pbr.normalMap, normalScale: new THREE.Vector2(1.1, 1.1), roughnessMap: pbr.roughnessMap, aoMap: pbr.aoMap, roughness: 0.92, metalness: 0.08 });
-      })()
-    : (() => {
-        const gPbr = createGroundPBR(color);
-        return new THREE.MeshStandardMaterial({ map: gPbr.map, bumpMap: gPbr.bumpMap, bumpScale: 0.25, roughnessMap: gPbr.roughnessMap, roughness: 0.92, metalness: 0.15 });
-      })();
+    ? (() => { const p = createChem6GroundPbr2K(); return new THREE.MeshStandardMaterial({ map: p.map, normalMap: p.normalMap, normalScale: new THREE.Vector2(1.1, 1.1), roughnessMap: p.roughnessMap, aoMap: p.aoMap, roughness: 0.92, metalness: 0.08 }); })()
+    : other
+      ? createPlanetGroundMaterial(other)
+      : (() => { const g = createGroundPBR(color); return new THREE.MeshStandardMaterial({ map: g.map, bumpMap: g.bumpMap, bumpScale: 0.25, roughnessMap: g.roughnessMap, roughness: 0.92, metalness: 0.15 }); })();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cx, 0, -cx);

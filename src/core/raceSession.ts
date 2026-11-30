@@ -65,11 +65,15 @@ export function buildRaceSession(
   const query = searchOverride ?? `?planet=${champ.planet}`;
   const setup = getPlanetSetup(query, useChampCar ? champ.raceNumber : undefined);
   const { activePlanet, track, hazards, carModels, sky, ground, props: planetProps } = setup;
-  if (activePlanet === 'chem6') {
-    renderer.setAtmosphere(0x4a3810, 320, 620);
-  } else {
-    renderer.setAtmosphere(sky);
-  }
+  const atmosphereHaze: Record<string, number> = {
+    chem6: 0x4a3810,
+    drakonis: 0x160d28,
+    bogmire: 0x0e2836,
+    newMojave: 0x6e3614,
+    nho: 0x9ec5e6,
+    inferno: 0x2b0a08,
+  };
+  renderer.setAtmosphere(atmosphereHaze[activePlanet] ?? sky, 320, 620);
   renderer.setPlanetEnvironment(activePlanet);
 
   const cars = createStartGrid(track, carCount);
