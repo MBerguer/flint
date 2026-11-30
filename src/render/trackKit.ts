@@ -7,6 +7,7 @@ import { createGroundPBR, createMetalPanelPBR } from './textures';
 import { createChem6RoadPbr2K, createChem6MetalPbr2K, createChem6SilverCylinderPbr2K, createChem6GroundPbr2K } from './chem6Pbr';
 import { createPlanetRoadPbr, type OtherPlanet } from './planetPbr';
 import { createPlanetGroundMaterial, createPlanetWallMaterial } from './planetSurfacePbr';
+import { buildNhoTrackKit, createNhoSnowGroundMaterial } from './kits/nhoKit';
 import { CHEM6_KIT, DRAKONIS_KIT, BOGMIRE_KIT, NEW_MOJAVE_KIT, NHO_KIT, INFERNO_KIT } from './trackStyles';
 
 function planetOfStyle(style: TrackKitStyle): OtherPlanet | null {
@@ -361,6 +362,7 @@ function buildStartLine(track: TrackGeometry): THREE.Mesh {
 }
 
 export function buildTrackKit(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
+  if (style === NHO_KIT) return buildNhoTrackKit(track);
   const g = new THREE.Group();
   g.name = 'track-kit';
   g.add(buildRoad(track, style));
@@ -380,12 +382,14 @@ export function buildGround(color: THREE.ColorRepresentation = GROUND_COLOR, pla
   const size = (GRID_TILES + MARGIN_TILES * 2) * TILE;
   const cx = (GRID_TILES / 2) * TILE;
   const isChem6 = planet === 'chem6';
-  const other = (planet === 'drakonis' || planet === 'bogmire' || planet === 'newMojave' || planet === 'nho' || planet === 'inferno') ? planet : null;
+  const other = (planet === 'drakonis' || planet === 'bogmire' || planet === 'newMojave' || planet === 'inferno') ? planet : null;
   const mat = isChem6
     ? (() => { const p = createChem6GroundPbr2K(); return new THREE.MeshStandardMaterial({ map: p.map, normalMap: p.normalMap, normalScale: new THREE.Vector2(1.1, 1.1), roughnessMap: p.roughnessMap, aoMap: p.aoMap, roughness: 0.92, metalness: 0.08 }); })()
-    : other
-      ? createPlanetGroundMaterial(other)
-      : (() => { const g = createGroundPBR(color); return new THREE.MeshStandardMaterial({ map: g.map, bumpMap: g.bumpMap, bumpScale: 0.25, roughnessMap: g.roughnessMap, roughness: 0.92, metalness: 0.15 }); })();
+    : planet === 'nho'
+      ? createNhoSnowGroundMaterial()
+      : other
+        ? createPlanetGroundMaterial(other)
+        : (() => { const g = createGroundPBR(color); return new THREE.MeshStandardMaterial({ map: g.map, bumpMap: g.bumpMap, bumpScale: 0.25, roughnessMap: g.roughnessMap, roughness: 0.92, metalness: 0.15 }); })();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cx, 0, -cx);

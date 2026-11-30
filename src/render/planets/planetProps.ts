@@ -158,49 +158,69 @@ export function buildNewMojavePbrProp(variant: number): THREE.Group {
   return g;
 }
 
-/** N.H.O. (RESEARCH 2.7): faceted translucent PBR glacier crystal clusters & snow-laden arctic pine/rock outcrops. */
+/** N.H.O. (1:1 race_nho.png): detailed multi-bough snow-draped alpine pines & faceted blue-ice crystal spires on snowbanks. */
 export function buildNhoPbrProp(variant: number): THREE.Group {
   const g = new THREE.Group();
   const ice = new THREE.MeshPhysicalMaterial({
-    color: 0x7dd3fc, emissive: 0x0369a1, emissiveIntensity: 0.45,
-    roughness: 0.08, metalness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.06,
+    color: 0x3b9eff, emissive: 0x0c4a6e, emissiveIntensity: 0.28,
+    roughness: 0.08, metalness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.06, flatShading: true,
   });
-  const snowRock = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.62, metalness: 0.06 });
-  const darkSlate = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.82, metalness: 0.2 });
-  const pineMat = new THREE.MeshStandardMaterial({ color: 0x16324f, roughness: 0.84 });
+  const snowMound = new THREE.MeshStandardMaterial({ color: 0xebf5fd, roughness: 0.88, metalness: 0.03 });
+  const bark = new THREE.MeshStandardMaterial({ color: 0x3b281c, roughness: 0.94 });
+  const pineDark = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.84, flatShading: true });
+  const pineMid = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.82, flatShading: true });
+
+  // Soft sculpted snowdrift mound base (never a dark grey pillar)
+  const drift = new THREE.Mesh(new THREE.SphereGeometry(3.4, 12, 8), snowMound);
+  drift.scale.set(1.25, 0.75, 1.15);
+  drift.position.y = 1.6;
+  g.add(drift);
 
   if (variant % 2 === 0) {
-    // Multi-prism faceted glacial crystal cluster erupting from dark frozen slate
-    const base = new THREE.Mesh(new THREE.DodecahedronGeometry(3.0, 1), darkSlate);
-    base.scale.set(1.2, 2.8, 1.1);
-    base.position.y = 6.8;
-    g.add(base);
+    // Detailed snow-covered evergreen pine: irregular layered drooping boughs with fluffy snow caps (matches race_nho.png!)
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.58, 12.5, 8), bark);
+    trunk.position.y = 7.8;
+    g.add(trunk);
+
+    const boughGeo = new THREE.DodecahedronGeometry(1.0, 0);
+    for (let layer = 0; layer < 5; layer++) {
+      const y = 6.2 + layer * 2.1;
+      const ringR = 2.6 - layer * 0.42;
+      const boughs = Math.max(4, 7 - layer);
+      for (let b = 0; b < boughs; b++) {
+        const a = (b / boughs) * Math.PI * 2 + layer * 0.55;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        // Dark green pine foliage cluster
+        const leaf = new THREE.Mesh(boughGeo, b % 2 === 0 ? pineDark : pineMid);
+        leaf.position.set(ca * ringR * 0.72, y, sa * ringR * 0.72);
+        leaf.scale.set(1.25 - layer * 0.14, 0.58, 1.15 - layer * 0.12);
+        leaf.rotation.set(0.32 * sa, a, -0.32 * ca);
+        g.add(leaf);
+        // Fluffy white snow cap resting on top of each pine bough
+        const snowCap = new THREE.Mesh(boughGeo, snowMound);
+        snowCap.position.set(ca * ringR * 0.68, y + 0.48, sa * ringR * 0.68);
+        snowCap.scale.set(1.02 - layer * 0.12, 0.36, 0.94 - layer * 0.1);
+        snowCap.rotation.set(0.24 * sa, a, -0.24 * ca);
+        g.add(snowCap);
+      }
+    }
+    const crown = new THREE.Mesh(boughGeo, snowMound);
+    crown.position.y = 16.4;
+    crown.scale.set(0.65, 1.15, 0.65);
+    g.add(crown);
+  } else {
+    // Faceted translucent glacial blue-ice crystal spires erupting from a sculpted snowdrift (matches race_nho.png!)
     const specs: [number, number, number, number, number, number][] = [
-      [0, 15.8, 0, 1.35, 12.5, -0.12],
-      [-1.5, 14.5, 0.9, 0.95, 9.8, 0.28],
-      [1.4, 14.2, -0.8, 0.88, 9.0, -0.32],
-      [0.3, 13.8, 1.3, 0.72, 7.6, 0.18],
+      [0, 8.8, 0, 1.55, 14.5, -0.1],
+      [-1.7, 6.8, 0.9, 1.1, 10.5, 0.24],
+      [1.6, 6.5, -0.8, 0.98, 9.6, -0.28],
+      [0.4, 5.4, 1.4, 0.82, 7.8, 0.16],
     ];
     for (const [x, y, z, r, h, tilt] of specs) {
-      const prism = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.22, r, h, 6), ice);
+      const prism = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.16, r, h, 6), ice);
       prism.position.set(x, y, z);
       prism.rotation.z = tilt;
       g.add(prism);
-    }
-  } else {
-    // Snow-laden arctic boulder & layered snow-dusted pine tree
-    const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(3.1, 1), snowRock);
-    boulder.scale.set(1.15, 2.9, 1.05);
-    boulder.position.y = 6.9;
-    g.add(boulder);
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 7.5, 8), darkSlate);
-    trunk.position.y = 16.5;
-    g.add(trunk);
-    for (let t = 0; t < 4; t++) {
-      const rad = 2.6 - t * 0.48;
-      const tier = new THREE.Mesh(new THREE.ConeGeometry(rad, 2.5, 8), t % 2 === 0 ? pineMat : snowRock);
-      tier.position.y = 15.2 + t * 1.6;
-      g.add(tier);
     }
   }
   return g;

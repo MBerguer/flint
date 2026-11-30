@@ -6,13 +6,15 @@ import { mkdirSync } from 'node:fs';
 
 mkdirSync('.run/shots', { recursive: true });
 
-const PLANETS = [
+const ALL_PLANETS = [
   { name: 'drakonis', query: 'drakonis' },
   { name: 'bogmire', query: 'bogmire' },
   { name: 'newMojave', query: 'new-mojave' },
   { name: 'nho', query: 'nho' },
   { name: 'inferno', query: 'inferno' },
 ];
+const filter = process.argv[2];
+const PLANETS = filter ? ALL_PLANETS.filter((p) => p.name === filter || p.query === filter) : ALL_PLANETS;
 
 const server = spawn('npx', ['vite', 'preview', '--port', '4189', '--strictPort'], {
   stdio: 'ignore',
@@ -40,12 +42,12 @@ try {
     const info = await page.evaluate(() => {
       const g = window.__game;
       g.setManual(true);
-      g.step(2);
+      g.step(4);
       return { backend: g.snapshot().backend, planet: g.snapshot().planet, errors: g.errors };
     });
 
     await page.waitForTimeout(1000);
-    await page.evaluate(() => window.__game.step(1));
+    await page.evaluate(() => window.__game.step(2));
     await page.waitForTimeout(250);
 
     const outPath = `.run/shots/latest-${p.name}-ps5.png`;
