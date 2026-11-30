@@ -21,7 +21,8 @@ const autopilot = (car: CarState): InputState => autopilotInput(car, TRACK);
 
 describe('lap counting', () => {
   it('completes lap 1 with the scripted autopilot around chem6-1', () => {
-    const car = createCar({ pos: { x: 0, y: 0 }, z: 6, heading: 0 });
+    const start = TRACK.samples[0]!;
+    const car = createCar({ pos: { x: start.pos.x, y: start.pos.y }, z: 6, heading: start.heading });
     let steps = 0;
     while (car.lap.lap < 1 && steps < 6000) {
       stepCar(car, autopilot(car), TRACK, SIM_DT);
@@ -33,12 +34,18 @@ describe('lap counting', () => {
 
   it('does not count a backwards crossing of the start line as a lap', () => {
     const start = TRACK.samples[0]!;
-    const car = createCar({ pos: { x: start.pos.x + 24, y: start.pos.y }, z: 6, heading: Math.PI });
+    const fwd = { x: Math.cos(start.heading), y: Math.sin(start.heading) };
+    const car = createCar({
+      pos: { x: start.pos.x + fwd.x * 24, y: start.pos.y + fwd.y * 24 },
+      z: 6,
+      heading: start.heading + Math.PI,
+    });
     for (let i = 0; i < 180; i += 1) {
       stepCar(car, controls(1), TRACK, SIM_DT);
       stepLaps([car], TRACK, SIM_DT);
     }
-    expect(car.pos.x).toBeLessThan(0);
+    const along = (car.pos.x - start.pos.x) * fwd.x + (car.pos.y - start.pos.y) * fwd.y;
+    expect(along).toBeLessThan(0);
     expect(car.lap.lap).toBe(0);
     expect(car.lap.wrongWay).toBe(true);
   });
@@ -46,13 +53,16 @@ describe('lap counting', () => {
 
 describe('start grid', () => {
   it('spawns all four cars on the road, behind the start line and not overlapping', () => {
+    const start = TRACK.samples[0]!;
+    const fwd = { x: Math.cos(start.heading), y: Math.sin(start.heading) };
     const cars = createStartGrid(TRACK);
     expect(cars).toHaveLength(4);
     for (const car of cars) {
       const proj = projectOnTrack(TRACK, car.pos);
       expect(proj.onRoad, `car at ${car.pos.x},${car.pos.y} must spawn on the road`).toBe(true);
       expect(Math.abs(proj.lateral)).toBeLessThanOrEqual(TRACK.samples[0]!.width / 2);
-      expect(car.pos.x).toBeLessThan(0);
+      const along = (car.pos.x - start.pos.x) * fwd.x + (car.pos.y - start.pos.y) * fwd.y;
+      expect(along).toBeLessThan(0);
       expect(car.grounded).toBe(true);
     }
     for (let i = 0; i < cars.length; i += 1) {

@@ -2,7 +2,7 @@ import { buildTrack, type Piece, type TrackGeometry } from '../../sim/track';
 import { createSlimePuddle, createTurboArrow, type SurfaceHazard } from '../../sim/hazards';
 
 export const DRAKONIS_2_PIECES: Piece[] = [
-  { kind: 'straight', len: 3, width: 0.6 },
+  { kind: 'straight', len: 2, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 2, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
@@ -22,6 +22,7 @@ export const DRAKONIS_2_PIECES: Piece[] = [
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 3, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
 ];
 
 export const DRAKONIS_2_GRID: string[] = [
@@ -41,7 +42,7 @@ export function buildDrakonisTrack2(): TrackGeometry {
     name: 'Drakonis 2',
     width: 0.6,
     pieces: DRAKONIS_2_PIECES,
-    start: { row: 7, col: 2, heading: 0 },
+    start: { row: 7, col: 3, heading: 0 },
     grid: DRAKONIS_2_GRID,
   });
 }

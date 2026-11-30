@@ -45,12 +45,17 @@ export function halfLapDistance(track: TrackGeometry): number {
  */
 export function createStartGrid(track: TrackGeometry, carCount: 4 | 6 = 4): CarState[] {
   const start = track.samples[0]!;
+  const firstTurn = track.def.pieces.find((p) => p.kind === 'turn');
+  const pair: [number, number] =
+    firstTurn?.kind === 'turn' && firstTurn.dir === 'R'
+      ? [COLUMN_LATERAL, -COLUMN_LATERAL]
+      : [-COLUMN_LATERAL, COLUMN_LATERAL];
   const rows = [
-    { gap: FRONT_ROW_GAP, laterals: [-COLUMN_LATERAL, COLUMN_LATERAL], alignStart: true },
-    { gap: BACK_ROW_GAP, laterals: [-COLUMN_LATERAL, COLUMN_LATERAL], alignStart: false },
+    { gap: FRONT_ROW_GAP, laterals: pair, alignStart: true },
+    { gap: BACK_ROW_GAP, laterals: pair, alignStart: false },
   ];
   if (carCount >= 6) {
-    rows.push({ gap: THIRD_ROW_GAP, laterals: [-COLUMN_LATERAL, COLUMN_LATERAL], alignStart: false });
+    rows.push({ gap: THIRD_ROW_GAP, laterals: pair, alignStart: false });
   }
   const cars: CarState[] = [];
   for (const row of rows) {

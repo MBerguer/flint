@@ -257,17 +257,23 @@ function buildColumns(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
   const lights: THREE.Matrix4[] = [];
   const pillars: THREE.Matrix4[] = [];
   const p = new THREE.Vector3();
+  const lastCanPos: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null];
   let colIdx = 0;
   everyStep(track, step, (f) => {
     if (f.s.z > 2.5) return; // keep overpass bridges clear underneath for the lower road
     colIdx++;
     for (const side of [1, -1]) {
+      const sideIdx = side === 1 ? 0 : 1;
       const edge = side * (f.s.width / 2);
       const top = f.z - 0.35;
       if (isChem6) {
         // 1:1 snes-start-grid.png: giant brushed silver-chrome riveted steel cylinders + interleaved bronze vertical pillars + 3 vertical glowing red lights!
         const cylH = Math.max(top, 1);
         at(f, edge + side * (COLUMN_RADIUS * 0.65), cylH / 2, p);
+        const prev = lastCanPos[sideIdx];
+        // Prevent inner-corner overlap & coplanar top-cap z-fighting on tight turns
+        if (prev && Math.hypot(p.x - prev.x, p.z - prev.z) < 2.1) continue;
+        lastCanPos[sideIdx] = p.clone();
         cans.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(new THREE.Matrix4().makeScale(1, cylH, 1)));
         // Riveted collar rings on each giant silver cylinder
         for (const ringZ of [top - 1.2, top - 4.8, top - 8.4]) {
@@ -283,14 +289,11 @@ function buildColumns(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
             lights.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z));
           }
         }
-        // Interleaved vertical golden-bronze pillar clearly visible between the silver cylinders
+        // Interleaved vertical golden-bronze pillar slightly below cylinder cap (zero coplanar z-fighting)
+        const pillarH = Math.max(cylH - 0.16, 0.8);
         const tangent = toThree(-f.ny, f.nx, 0, new THREE.Vector3()).multiplyScalar(step * 0.5);
-        at(f, edge + side * (COLUMN_RADIUS * 0.68), cylH / 2, p);
-        pillars.push(
-          new THREE.Matrix4()
-            .makeTranslation(p.x + tangent.x, p.y, p.z + tangent.z)
-            .multiply(new THREE.Matrix4().makeScale(1, cylH, 1)),
-        );
+        at(f, edge + side * (COLUMN_RADIUS * 0.68), pillarH / 2, p);
+        pillars.push(new THREE.Matrix4().makeTranslation(p.x + tangent.x, p.y, p.z + tangent.z).multiply(new THREE.Matrix4().makeScale(1, pillarH, 1)));
         continue;
       }
       for (let tier = 0; top - (tier + 1) * TIER_HEIGHT > -TIER_HEIGHT * 0.5; tier++) {

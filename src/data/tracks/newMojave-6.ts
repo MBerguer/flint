@@ -2,7 +2,7 @@ import { buildTrack, type Piece, type TrackGeometry } from '../../sim/track';
 import { createOilPuddle, createTurboArrow, type SurfaceHazard } from '../../sim/hazards';
 
 export const NEWMOJAVE_6_PIECES: Piece[] = [
-  { kind: 'straight', len: 5, width: 0.6 },
+  { kind: 'straight', len: 3, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 2.5, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
@@ -16,6 +16,7 @@ export const NEWMOJAVE_6_PIECES: Piece[] = [
   { kind: 'straight', len: 2, width: 0.6 },
   { kind: 'slope', len: 2, rise: -0.3, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 2, width: 0.6 },
 ];
 
 export const NEWMOJAVE_6_GRID: string[] = [
@@ -35,7 +36,7 @@ export function buildNewMojaveTrack6(): TrackGeometry {
     name: 'New Mojave 6',
     width: 0.6,
     pieces: NEWMOJAVE_6_PIECES,
-    start: { row: 7, col: 6, heading: 0 },
+    start: { row: 7, col: 7, heading: 0 },
     grid: NEWMOJAVE_6_GRID,
   });
 }

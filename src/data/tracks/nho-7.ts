@@ -2,124 +2,27 @@ import { buildTrack, type Piece, type TrackGeometry } from '../../sim/track';
 import { createSnowBank, createTurboArrow, type SurfaceHazard } from '../../sim/hazards';
 
 export const NHO_7_PIECES: Piece[] = [
-  {
-    "kind": "straight",
-    "len": 2,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 2,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 3,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "R",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 2,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "R",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 1,
-    "width": 0.6
-  },
-  {
-    "kind": "gap",
-    "len": 1,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 1,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 2,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 2,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "slope",
-    "len": 2,
-    "rise": 0.3,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 4,
-    "width": 0.6
-  },
-  {
-    "kind": "slope",
-    "len": 2,
-    "rise": -0.3,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  }
+  { kind: 'straight', len: 1, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 2, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 3, width: 0.6 },
+  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 2, width: 0.6 },
+  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
+  { kind: 'gap', len: 1, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 2, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 2, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'slope', len: 2, rise: 0.3, width: 0.6 },
+  { kind: 'straight', len: 4, width: 0.6 },
+  { kind: 'slope', len: 2, rise: -0.3, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
 ];
 
 export const NHO_7_GRID: string[] = [
@@ -139,7 +42,7 @@ export function buildNhoTrack7(): TrackGeometry {
     name: 'Nho 7',
     width: 0.6,
     pieces: NHO_7_PIECES,
-    start: { row: 2, col: 6, heading: 0 },
+    start: { row: 2, col: 7, heading: 0 },
     grid: NHO_7_GRID,
   });
 }

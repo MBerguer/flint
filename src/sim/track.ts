@@ -72,11 +72,12 @@ export interface TrackGeometry {
 
 export function buildTrack(def: TrackDef): TrackGeometry {
   const samples: TrackSample[] = [];
-  const startPos = def.start ? entryEdge(def.start.row, def.start.col, def.start.heading) : { x: 0, y: 0 };
+  const startHeading = def.start ? (def.start.heading * Math.PI) / 180 : 0;
+  const startPos = def.start ? entryEdge(def.start.row, def.start.col, startHeading) : { x: 0, y: 0 };
   let x = startPos.x;
   let y = startPos.y;
   let z = 0;
-  let heading = 0;
+  let heading = startHeading;
   let s = 0;
   const origin = { x, y, z };
   const push = (width: number, gap: boolean) =>
@@ -117,8 +118,8 @@ export function buildTrack(def: TrackDef): TrackGeometry {
 
   const closureError = Math.hypot(x - origin.x, y - origin.y) + Math.abs(z - origin.z);
   const twoPi = Math.PI * 2;
-  const headingError = Math.abs(((heading % twoPi) + twoPi) % twoPi);
-  return { def, samples, length: s, closureError, headingError: Math.min(headingError, twoPi - headingError) };
+  const rawHeadingErr = (((heading - startHeading) % twoPi) + twoPi) % twoPi;
+  return { def, samples, length: s, closureError, headingError: Math.min(rawHeadingErr, twoPi - rawHeadingErr) };
 }
 
 export interface TrackProjection {

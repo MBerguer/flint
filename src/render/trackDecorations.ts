@@ -149,24 +149,28 @@ export function buildTrackDecorations(track: TrackGeometry): THREE.Group {
     const nx = -Math.sin(s.heading);
     const ny = Math.cos(s.heading);
 
-    // Start-grid corner silver turret (facing the isometric camera with red cyclops eye & twin cannons, matching snes-start-grid.png!)
-    if (i === 5) {
-      const cornerX = s.pos.x + nx * (s.width / 2 + 1.8);
-      const cornerY = s.pos.y + ny * (s.width / 2 + 1.8);
+    // Start-grid silver turret on the upper-right inside edge behind the grid (matching snes-start-grid.png!)
+    const startTurretIdx = ((n - 26) % n + n) % n;
+    if (i === startTurretIdx) {
+      const innerSide = Math.cos(s.heading) < 0 ? -1 : 1;
+      const cornerX = s.pos.x + nx * innerSide * (s.width / 2 + 2.0);
+      const cornerY = s.pos.y + ny * innerSide * (s.width / 2 + 2.0);
       const tPos = toThree(cornerX, cornerY, z + CURB_HEIGHT - 0.6);
       const turret = createCornerTurret(-Math.PI * 0.25);
       turret.position.copy(tPos);
       group.add(turret);
     }
 
-    // Iconic red up-arrow silver plaque right beside the start grid on the camera-facing cliff wall
-    if (i === 1) {
-      const edgeX = s.pos.x - nx * (s.width / 2 + 1.88);
-      const edgeY = s.pos.y - ny * (s.width / 2 + 1.88);
+    // Iconic red up-arrow silver plaque on the camera-facing cliff wall right next to the 3-red-light cylinder
+    const startPlaqueIdx = ((n - 14) % n + n) % n;
+    if (i === startPlaqueIdx) {
+      const camSide = Math.cos(s.heading) < 0 ? 1 : -1;
+      const edgeX = s.pos.x + nx * camSide * (s.width / 2 + 1.9);
+      const edgeY = s.pos.y + ny * camSide * (s.width / 2 + 1.9);
       const tPos = toThree(edgeX, edgeY, z - 2.6);
       const plaque = new THREE.Mesh(plaqueGeo, plaqueMat);
       plaque.position.copy(tPos);
-      plaque.rotation.y = Math.atan2(-nx, ny);
+      plaque.rotation.y = Math.atan2(nx * camSide, -ny * camSide);
       group.add(plaque);
     }
 

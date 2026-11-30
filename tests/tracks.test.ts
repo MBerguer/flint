@@ -12,7 +12,8 @@ import {
 } from '../src/sim/championship';
 import { createCar, stepCar } from '../src/sim/car';
 import { autopilotInput } from '../src/sim/ai';
-import { stepLaps } from '../src/sim/race';
+import { createStartGrid, stepLaps } from '../src/sim/race';
+import { projectOnTrack } from '../src/sim/track';
 import { PLATEAU_BASE } from '../src/data/tuning';
 import { SIM_DT } from '../src/core/loop';
 
@@ -105,4 +106,42 @@ describe('All 36 tracks overpass & racing trajectory audit', () => {
       expect(wrongWayTicks, `${track.def.id} must not trigger false wrongWay`).toBe(0);
     }
   }, 20_000);
+
+  it('spawns all 4 (Classic) and 6 (Edition 2027) start-grid cars aligned (< 5 deg) with zero wall clipping on all 36 tracks', () => {
+    const MAX_HEADING_DIFF_DEG = 5;
+    const CAR_HALF_WIDTH = 1.1;
+    const angleDiffDeg = (a: number, b: number): number => {
+      const d = ((((a - b) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      return Math.abs((d * 180) / Math.PI);
+    };
+
+    const all = getAllTracks();
+    expect(all).toHaveLength(36);
+
+    const chem6_1 = all.find((t) => t.def.id === 'chem6-1')!;
+    expect(angleDiffDeg(chem6_1.samples[0]!.heading, Math.PI)).toBeLessThan(1e-3);
+
+    for (const track of all) {
+      const startHeading = track.samples[0]!.heading;
+      for (const count of [4, 6] as const) {
+        const cars = createStartGrid(track, count);
+        expect(cars).toHaveLength(count);
+        for (let idx = 0; idx < cars.length; idx++) {
+          const car = cars[idx]!;
+          const diffDeg = angleDiffDeg(car.heading, startHeading);
+          expect(
+            diffDeg,
+            `${track.def.id} (${count}P) car ${idx} heading diff ${diffDeg.toFixed(2)}° exceeds ${MAX_HEADING_DIFF_DEG}°`,
+          ).toBeLessThan(MAX_HEADING_DIFF_DEG);
+
+          const proj = projectOnTrack(track, car.pos);
+          const smp = track.samples[proj.index]!;
+          expect(
+            Math.abs(proj.lateral) + CAR_HALF_WIDTH,
+            `${track.def.id} (${count}P) car ${idx} clips track edge (lat=${proj.lateral.toFixed(2)}, halfW=${(smp.width / 2).toFixed(2)})`,
+          ).toBeLessThanOrEqual(smp.width / 2);
+        }
+      }
+    }
+  });
 });

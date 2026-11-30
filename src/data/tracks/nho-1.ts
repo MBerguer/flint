@@ -2,7 +2,7 @@ import { buildTrack, type Piece, type TrackGeometry } from '../../sim/track';
 import { createSnowBank, createTurboArrow, type SurfaceHazard } from '../../sim/hazards';
 
 export const NHO_1_PIECES: Piece[] = [
-  { kind: 'straight', len: 5, width: 0.6 },
+  { kind: 'straight', len: 3, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 4, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
@@ -18,6 +18,7 @@ export const NHO_1_PIECES: Piece[] = [
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 1, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 2, width: 0.6 },
 ];
 
 export const NHO_1_GRID: string[] = [
@@ -37,7 +38,7 @@ export function buildNhoTrack1(): TrackGeometry {
     name: 'Nho 1',
     width: 0.6,
     pieces: NHO_1_PIECES,
-    start: { row: 0, col: 1, heading: 0 },
+    start: { row: 0, col: 3, heading: 0 },
     grid: NHO_1_GRID,
   });
 }

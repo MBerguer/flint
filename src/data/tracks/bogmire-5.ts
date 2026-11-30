@@ -2,150 +2,31 @@ import { buildTrack, type Piece, type TrackGeometry } from '../../sim/track';
 import { createWaterPuddle, createTurboArrow, type SurfaceHazard } from '../../sim/hazards';
 
 export const BOGMIRE_5_PIECES: Piece[] = [
-  {
-    "kind": "straight",
-    "len": 2,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 2,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 2,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "R",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 1,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 1,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "R",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 1,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 1,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 1,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 1,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "R",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 1,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 1,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "R",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  },
-  {
-    "kind": "straight",
-    "len": 2,
-    "width": 0.6
-  },
-  {
-    "kind": "turn",
-    "dir": "L",
-    "angle": 90,
-    "radius": 0.5,
-    "width": 0.6
-  }
+  { kind: 'straight', len: 1, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 2, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 2, width: 0.6 },
+  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
+  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
+  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
+  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 2, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1, width: 0.6 },
 ];
 
 export const BOGMIRE_5_GRID: string[] = [
@@ -165,7 +46,7 @@ export function buildBogmireTrack5(): TrackGeometry {
     name: 'Bogmire 5',
     width: 0.6,
     pieces: BOGMIRE_5_PIECES,
-    start: { row: 7, col: 4, heading: 0 },
+    start: { row: 7, col: 5, heading: 0 },
     grid: BOGMIRE_5_GRID,
   });
 }

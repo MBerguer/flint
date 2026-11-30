@@ -7,7 +7,7 @@ import {
 } from '../../sim/hazards';
 
 export const INFERNO_1_PIECES: Piece[] = [
-  { kind: 'straight', len: 4, width: 0.6 },
+  { kind: 'straight', len: 2, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 7, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
@@ -19,6 +19,7 @@ export const INFERNO_1_PIECES: Piece[] = [
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 2, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 2, width: 0.6 },
 ];
 
 export const INFERNO_1_GRID: string[] = [
@@ -38,7 +39,7 @@ export function buildInfernoTrack1(): TrackGeometry {
     name: 'Inferno 1',
     width: 0.6,
     pieces: INFERNO_1_PIECES,
-    start: { row: 3, col: 0, heading: 0 },
+    start: { row: 3, col: 2, heading: 0 },
     grid: INFERNO_1_GRID,
   });
 }
