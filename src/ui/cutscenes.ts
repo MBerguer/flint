@@ -9,6 +9,7 @@ import {
 import { encodePassword } from '../sim/password';
 import { createDriverPortraitEl, createNpcPortraitEl } from './artAssets';
 import { ensureArcadeStyles } from './transitions';
+import { mountSpaceTravelPlanet3D } from './livePreview3d';
 
 export interface CutsceneHandle {
   element: HTMLElement;
@@ -51,11 +52,15 @@ export function renderTravelCutscene(champ: ChampionshipState, onArrive: () => v
   header.style.cssText = 'font-size: 12px; color: #facc15; text-shadow: 0 0 10px rgba(250,204,21,0.7);';
   box.appendChild(header);
 
+  const stageWrap = document.createElement('div');
+  stageWrap.style.cssText = 'position: relative; width: 100%; height: 220px;';
   const canvas = document.createElement('canvas');
   canvas.width = 580;
   canvas.height = 220;
   canvas.style.cssText = 'width: 100%; height: 220px; border: 2px solid #38bdf8; border-radius: 4px; background: #02040a; image-rendering: pixelated;';
-  box.appendChild(canvas);
+  stageWrap.appendChild(canvas);
+  const disposePlanet3D = mountSpaceTravelPlanet3D(stageWrap, champ.planet);
+  box.appendChild(stageWrap);
 
   const ctx = canvas.getContext('2d');
   const stars = Array.from({ length: 90 }, (_, i) => ({
@@ -181,6 +186,7 @@ export function renderTravelCutscene(champ: ChampionshipState, onArrive: () => v
     element: box,
     dispose() {
       cancelAnimationFrame(rafId);
+      disposePlanet3D();
     },
   };
 }

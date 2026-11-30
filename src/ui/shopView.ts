@@ -9,6 +9,7 @@ import {
   MAX_ARMAMENT_CHARGES,
 } from '../sim/catalog';
 import { createNpcPortraitEl } from './artAssets';
+import { mountShopCarPreview3D } from './livePreview3d';
 
 export interface ShopCatalogItem {
   id: string;
@@ -203,8 +204,10 @@ export function renderShopView(
   balanceRow.innerHTML = `<span style="color:#38bdf8;">CAR: ${champ.carModel.toUpperCase()}</span><span style="color:#facc15;">CASH: $${champ.money.toLocaleString()}</span>`;
   body.appendChild(balanceRow);
 
+  mountShopCarPreview3D(body, champ);
+
   const container = document.createElement('div');
-  container.style.cssText = 'display: flex; flex-direction: column; gap: 6px; max-height: 310px; overflow-y: auto;';
+  container.style.cssText = 'display: flex; flex-direction: column; gap: 6px; max-height: 245px; overflow-y: auto;';
 
   const items = getShopCatalogItems(champ);
   let lastCat: string | null = null;
