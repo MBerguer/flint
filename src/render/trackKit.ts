@@ -4,7 +4,7 @@ import { TILE, type TrackGeometry, type TrackSample } from '../sim/track';
 import { toThree } from './coords';
 import type { TrackKitStyle } from './trackStyles';
 import { createGroundPBR, createMetalPanelPBR, createRoadPBR } from './textures';
-import { createChem6RoadPbr2K, createChem6MetalPbr2K, createChem6GroundPbr2K } from './chem6Pbr';
+import { createChem6RoadPbr2K, createChem6MetalPbr2K, createChem6SilverCylinderPbr2K, createChem6GroundPbr2K } from './chem6Pbr';
 import { CHEM6_KIT } from './trackStyles';
 
 export type { TrackKitStyle } from './trackStyles';
@@ -251,29 +251,46 @@ function buildStudsAndSpikes(track: TrackGeometry, style: TrackKitStyle): THREE.
 
 function buildColumns(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
   const isChem6 = style === CHEM6_KIT;
-  const step = isChem6 ? 5.6 : COLUMN_EVERY;
+  const step = isChem6 ? 3.2 : COLUMN_EVERY;
   const cans: THREE.Matrix4[] = [];
   const caps: THREE.Matrix4[] = [];
   const lights: THREE.Matrix4[] = [];
   const pillars: THREE.Matrix4[] = [];
   const p = new THREE.Vector3();
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
+  let colIdx = 0;
   everyStep(track, step, (f) => {
     if (f.s.z > 2.5) return; // keep overpass bridges clear underneath for the lower road
-    q.setFromAxisAngle(up, f.s.heading);
+    colIdx++;
     for (const side of [1, -1]) {
       const edge = side * (f.s.width / 2);
-      const top = f.z - 0.4;
+      const top = f.z - 0.35;
       if (isChem6) {
-        // Heavy riveted structural steel I-beam cliff buttresses + horizontal catwalk brace (no bare toy cylinders!)
-        const h = Math.max(top, 1);
-        at(f, edge + side * 0.75, h / 2, p);
-        pillars.push(new THREE.Matrix4().compose(p.clone(), q.clone(), new THREE.Vector3(1.15, h, 1.45)));
-        at(f, edge + side * 1.15, top - 1.4, p);
-        caps.push(new THREE.Matrix4().compose(p.clone(), q.clone(), new THREE.Vector3(step * 0.96, 0.55, 0.85)));
-        at(f, edge + side * 1.42, top - 2.6, p);
-        lights.push(new THREE.Matrix4().compose(p.clone(), q.clone(), new THREE.Vector3(0.45, 0.22, 0.16)));
+        // 1:1 snes-start-grid.png: giant brushed silver-chrome riveted steel cylinders + interleaved bronze vertical pillars + 3 vertical glowing red lights!
+        const cylH = Math.max(top, 1);
+        at(f, edge + side * (COLUMN_RADIUS * 0.65), cylH / 2, p);
+        cans.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(new THREE.Matrix4().makeScale(1, cylH, 1)));
+        // Riveted collar rings on each giant silver cylinder
+        for (const ringZ of [top - 1.2, top - 4.8, top - 8.4]) {
+          if (ringZ < 0.5) continue;
+          at(f, edge + side * (COLUMN_RADIUS * 0.65), ringZ, p);
+          caps.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z));
+        }
+        // Every 3rd cylinder has the iconic 3 vertical glowing red dome lights (snes-start-grid.png!)
+        if (colIdx % 3 === 0) {
+          for (const lz of [top - 1.8, top - 3.3, top - 4.8]) {
+            if (lz < 0.8) continue;
+            at(f, edge + side * (COLUMN_RADIUS * 1.66), lz, p);
+            lights.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z));
+          }
+        }
+        // Interleaved vertical golden-bronze pillar clearly visible between the silver cylinders
+        const tangent = toThree(-f.ny, f.nx, 0, new THREE.Vector3()).multiplyScalar(step * 0.5);
+        at(f, edge + side * (COLUMN_RADIUS * 0.68), cylH / 2, p);
+        pillars.push(
+          new THREE.Matrix4()
+            .makeTranslation(p.x + tangent.x, p.y, p.z + tangent.z)
+            .multiply(new THREE.Matrix4().makeScale(1, cylH, 1)),
+        );
         continue;
       }
       for (let tier = 0; top - (tier + 1) * TIER_HEIGHT > -TIER_HEIGHT * 0.5; tier++) {
@@ -295,16 +312,20 @@ function buildColumns(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
   });
   const g = new THREE.Group();
   if (isChem6) {
-    const steelPbr = createChem6MetalPbr2K();
-    const steelMat = new THREE.MeshStandardMaterial({
-      map: steelPbr.map, normalMap: steelPbr.normalMap, roughnessMap: steelPbr.roughnessMap,
-      metalnessMap: steelPbr.metalnessMap, aoMap: steelPbr.aoMap, roughness: 0.72, metalness: 0.85,
+    const silverPbr = createChem6SilverCylinderPbr2K();
+    const silverMat = new THREE.MeshStandardMaterial({
+      color: 0xf4f7fa,
+      map: silverPbr.map, normalMap: silverPbr.normalMap, normalScale: new THREE.Vector2(1.1, 1.1),
+      roughnessMap: silverPbr.roughnessMap, metalnessMap: silverPbr.metalnessMap, aoMap: silverPbr.aoMap,
+      roughness: 0.24, metalness: 0.84, envMapIntensity: 1.65,
     });
-    const braceMat = new THREE.MeshStandardMaterial({ color: 0x262c28, roughness: 0.55, metalness: 0.8 });
-    const ventMat = new THREE.MeshStandardMaterial({ color: 0xff6b00, emissive: 0xff5500, emissiveIntensity: 1.8 });
-    g.add(instanced(new THREE.BoxGeometry(1, 1, 1), steelMat, pillars));
-    g.add(instanced(new THREE.BoxGeometry(1, 1, 1), braceMat, caps));
-    g.add(instanced(new THREE.BoxGeometry(1, 1, 1), ventMat, lights));
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0x7a8592, roughness: 0.32, metalness: 0.88 });
+    const redOrbMat = new THREE.MeshStandardMaterial({ color: 0x880000, emissive: 0xff1414, emissiveIntensity: 3.0, roughness: 0.16 });
+    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xa46c1a, roughness: 0.42, metalness: 0.62 });
+    g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS * 1.02, COLUMN_RADIUS * 1.02, 1, 16), silverMat, cans));
+    g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS * 1.1, COLUMN_RADIUS * 1.1, 0.32, 16), ringMat, caps));
+    g.add(instanced(new THREE.SphereGeometry(0.36, 10, 8), redOrbMat, lights));
+    g.add(instanced(new THREE.BoxGeometry(1.15, 1, 1.15), bronzeMat, pillars));
     return g;
   }
   const canPbr = createMetalPanelPBR(style.column, 53);

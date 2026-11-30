@@ -19,11 +19,11 @@ const TAIL = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xff1e1
 const PLASMA_TIP = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.5 });
 const HELMET = new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.15, clearcoat: 1 });
 
-const WHEEL_R = 0.62;
-const WHEEL_W = 0.64;
-const TRACK_HALF = 1.06;
-const AXLE_X = [1.05, -1.0];
-const RIDE = 0.96;
+const WHEEL_R = 0.66;
+const WHEEL_W = 0.68;
+const TRACK_HALF = 1.12;
+const AXLE_X = [1.02, -0.98];
+const RIDE = 0.80;
 
 function paint(color: number): THREE.MeshPhysicalMaterial {
   return new THREE.MeshPhysicalMaterial({
@@ -136,8 +136,8 @@ export function buildMonsterTruck(color: number, variant: 'dirtDevil' | 'maraude
   lift.position.y = RIDE;
   group.add(lift);
 
-  // Sculpted lower tub + dark chassis undertray
-  lift.add(profileBody([[-1.78, 0], [1.62, 0], [1.88, 0.24], [1.78, 0.58], [-1.72, 0.62], [-1.88, 0.3]], 1.88, body));
+  // Sculpted lower tub + dark chassis undertray (compact muscular silhouette)
+  lift.add(profileBody([[-1.68, 0.04], [1.62, 0.04], [1.9, 0.28], [1.76, 0.68], [-1.68, 0.68], [-1.82, 0.32]], 1.94, body));
   const undertray = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.18, 1.45), DARK);
   undertray.position.set(-0.05, -0.08, 0);
   lift.add(undertray);

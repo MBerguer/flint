@@ -23,37 +23,6 @@ function isClearOfRoad(track: TrackGeometry, x: number, y: number, minDist = 11.
   return true;
 }
 
-function buildChem6Prop(variant: number): THREE.Group {
-  const g = new THREE.Group();
-  const steel = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.75, roughness: 0.35 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.5 });
-  const toxic = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 1.4, roughness: 0.2 });
-  const warn = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.6 });
-
-  if (variant % 2 === 0) {
-    // Tall smoking refinery tower with glowing toxic pipe ring
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.2, 18, 8), steel);
-    tower.position.y = 9;
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 1.2, 8), warn);
-    collar.position.y = 14.5;
-    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 6, 8), dark);
-    stack.position.set(0.6, 20, 0);
-    const vat = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 3.2, 10), toxic);
-    vat.position.set(-2.0, 13.5, 0.8);
-    g.add(tower, collar, stack, vat);
-  } else {
-    // Glowing green chemical tank silo on steel legs
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 14, 10), dark);
-    tank.position.y = 7;
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 2.8, 10), toxic);
-    core.position.y = 13.5;
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(2.3, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), steel);
-    cap.position.y = 14;
-    g.add(tank, core, cap);
-  }
-  return g;
-}
-
 function buildDrakonisProp(variant: number, floaters: THREE.Object3D[]): THREE.Group {
   const g = new THREE.Group();
   const crystal = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 1.3, roughness: 0.2, metalness: 0.5 });
@@ -224,6 +193,11 @@ export function buildPlanetWorldScenery(planet: PlanetType, track: TrackGeometry
   group.name = `world-scenery-${planet}`;
   const floaters: THREE.Object3D[] = [];
 
+  if (planet === 'chem6') {
+    // Chem VI uses authentic 1:1 SNES architecture (silver cylinders, bronze pillars, armored turrets) — no neon silos
+    return { group, update(): void {} };
+  }
+
   const step = Math.max(1, Math.floor(track.samples.length / 22));
   let variant = 0;
 
@@ -240,8 +214,7 @@ export function buildPlanetWorldScenery(planet: PlanetType, track: TrackGeometry
       if (!isClearOfRoad(track, px, py, 11.5)) continue;
 
       let prop: THREE.Group;
-      if (planet === 'chem6') prop = buildChem6Prop(variant);
-      else if (planet === 'drakonis') prop = buildDrakonisProp(variant, floaters);
+      if (planet === 'drakonis') prop = buildDrakonisProp(variant, floaters);
       else if (planet === 'bogmire') prop = buildBogmireProp(variant);
       else if (planet === 'newMojave') prop = buildNewMojaveProp(variant);
       else if (planet === 'nho') prop = buildNhoProp(variant);

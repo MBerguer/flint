@@ -33,16 +33,8 @@ try {
   const info = await page.evaluate(() => {
     const g = window.__game;
     g.setManual(true);
-    g.setAutopilot(true);
-    // Advance past countdown + into action under a gantry arch
-    g.step(210);
-    const snap = g.snapshot();
-    const p = snap.player;
-    // Trigger textured FBM fire/smoke explosion + muzzle flash + mine ahead of the pack
-    g.fireWeapon?.(0);
-    g.spawnMine?.({ x: p.x + Math.cos(p.heading) * 7, y: p.y + Math.sin(p.heading) * 7 }, p.z);
-    g.triggerExplosion?.({ x: p.x + Math.cos(p.heading) * 4.5, y: p.y + Math.sin(p.heading) * 4.5 - 2.2 }, p.z);
-    g.step(4);
+    // Stay right on the start grid (matching docs/reference/snes-start-grid.png 1:1!)
+    g.step(2);
     const canvases = [...document.querySelectorAll('canvas')].map((c) => {
       const r = c.getBoundingClientRect();
       return { id: c.id, w: c.width, h: c.height, rw: r.width, rh: r.height, disp: getComputedStyle(c).display };
@@ -55,9 +47,12 @@ try {
     };
   });
 
-  // Let live rAF loop render several frames so WebGPU WGSL pipelines finish compiling and present!
-  await page.evaluate(() => window.__game.setManual(false));
-  await page.waitForTimeout(900);
+  // Let live rAF loop render frames so WebGPU WGSL + dirt_devil.glb finish loading while cars remain on the grid!
+  await page.waitForTimeout(1100);
+  await page.evaluate(() => {
+    window.__game.step(1);
+  });
+  await page.waitForTimeout(300);
   console.log('CAPTURE_INFO:', JSON.stringify(info));
   console.log('PAGE_ERRORS:', JSON.stringify(errors));
   await page.screenshot({ path: '.run/shots/latest-chem6-ps5.png', animations: 'disabled', timeout: 15_000 });

@@ -35,103 +35,105 @@ function buildHighPolyDirtDevil() {
 
   const bodyGroup = new THREE.Group();
   bodyGroup.name = 'bodyGroup';
-  bodyGroup.position.y = 0.96;
+  bodyGroup.position.y = 0.80;
   root.add(bodyGroup);
 
-  // 1. Sculpted beveled buggy chassis tub
+  // 1. Compact, squat & muscular beveled buggy chassis tub (faithful to SNES Dirt Devil)
   const shape = new THREE.Shape();
-  const pts = [[-1.78, 0.02], [1.62, 0.02], [1.92, 0.24], [1.78, 0.58], [0.55, 0.62], [-0.95, 0.64], [-1.76, 0.6], [-1.9, 0.28]];
+  const pts = [[-1.68, 0.04], [1.62, 0.04], [1.9, 0.28], [1.76, 0.68], [0.5, 0.72], [-0.95, 0.72], [-1.68, 0.66], [-1.82, 0.32]];
   pts.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)));
   shape.closePath();
-  const tubGeo = new THREE.ExtrudeGeometry(shape, { depth: 1.62, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.11, bevelSegments: 4 });
-  tubGeo.translate(0, 0, -0.81);
+  const tubGeo = new THREE.ExtrudeGeometry(shape, { depth: 1.72, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.11, bevelSegments: 4 });
+  tubGeo.translate(0, 0, -0.86);
   const tub = new THREE.Mesh(tubGeo, paintMat);
   tub.name = 'body_paint_tub';
   bodyGroup.add(tub);
 
-  // Raised sculpted hood cowl
-  const hoodGeo = new THREE.BoxGeometry(1.15, 0.14, 1.08);
+  // Broad muscular hood cowl (covers x=1.3 at world z=1.5 for crisp painted silhouette)
+  const hoodGeo = new THREE.BoxGeometry(1.18, 0.16, 1.22);
   const hood = new THREE.Mesh(hoodGeo, paintMat);
   hood.name = 'body_paint_hood';
-  hood.position.set(1.02, 0.64, 0);
-  hood.rotation.z = -0.06;
+  hood.position.set(1.12, 0.72, 0);
+  hood.rotation.z = -0.05;
   bodyGroup.add(hood);
 
+  // Exposed chrome V8 supercharger blower bursting out of the center hood
+  const blowerBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.56), gunmetalMat);
+  blowerBase.position.set(0.68, 0.82, 0);
+  bodyGroup.add(blowerBase);
+  const hoodBlower = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.48), chromeMat);
+  hoodBlower.position.set(0.68, 0.96, 0);
+  bodyGroup.add(hoodBlower);
+  const blowerScoop = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.15, 0.42), springMat);
+  blowerScoop.position.set(0.92, 0.98, 0);
+  bodyGroup.add(blowerScoop);
+
   // Undertray skid chassis
-  const undertray = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.18, 1.48), carbonMat);
-  undertray.position.set(-0.04, -0.08, 0);
+  const undertray = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.18, 1.54), carbonMat);
+  undertray.position.set(-0.04, -0.06, 0);
   bodyGroup.add(undertray);
 
   // Flared wheel-arch fenders
-  const fenderGeo = new THREE.BoxGeometry(1.22, 0.16, 0.26);
-  for (const x of [1.05, -1.0]) {
+  const fenderGeo = new THREE.BoxGeometry(1.24, 0.16, 0.28);
+  for (const x of [1.02, -0.98]) {
     for (const side of [-1, 1]) {
       const f = new THREE.Mesh(fenderGeo, carbonMat);
-      f.position.set(x, 0.46, side * 1.0);
+      f.position.set(x, 0.5, side * 1.04);
       bodyGroup.add(f);
     }
   }
 
-  // 2. Curved tubular spaceframe roll cage (real smooth TubeGeometry bends!)
+  // 2. Low, compact tubular chrome roll cage (sleek, never tall/boxy)
   for (const side of [-1, 1]) {
-    const z = side * 0.66;
+    const z = side * 0.68;
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.56, 0.58, z),
-      new THREE.Vector3(0.28, 1.48, z),
-      new THREE.Vector3(-0.74, 1.5, z),
-      new THREE.Vector3(-1.12, 0.62, z),
+      new THREE.Vector3(0.42, 0.68, z),
+      new THREE.Vector3(0.18, 1.24, z),
+      new THREE.Vector3(-0.72, 1.26, z),
+      new THREE.Vector3(-1.08, 0.68, z),
     ]);
-    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.062, 10, false), chromeMat));
+    bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.06, 10, false), chromeMat));
   }
-  for (const x of [0.24, -0.7]) {
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 1.36, 10), chromeMat);
+  for (const x of [0.16, -0.68]) {
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 10), chromeMat);
     bar.rotation.x = Math.PI / 2;
-    bar.position.set(x, 1.5, 0);
+    bar.position.set(x, 1.26, 0);
     bodyGroup.add(bar);
   }
 
-  // Roof LED off-road lightbar
-  const barHousing = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 1.08), gunmetalMat);
-  barHousing.position.set(0.26, 1.61, 0);
+  // Compact roof off-road lightbar
+  const barHousing = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 1.04), gunmetalMat);
+  barHousing.position.set(0.18, 1.35, 0);
   bodyGroup.add(barHousing);
-  const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.075, 0.94), lampMat);
-  ledStrip.position.set(0.34, 1.61, 0);
+  const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.065, 0.92), lampMat);
+  ledStrip.position.set(0.26, 1.35, 0);
   bodyGroup.add(ledStrip);
 
   // Cockpit, bucket seat & driver helmet
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.48, 1.1), carbonMat);
-  seat.position.set(-0.34, 0.78, 0);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 1.12), carbonMat);
+  seat.position.set(-0.34, 0.84, 0);
   bodyGroup.add(seat);
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), helmetMat);
-  helmet.position.set(-0.2, 1.24, 0);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 14), helmetMat);
+  helmet.position.set(-0.22, 1.1, 0);
   bodyGroup.add(helmet);
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.34), visorMat);
-  visor.position.set(-0.02, 1.24, 0);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.09, 0.32), visorMat);
+  visor.position.set(-0.04, 1.1, 0);
   bodyGroup.add(visor);
 
-  // 3. Exposed supercharged V8 engine + curved twin exhaust headers + carbon rear wing
-  const v8 = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.3, 0.76), gunmetalMat);
-  v8.position.set(-1.18, 0.74, 0);
+  // 3. Rear V8 deck & curved twin chrome exhaust headers (no tall spoiler)
+  const v8 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.26, 0.82), gunmetalMat);
+  v8.position.set(-1.18, 0.78, 0);
   bodyGroup.add(v8);
-  const blower = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.46), chromeMat);
-  blower.position.set(-1.14, 0.96, 0);
-  bodyGroup.add(blower);
+  const rearBlower = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.52), chromeMat);
+  rearBlower.position.set(-1.16, 0.94, 0);
+  bodyGroup.add(rearBlower);
   for (const side of [-1, 1]) {
     const exhCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-1.1, 0.72, side * 0.42),
-      new THREE.Vector3(-1.32, 0.88, side * 0.74),
-      new THREE.Vector3(-1.44, 1.48, side * 0.8),
+      new THREE.Vector3(-1.08, 0.74, side * 0.46),
+      new THREE.Vector3(-1.32, 0.86, side * 0.78),
+      new THREE.Vector3(-1.44, 1.24, side * 0.84),
     ]);
     bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(exhCurve, 14, 0.072, 10, false), chromeMat));
-  }
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 1.76), carbonMat);
-  wing.position.set(-1.6, 1.32, 0);
-  wing.rotation.z = -0.18;
-  bodyGroup.add(wing);
-  for (const wz of [-0.58, 0.58]) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.06), gunmetalMat);
-    p.position.set(-1.56, 0.98, wz);
-    bodyGroup.add(p);
   }
 
   // Front bash plate, bumpers, grille, headlights, taillights & twin VK Plasma cannons
@@ -167,11 +169,11 @@ function buildHighPolyDirtDevil() {
     bodyGroup.add(hook);
   }
 
-  // 4. Sculpted Lathe tires + 16 knobby treads + 6-spoke machined chrome beadlock rims + coil-over helical springs
-  const wheelR = 0.62;
-  const wheelW = 0.64;
+  // 4. Oversized knobby monster tires + bright deep-dish chrome rims + coil-over helical springs
+  const wheelR = 0.66;
+  const wheelW = 0.68;
   const wheelNames = [['wheel_fl', 'wheel_fr'], ['wheel_rl', 'wheel_rr']];
-  const axleX = [1.05, -1.0];
+  const axleX = [1.02, -0.98];
 
   // Helical coil-over spring curve
   const coilPts = [];
@@ -197,7 +199,7 @@ function buildHighPolyDirtDevil() {
 
       const w = new THREE.Group();
       w.name = wheelNames[ai][si];
-      w.position.set(x, wheelR, side * 1.06);
+      w.position.set(x, wheelR, side * 1.12);
       w.rotation.order = 'YXZ';
       w.rotation.y = Math.PI / 2;
 
@@ -212,13 +214,13 @@ function buildHighPolyDirtDevil() {
         lug.rotation.x = -a;
         w.add(lug);
       }
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(wheelR * 0.56, wheelR * 0.56, wheelW + 0.03, 22), chromeMat);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(wheelR * 0.62, wheelR * 0.62, wheelW + 0.04, 22), chromeMat);
       rim.rotation.z = Math.PI / 2;
       w.add(rim);
-      const dish = new THREE.Mesh(new THREE.CylinderGeometry(wheelR * 0.44, wheelR * 0.44, wheelW + 0.05, 18), gunmetalMat);
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(wheelR * 0.48, wheelR * 0.48, wheelW + 0.06, 18), chromeMat);
       dish.rotation.z = Math.PI / 2;
       w.add(dish);
-      const spokeGeo = new THREE.BoxGeometry(wheelW + 0.07, wheelR * 0.84, 0.07);
+      const spokeGeo = new THREE.BoxGeometry(wheelW + 0.08, wheelR * 0.92, 0.09);
       for (let s = 0; s < 3; s++) {
         const sp = new THREE.Mesh(spokeGeo, chromeMat);
         sp.rotation.x = (s / 3) * Math.PI;
