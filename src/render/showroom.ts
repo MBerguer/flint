@@ -25,33 +25,47 @@ export function buildShowroom(): ShowroomHandle {
   const group = new THREE.Group();
   group.name = 'showroom';
 
-  // Ground turntable stage
+  // Studio backdrop floor so showroom never shows muddy brown void
+  const studioFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(180, 180),
+    new THREE.MeshStandardMaterial({ color: 0x080c14, roughness: 0.85, metalness: 0.2 }),
+  );
+  studioFloor.rotation.x = -Math.PI / 2;
+  studioFloor.position.y = -0.02;
+  group.add(studioFloor);
+
+  // Glossy obsidian studio stage for crisp WebGPU SSR vehicle reflections
   const stage = new THREE.Mesh(
-    new THREE.BoxGeometry(32, 1, 14),
-    new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.4, metalness: 0.6 }),
+    new THREE.BoxGeometry(32, 1.0, 14),
+    new THREE.MeshStandardMaterial({ color: 0x101520, roughness: 0.14, metalness: 0.86, envMapIntensity: 1.4 }),
   );
   stage.position.set(0, 0.5, 0);
   stage.receiveShadow = true;
   group.add(stage);
 
-  // Decorative border trim
+  // Sleek glowing cyan neon trim tucked cleanly around the outer perimeter (never covering stage top!)
   const trim = new THREE.Mesh(
-    new THREE.BoxGeometry(32.4, 0.2, 14.4),
-    new THREE.MeshStandardMaterial({ color: 0x4a90e2, emissive: 0x1d4ed8, emissiveIntensity: 0.6 }),
+    new THREE.BoxGeometry(32.4, 0.14, 14.4),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.8, roughness: 0.2 }),
   );
-  trim.position.set(0, 1.05, 0);
+  trim.position.set(0, 0.86, 0);
   group.add(trim);
 
   const carBuilders = [buildDirtDevil, buildMarauder, buildAirBlade, buildBattleTrak, buildHavac];
   const cars: CarMeshHandle[] = [];
   const spacing = 5.8;
   const startX = -((carBuilders.length - 1) * spacing) / 2;
+  const padGeo = new THREE.CylinderGeometry(2.35, 2.55, 0.08, 28);
+  const padMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.22, metalness: 0.9 });
 
   carBuilders.forEach((builder, i) => {
     const car = builder(SHOWROOM_COLORS[i]!);
     const x = startX + i * spacing;
-    car.group.position.set(x, 1.05, 0);
-    // Slight angle so isometric camera captures both front and side silhouette
+    const pad = new THREE.Mesh(padGeo, padMat);
+    pad.position.set(x, 1.02, 0);
+    pad.receiveShadow = true;
+    group.add(pad);
+    car.group.position.set(x, 1.06, 0);
     car.group.rotation.y = -Math.PI / 6;
     group.add(car.group);
     cars.push(car);

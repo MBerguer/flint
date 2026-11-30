@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CarMeshHandle } from './carMesh';
-import { attachDirtDevilGlb } from './glbCarLoader';
+import { attachCarGlb } from './glbCarLoader';
 
 /**
  * High-detail monster-truck racers (Dirt Devil & Marauder) faithful to docs/ART-TARGET.md:
@@ -294,6 +294,6 @@ export function buildMonsterTruck(color: number, variant: 'dirtDevil' | 'maraude
     }
   }
   const handle: CarMeshHandle = { group, wheels, bodyGroup: lift };
-  if (variant === 'dirtDevil') attachDirtDevilGlb(handle, color);
+  attachCarGlb(variant, handle, color);
   return handle;
 }

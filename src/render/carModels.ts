@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CarMeshHandle } from './carMesh';
 import { buildMonsterTruck } from './monsterTruck';
+import { attachCarGlb } from './glbCarLoader';
 
 export type CarModelType = 'dirtDevil' | 'marauder' | 'airBlade' | 'battleTrak' | 'havac';
 
@@ -161,7 +162,9 @@ export function buildAirBlade(color: number): CarMeshHandle {
       group.add(wGroup);
     }
   }
-  return { group, wheels, bodyGroup: body };
+  const handle: CarMeshHandle = { group, wheels, bodyGroup: body };
+  attachCarGlb('airBlade', handle, color);
+  return handle;
 }
 
 /** 4. Battle Trak: sloped armored assault tank with turret, twin missile pods, and heavy treads. */
@@ -236,7 +239,9 @@ export function buildBattleTrak(color: number): CarMeshHandle {
       group.add(roller);
     }
   }
-  return { group, wheels, bodyGroup: body };
+  const handle: CarMeshHandle = { group, wheels, bodyGroup: body };
+  attachCarGlb('battleTrak', handle, color);
+  return handle;
 }
 
 /** 5. Havac: multi-layered futuristic combat saucer with Sundog Beam cannons and twin plasma nacelles. */
@@ -309,7 +314,9 @@ export function buildHavac(color: number): CarMeshHandle {
   glowRing.position.y = 0.36;
   body.add(glowRing);
 
-  return { group, wheels: [], bodyGroup: body };
+  const handle: CarMeshHandle = { group, wheels: [], bodyGroup: body };
+  attachCarGlb('havac', handle, color);
+  return handle;
 }
 
 /** Factory dispatcher for any car model. */
