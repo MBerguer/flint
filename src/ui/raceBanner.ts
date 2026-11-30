@@ -26,16 +26,16 @@ export function createRaceBanner(parent: HTMLElement, cb: RaceBannerCallbacks): 
   banner.style.cssText = `
     display: none;
     position: fixed;
-    top: 86px;
+    top: 14px;
     left: 50%;
     transform: translateX(-50%);
-    padding: 10px 20px;
+    padding: 7px 16px;
     background: rgba(6, 11, 24, 0.86);
     border: 3px outset #facc15;
     border-radius: 4px;
     color: #facc15;
     font-family: 'Press Start 2P', monospace;
-    font-size: 16px;
+    font-size: 14px;
     text-shadow: 0 2px 0 #7f1d1d, 0 0 12px rgba(250, 204, 21, 0.8);
     letter-spacing: 2px;
     pointer-events: none;

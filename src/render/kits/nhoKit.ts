@@ -312,12 +312,12 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
       dummy.updateMatrix();
       iceMatrices.push(dummy.matrix.clone());
 
-      // Compact jagged glacial ice crystals tucked along the rim (matching race_nho.png without blocking the road)
-      if (rng() > 0.35) {
-        at(f, edge + side * (1.3 + rng() * 0.65), top - 0.15 + rng() * 0.45, p);
+      // Organic ice shards embedded into the cliff face (irregular spacing & height, never floating diamonds)
+      if (rng() > 0.52) {
+        at(f, edge + side * (1.55 + rng() * 0.75), top - 1.15 + rng() * 0.65, p);
         dummy.position.set(p.x, p.y, p.z);
-        dummy.rotation.set((rng() - 0.5) * 0.45, rng() * Math.PI * 2, (rng() - 0.5) * 0.45);
-        dummy.scale.set(0.65 + rng() * 0.45, 0.75 + rng() * 0.65, 0.65 + rng() * 0.45);
+        dummy.rotation.set((rng() - 0.5) * 0.42, rng() * Math.PI * 2, (rng() - 0.5) * 0.42);
+        dummy.scale.set(0.65 + rng() * 0.55, 1.1 + rng() * 1.1, 0.65 + rng() * 0.55);
         dummy.updateMatrix();
         crystalMatrices.push(dummy.matrix.clone());
       }
@@ -350,7 +350,7 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
   };
 
   addInst(new THREE.DodecahedronGeometry(1.15, 0), iceBlockMat, iceMatrices);
-  addInst(new THREE.OctahedronGeometry(1.0, 0), crystalMat, crystalMatrices);
+  addInst(new THREE.CylinderGeometry(0.18, 0.82, 2.2, 6), crystalMat, crystalMatrices);
   addInst(new THREE.SphereGeometry(1.0, 10, 7), snowBankMat, snowMatrices);
 
   g.add(buildCheckerStartLine(track));

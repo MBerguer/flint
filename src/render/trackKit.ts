@@ -3,21 +3,15 @@ import { PLATEAU_BASE } from '../data/tuning';
 import { TILE, type TrackGeometry, type TrackSample } from '../sim/track';
 import { toThree } from './coords';
 import type { TrackKitStyle } from './trackStyles';
-import { createGroundPBR, createMetalPanelPBR } from './textures';
+import { createGroundPBR } from './textures';
 import { createChem6RoadPbr2K, createChem6MetalPbr2K, createChem6SilverCylinderPbr2K, createChem6GroundPbr2K } from './chem6Pbr';
-import { createPlanetRoadPbr, type OtherPlanet } from './planetPbr';
-import { createPlanetGroundMaterial, createPlanetWallMaterial } from './planetSurfacePbr';
+import { createPlanetGroundMaterial } from './planetSurfacePbr';
 import { buildNhoTrackKit, createNhoSnowGroundMaterial } from './kits/nhoKit';
-import { CHEM6_KIT, DRAKONIS_KIT, BOGMIRE_KIT, NEW_MOJAVE_KIT, NHO_KIT, INFERNO_KIT } from './trackStyles';
-
-function planetOfStyle(style: TrackKitStyle): OtherPlanet | null {
-  if (style === DRAKONIS_KIT) return 'drakonis';
-  if (style === BOGMIRE_KIT) return 'bogmire';
-  if (style === NEW_MOJAVE_KIT) return 'newMojave';
-  if (style === NHO_KIT) return 'nho';
-  if (style === INFERNO_KIT) return 'inferno';
-  return null;
-}
+import { buildNewMojaveTrackKit } from './kits/newMojaveKit';
+import { buildBogmireTrackKit } from './kits/bogmireKit';
+import { buildDrakonisTrackKit } from './kits/drakonisKit';
+import { buildInfernoTrackKit } from './kits/infernoKit';
+import { DRAKONIS_KIT, BOGMIRE_KIT, NEW_MOJAVE_KIT, NHO_KIT, INFERNO_KIT } from './trackStyles';
 
 export type { TrackKitStyle } from './trackStyles';
 export {
@@ -34,9 +28,7 @@ export const CURB_WIDTH = 0.6;
 export const CURB_HEIGHT = 0.7;
 const STUD_EVERY = 1.2;
 const SPIKE_EVERY = 2;
-const COLUMN_EVERY = 2.4;
 const COLUMN_RADIUS = 0.95;
-const TIER_HEIGHT = 4;
 const ROAD_LIFT = 0.02;
 
 interface Frame {
@@ -137,29 +129,25 @@ function buildRoad(track: TrackGeometry, style: TrackKitStyle): THREE.Mesh {
     quad(pos, v[0], v[1], v[2], v[3]);
     for (const p of [v[0], v[1], v[2], v[0], v[2], v[3]]) uv.push(...uvOf(p));
   });
-  const isChem6 = style === CHEM6_KIT;
-  const otherPlanet = planetOfStyle(style);
-  const pbr = isChem6 ? createChem6RoadPbr2K() : createPlanetRoadPbr(otherPlanet ?? 'drakonis');
-  const emissiveMap = 'emissiveMap' in pbr ? (pbr.emissiveMap as THREE.CanvasTexture | undefined) : undefined;
+  const pbr = createChem6RoadPbr2K();
   const mat = new THREE.MeshStandardMaterial({
     map: pbr.map,
     normalMap: pbr.normalMap,
-    normalScale: new THREE.Vector2(otherPlanet === 'nho' ? 0.9 : 1.25, otherPlanet === 'nho' ? 0.9 : 1.25),
+    normalScale: new THREE.Vector2(1.25, 1.25),
     roughnessMap: pbr.roughnessMap,
     metalnessMap: pbr.metalnessMap,
     aoMap: pbr.aoMap,
     aoMapIntensity: 0.85,
-    ...(emissiveMap ? { emissive: 0xffffff, emissiveMap, emissiveIntensity: otherPlanet === 'inferno' ? 2.1 : 1.35 } : {}),
-    roughness: otherPlanet === 'nho' ? 0.72 : 0.92,
-    metalness: otherPlanet === 'nho' ? 0.35 : isChem6 ? 0.65 : 0.45,
-    envMapIntensity: otherPlanet === 'nho' ? 1.45 : 1.15,
+    roughness: 0.92,
+    metalness: 0.65,
+    envMapIntensity: 1.15,
   });
   const m = mesh(pos, mat, uv);
   m.name = 'road';
   return m;
 }
 
-function buildCurbsAndWalls(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
+function buildCurbsAndWalls(track: TrackGeometry): THREE.Group {
   const curb: number[] = [];
   const curbUv: number[] = [];
   const wall: number[] = [];
@@ -192,15 +180,15 @@ function buildCurbsAndWalls(track: TrackGeometry, style: TrackKitStyle): THREE.G
     }
   });
   const g = new THREE.Group();
-  const isChem6 = style === CHEM6_KIT;
-  const otherPlanet = planetOfStyle(style);
-  const curbPbr = isChem6 ? createChem6MetalPbr2K() : createMetalPanelPBR(style.curb, 17);
-  const curbMat = 'normalMap' in curbPbr
-    ? new THREE.MeshStandardMaterial({ map: curbPbr.map, normalMap: curbPbr.normalMap, roughnessMap: curbPbr.roughnessMap, metalnessMap: curbPbr.metalnessMap, aoMap: curbPbr.aoMap, roughness: 0.65, metalness: 0.88, side: THREE.DoubleSide })
-    : new THREE.MeshStandardMaterial({ map: curbPbr.map, bumpMap: curbPbr.bumpMap, bumpScale: 0.06, roughnessMap: curbPbr.roughnessMap, roughness: 0.38, metalness: 0.72, side: THREE.DoubleSide });
-  const wallMat = isChem6
-    ? (() => { const w = createChem6MetalPbr2K(); return new THREE.MeshStandardMaterial({ map: w.map, normalMap: w.normalMap, roughnessMap: w.roughnessMap, metalnessMap: w.metalnessMap, aoMap: w.aoMap, roughness: 0.8, metalness: 0.6, side: THREE.DoubleSide }); })()
-    : createPlanetWallMaterial(otherPlanet ?? 'drakonis', THREE.DoubleSide);
+  const metalPbr = createChem6MetalPbr2K();
+  const curbMat = new THREE.MeshStandardMaterial({
+    map: metalPbr.map, normalMap: metalPbr.normalMap, roughnessMap: metalPbr.roughnessMap,
+    metalnessMap: metalPbr.metalnessMap, aoMap: metalPbr.aoMap, roughness: 0.65, metalness: 0.88, side: THREE.DoubleSide,
+  });
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: metalPbr.map, normalMap: metalPbr.normalMap, roughnessMap: metalPbr.roughnessMap,
+    metalnessMap: metalPbr.metalnessMap, aoMap: metalPbr.aoMap, roughness: 0.8, metalness: 0.6, side: THREE.DoubleSide,
+  });
   const curbMesh = mesh(curb, curbMat, curbUv);
   const wallMesh = mesh(wall, wallMat, wallUv);
   // only the road shows car shadows; shadow lookups on the tall walls are pure cost
@@ -249,9 +237,8 @@ function buildStudsAndSpikes(track: TrackGeometry, style: TrackKitStyle): THREE.
   return g;
 }
 
-function buildColumns(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
-  const isChem6 = style === CHEM6_KIT;
-  const step = isChem6 ? 3.2 : COLUMN_EVERY;
+function buildChem6Columns(track: TrackGeometry): THREE.Group {
+  const step = 3.2;
   const cans: THREE.Matrix4[] = [];
   const caps: THREE.Matrix4[] = [];
   const lights: THREE.Matrix4[] = [];
@@ -260,88 +247,51 @@ function buildColumns(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
   const lastCanPos: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null];
   let colIdx = 0;
   everyStep(track, step, (f) => {
-    if (f.s.z > 2.5) return; // keep overpass bridges clear underneath for the lower road
+    if (f.s.z > 2.5) return;
     colIdx++;
     for (const side of [1, -1]) {
       const sideIdx = side === 1 ? 0 : 1;
       const edge = side * (f.s.width / 2);
       const top = f.z - 0.35;
-      if (isChem6) {
-        // 1:1 snes-start-grid.png: giant brushed silver-chrome riveted steel cylinders + interleaved bronze vertical pillars + 3 vertical glowing red lights!
-        const cylH = Math.max(top, 1);
-        at(f, edge + side * (COLUMN_RADIUS * 0.65), cylH / 2, p);
-        const prev = lastCanPos[sideIdx];
-        // Prevent inner-corner overlap & coplanar top-cap z-fighting on tight turns
-        if (prev && Math.hypot(p.x - prev.x, p.z - prev.z) < 2.1) continue;
-        lastCanPos[sideIdx] = p.clone();
-        cans.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(new THREE.Matrix4().makeScale(1, cylH, 1)));
-        // Riveted collar rings on each giant silver cylinder
-        for (const ringZ of [top - 1.2, top - 4.8, top - 8.4]) {
-          if (ringZ < 0.5) continue;
-          at(f, edge + side * (COLUMN_RADIUS * 0.65), ringZ, p);
-          caps.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z));
-        }
-        // Every 3rd cylinder has the iconic 3 vertical glowing red dome lights (snes-start-grid.png!)
-        if (colIdx % 3 === 0) {
-          for (const lz of [top - 1.8, top - 3.3, top - 4.8]) {
-            if (lz < 0.8) continue;
-            at(f, edge + side * (COLUMN_RADIUS * 1.66), lz, p);
-            lights.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z));
-          }
-        }
-        // Interleaved vertical golden-bronze pillar slightly below cylinder cap (zero coplanar z-fighting)
-        const pillarH = Math.max(cylH - 0.16, 0.8);
-        const tangent = toThree(-f.ny, f.nx, 0, new THREE.Vector3()).multiplyScalar(step * 0.5);
-        at(f, edge + side * (COLUMN_RADIUS * 0.68), pillarH / 2, p);
-        pillars.push(new THREE.Matrix4().makeTranslation(p.x + tangent.x, p.y, p.z + tangent.z).multiply(new THREE.Matrix4().makeScale(1, pillarH, 1)));
-        continue;
-      }
-      for (let tier = 0; top - (tier + 1) * TIER_HEIGHT > -TIER_HEIGHT * 0.5; tier++) {
-        const cz = top - tier * TIER_HEIGHT - TIER_HEIGHT / 2;
-        at(f, edge + side * (COLUMN_RADIUS * 0.55), cz, p);
-        cans.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z));
-        at(f, edge + side * (COLUMN_RADIUS * 0.55), cz + TIER_HEIGHT / 2 - 0.2, p);
+      const cylH = Math.max(top, 1);
+      at(f, edge + side * (COLUMN_RADIUS * 0.65), cylH / 2, p);
+      const prev = lastCanPos[sideIdx];
+      if (prev && Math.hypot(p.x - prev.x, p.z - prev.z) < 2.1) continue;
+      lastCanPos[sideIdx] = p.clone();
+      cans.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(new THREE.Matrix4().makeScale(1, cylH, 1)));
+      for (const ringZ of [top - 1.2, top - 4.8, top - 8.4]) {
+        if (ringZ < 0.5) continue;
+        at(f, edge + side * (COLUMN_RADIUS * 0.65), ringZ, p);
         caps.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z));
-        for (const dz of [0.45, -0.45]) {
-          at(f, edge + side * (COLUMN_RADIUS * 1.5), cz + 0.7, p);
-          const along = toThree(-f.ny, f.nx, 0, new THREE.Vector3()).multiplyScalar(dz);
-          lights.push(new THREE.Matrix4().makeTranslation(p.x + along.x, p.y, p.z + along.z));
+      }
+      if (colIdx % 3 === 0) {
+        for (const lz of [top - 1.8, top - 3.3, top - 4.8]) {
+          if (lz < 0.8) continue;
+          at(f, edge + side * (COLUMN_RADIUS * 1.66), lz, p);
+          lights.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z));
         }
       }
-      const pillarTop = f.z - 0.6;
-      at(f, edge + side * 0.25, pillarTop / 2, p);
-      pillars.push(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(new THREE.Matrix4().makeScale(1, Math.max(pillarTop, 0.1), 1)));
+      const pillarH = Math.max(cylH - 0.16, 0.8);
+      const tangent = toThree(-f.ny, f.nx, 0, new THREE.Vector3()).multiplyScalar(step * 0.5);
+      at(f, edge + side * (COLUMN_RADIUS * 0.68), pillarH / 2, p);
+      pillars.push(new THREE.Matrix4().makeTranslation(p.x + tangent.x, p.y, p.z + tangent.z).multiply(new THREE.Matrix4().makeScale(1, pillarH, 1)));
     }
   });
   const g = new THREE.Group();
-  if (isChem6) {
-    const silverPbr = createChem6SilverCylinderPbr2K();
-    const silverMat = new THREE.MeshStandardMaterial({
-      color: 0xf4f7fa,
-      map: silverPbr.map, normalMap: silverPbr.normalMap, normalScale: new THREE.Vector2(1.1, 1.1),
-      roughnessMap: silverPbr.roughnessMap, metalnessMap: silverPbr.metalnessMap, aoMap: silverPbr.aoMap,
-      roughness: 0.24, metalness: 0.84, envMapIntensity: 1.65,
-    });
-    const ringMat = new THREE.MeshStandardMaterial({ color: 0x7a8592, roughness: 0.32, metalness: 0.88 });
-    const redOrbMat = new THREE.MeshStandardMaterial({ color: 0x880000, emissive: 0xff1414, emissiveIntensity: 3.0, roughness: 0.16 });
-    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xa46c1a, roughness: 0.42, metalness: 0.62 });
-    g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS * 1.02, COLUMN_RADIUS * 1.02, 1, 16), silverMat, cans));
-    g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS * 1.1, COLUMN_RADIUS * 1.1, 0.32, 16), ringMat, caps));
-    g.add(instanced(new THREE.SphereGeometry(0.36, 10, 8), redOrbMat, lights));
-    g.add(instanced(new THREE.BoxGeometry(1.15, 1, 1.15), bronzeMat, pillars));
-    return g;
-  }
-  const otherPlanet = planetOfStyle(style);
-  const canMat = otherPlanet
-    ? createPlanetWallMaterial(otherPlanet)
-    : (() => { const c = createMetalPanelPBR(style.column, 53); return new THREE.MeshStandardMaterial({ map: c.map, bumpMap: c.bumpMap, bumpScale: 0.08, roughnessMap: c.roughnessMap, roughness: 0.32, metalness: 0.85 }); })();
-  const capMat = new THREE.MeshStandardMaterial({ color: style.wall, roughness: 0.45, metalness: 0.7 });
-  const lightMat = new THREE.MeshStandardMaterial({ color: style.columnLight, emissive: style.columnLight, emissiveIntensity: 2.2 });
-  const pillarMat = new THREE.MeshStandardMaterial({ color: style.pillar, roughness: 0.75, metalness: 0.3 });
-  g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS, COLUMN_RADIUS, TIER_HEIGHT - 0.5, 12), canMat, cans));
-  g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS * 1.05, COLUMN_RADIUS * 1.05, 0.35, 12, 1, true), capMat, caps));
-  g.add(instanced(new THREE.BoxGeometry(0.3, 0.3, 0.3), lightMat, lights));
-  g.add(instanced(new THREE.BoxGeometry(0.9, 1, 0.9), pillarMat, pillars));
+  const silverPbr = createChem6SilverCylinderPbr2K();
+  const silverMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f7fa,
+    map: silverPbr.map, normalMap: silverPbr.normalMap, normalScale: new THREE.Vector2(1.1, 1.1),
+    roughnessMap: silverPbr.roughnessMap, metalnessMap: silverPbr.metalnessMap, aoMap: silverPbr.aoMap,
+    roughness: 0.24, metalness: 0.84, envMapIntensity: 1.65,
+  });
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x7a8592, roughness: 0.32, metalness: 0.88 });
+  const redOrbMat = new THREE.MeshStandardMaterial({ color: 0x880000, emissive: 0xff1414, emissiveIntensity: 3.0, roughness: 0.16 });
+  const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xa46c1a, roughness: 0.42, metalness: 0.62 });
+  g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS * 1.02, COLUMN_RADIUS * 1.02, 1, 16), silverMat, cans));
+  g.add(instanced(new THREE.CylinderGeometry(COLUMN_RADIUS * 1.1, COLUMN_RADIUS * 1.1, 0.32, 16), ringMat, caps));
+  g.add(instanced(new THREE.SphereGeometry(0.36, 10, 8), redOrbMat, lights));
+  g.add(instanced(new THREE.BoxGeometry(1.15, 1, 1.15), bronzeMat, pillars));
   return g;
 }
 
@@ -363,12 +313,16 @@ function buildStartLine(track: TrackGeometry): THREE.Mesh {
 
 export function buildTrackKit(track: TrackGeometry, style: TrackKitStyle): THREE.Group {
   if (style === NHO_KIT) return buildNhoTrackKit(track);
+  if (style === NEW_MOJAVE_KIT) return buildNewMojaveTrackKit(track);
+  if (style === BOGMIRE_KIT) return buildBogmireTrackKit(track);
+  if (style === DRAKONIS_KIT) return buildDrakonisTrackKit(track);
+  if (style === INFERNO_KIT) return buildInfernoTrackKit(track);
   const g = new THREE.Group();
   g.name = 'track-kit';
   g.add(buildRoad(track, style));
-  g.add(buildCurbsAndWalls(track, style));
+  g.add(buildCurbsAndWalls(track));
   g.add(buildStudsAndSpikes(track, style));
-  g.add(buildColumns(track, style));
+  g.add(buildChem6Columns(track));
   g.add(buildStartLine(track));
   return g;
 }
