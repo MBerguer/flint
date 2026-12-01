@@ -131,7 +131,10 @@ export function updateCar(handle: CarMeshHandle, car: CarState, dt: number, alph
   handle.group.position.copy(toThree(x, y, z, updatePosScratch));
   handle.group.rotation.y = heading;
   const spin = (carSpeed(car) * dt) / 0.35;
-  for (const wheel of handle.wheels) wheel.rotation.x += spin;
+  for (const wheel of handle.wheels) {
+    if (wheel.rotation.order !== 'YXZ') wheel.rotation.order = 'YXZ';
+    wheel.rotation.x += spin;
+  }
 
   if (handle.visualPhysics && handle.bodyGroup) {
     handle.bodyGroup.position.y = handle.visualPhysics.baseBodyY + handle.visualPhysics.bounceY;

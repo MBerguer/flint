@@ -55,14 +55,17 @@ export function attachCarGlb(model: CarModelType, handle: CarMeshHandle, color: 
       clearcoatRoughness: 0.06,
     });
 
-    const newWheels: THREE.Object3D[] = [];
+    const wheelMap = new Map<string, THREE.Object3D>();
     let newBody: THREE.Group | undefined;
 
     clone.traverse((obj) => {
       if (obj.name === 'bodyGroup' && obj instanceof THREE.Group) {
         newBody = obj;
       } else if (obj.name.startsWith('wheel_')) {
-        newWheels.push(obj);
+        // glTF imports quaternions with default 'XYZ' Euler order; restore 'YXZ' so wheel.rotation.x spins on the axle!
+        obj.rotation.order = 'YXZ';
+        obj.rotation.set(0, Math.PI / 2, 0);
+        wheelMap.set(obj.name, obj);
       }
       if (obj instanceof THREE.Mesh) {
         obj.castShadow = true;
@@ -72,6 +75,17 @@ export function attachCarGlb(model: CarModelType, handle: CarMeshHandle, color: 
         }
       }
     });
+
+    // Preserve deterministic [fl, fr, rl, rr] order so front-wheel steering always targets the front axle
+    const orderedWheelNames = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'];
+    const newWheels: THREE.Object3D[] = [];
+    for (const wn of orderedWheelNames) {
+      const w = wheelMap.get(wn);
+      if (w) newWheels.push(w);
+    }
+    for (const [wn, w] of wheelMap) {
+      if (!orderedWheelNames.includes(wn)) newWheels.push(w);
+    }
 
     const keepShadow = handle.shadow;
     for (let i = handle.group.children.length - 1; i >= 0; i--) {
