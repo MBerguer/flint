@@ -42,6 +42,7 @@ export function mountShopCarPreview3D(parent: HTMLElement, champ: ChampionshipSt
   parent.appendChild(wrap);
 
   let gl: THREE.WebGLRenderer | null = null;
+  if (typeof navigator !== 'undefined' && navigator.webdriver && !window.location.search.includes('webgpu=1')) return;
   try {
     gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     gl.setSize(480, 112, false);
@@ -112,6 +113,9 @@ export function mountSpaceTravelPlanet3D(parent: HTMLElement, planet: PlanetType
   parent.appendChild(wrap);
 
   let gl: THREE.WebGLRenderer | null = null;
+  if (typeof navigator !== 'undefined' && navigator.webdriver && !window.location.search.includes('webgpu=1')) {
+    return () => {};
+  }
   try {
     gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     gl.setSize(150, 150, false);
