@@ -1,6 +1,6 @@
 // src/ui/customMusicPicker.ts - In-game F/X button to load local MP3/OGG/WAV tracks interleaved with CC0 soundtrack
 
-import { addRuntimeCustomTracks, clearRuntimeCustomTracks, getActivePlaylist } from '../audio/customPack';
+import { addRuntimeCustomTracks, clearRuntimeCustomTracks, getActivePlaylist, ORIGINAL_TRACK_COUNT } from '../audio/customPack';
 import type { AudioSystem } from '../audio/audioSystem';
 
 export function createCustomMusicRow(audio: AudioSystem): HTMLElement {
@@ -29,8 +29,13 @@ export function createCustomMusicRow(audio: AudioSystem): HTMLElement {
 
   const updateLabel = () => {
     const customCount = getActivePlaylist().filter((t) => t.source === 'custom').length;
-    loadBtn.innerText =
-      customCount > 0 ? `CUSTOM MUSIC: ${customCount} (INTERLEAVED)` : 'LOAD CUSTOM MUSIC (MP3)';
+    if (customCount >= ORIGINAL_TRACK_COUNT) {
+      loadBtn.innerText = `CUSTOM MUSIC: ${customCount} (100% CUSTOM)`;
+    } else if (customCount > 0) {
+      loadBtn.innerText = `CUSTOM MUSIC: ${customCount}/${ORIGINAL_TRACK_COUNT} (+CC0)`;
+    } else {
+      loadBtn.innerText = 'LOAD CUSTOM MUSIC (MP3)';
+    }
   };
 
   loadBtn.onclick = () => input.click();

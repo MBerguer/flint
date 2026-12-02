@@ -5,3 +5,4 @@ docs/reference/
 test-results/
 public/assets/custom-audio/music/
 public/assets/custom-audio/voice/
+public/assets/custom-audio/manifest.local.json

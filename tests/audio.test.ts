@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mapEventToSfx, mapEventToLarryPhrase, calculateEngineFrequency, calculateGearShiftFrequency } from '../src/audio/soundMap';
 import { AudioSystem } from '../src/audio/audioSystem';
-import { interleaveTracks, ROYALTY_FREE_TRACKS, type PlaylistTrack } from '../src/audio/customPack';
+import { buildPlaylist, ORIGINAL_TRACK_COUNT, ROYALTY_FREE_TRACKS, type PlaylistTrack } from '../src/audio/customPack';
 import type { SimEvent } from '../src/sim/events';
 
 describe('audio sound mapping', () => {
@@ -163,20 +163,46 @@ describe('audio system options & muting', () => {
     expect(() => audio.sfx.play('sfx_ram')).not.toThrow();
   });
 
-  it('plays only royalty-free CC0 tracks by default and interleaves custom tracks 1-by-1 when present', () => {
-    expect(ROYALTY_FREE_TRACKS.length).toBeGreaterThanOrEqual(6);
-    const defaultList = interleaveTracks([], ROYALTY_FREE_TRACKS);
-    expect(defaultList).toEqual(ROYALTY_FREE_TRACKS);
+  it('enforces ORIGINAL_TRACK_COUNT threshold, fixed signature opener, and shuffled tail', () => {
+    expect(ORIGINAL_TRACK_COUNT).toBe(5);
+    expect(ROYALTY_FREE_TRACKS.length).toBeGreaterThanOrEqual(ORIGINAL_TRACK_COUNT);
 
-    const custom: PlaylistTrack[] = [
-      { title: 'ASSPERA - GAMBETA', url: 'blob:1', source: 'custom' },
-      { title: 'ASSPERA - PARTIENDO CABEZAS', url: 'blob:2', source: 'custom' },
+    // Deterministic RNG helper to test shuffling repeatability vs variation
+    let seed = 1;
+    const rngA = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    // 1) 0 custom tracks -> only CC0 royalty-free, index 0 always fixed punchy opener
+    const defaultList = buildPlaylist([], ROYALTY_FREE_TRACKS, rngA);
+    expect(defaultList).toHaveLength(ROYALTY_FREE_TRACKS.length);
+    expect(defaultList[0]).toEqual(ROYALTY_FREE_TRACKS[0]);
+    expect(defaultList.every((t) => t.source === 'royalty-free')).toBe(true);
+
+    // 2) < ORIGINAL_TRACK_COUNT custom tracks -> padded with CC0 up to ORIGINAL_TRACK_COUNT, fixed opener
+    const twoCustom: PlaylistTrack[] = [
+      { title: 'ASSPERA - PARTIENDO CABEZAS', url: 'blob:1', source: 'custom' },
+      { title: 'ASSPERA - GAMBETA', url: 'blob:2', source: 'custom' },
     ];
-    const mixed = interleaveTracks(custom, ROYALTY_FREE_TRACKS);
-    expect(mixed[0]!.source).toBe('custom');
-    expect(mixed[1]!.source).toBe('royalty-free');
-    expect(mixed[2]!.source).toBe('custom');
-    expect(mixed[3]!.source).toBe('royalty-free');
-    expect(mixed).toHaveLength(custom.length + ROYALTY_FREE_TRACKS.length);
+    const padded = buildPlaylist(twoCustom, ROYALTY_FREE_TRACKS, rngA);
+    expect(padded).toHaveLength(ORIGINAL_TRACK_COUNT);
+    expect(padded[0]).toEqual(twoCustom[0]);
+    expect(padded.filter((t) => t.source === 'custom')).toHaveLength(2);
+    expect(padded.filter((t) => t.source === 'royalty-free')).toHaveLength(ORIGINAL_TRACK_COUNT - 2);
+
+    // 3) >= ORIGINAL_TRACK_COUNT custom tracks (e.g. 8) -> 100% custom (zero CC0), loops over all, fixed opener
+    const fullCustom: PlaylistTrack[] = Array.from({ length: 8 }, (_, i) => ({
+      title: `ASSPERA TRACK ${i + 1}`,
+      url: `blob:${i + 1}`,
+      source: 'custom' as const,
+    }));
+    const customOnlyA = buildPlaylist(fullCustom, ROYALTY_FREE_TRACKS, () => 0.1);
+    const customOnlyB = buildPlaylist(fullCustom, ROYALTY_FREE_TRACKS, () => 0.9);
+    expect(customOnlyA).toHaveLength(8);
+    expect(customOnlyA.every((t) => t.source === 'custom')).toBe(true);
+    expect(customOnlyA[0]).toEqual(fullCustom[0]);
+    expect(customOnlyB[0]).toEqual(fullCustom[0]);
+    expect(customOnlyA.slice(1).map((t) => t.title)).not.toEqual(customOnlyB.slice(1).map((t) => t.title));
   });
 });
