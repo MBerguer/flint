@@ -73,14 +73,17 @@ export class IsoCamera {
   }
 
   resize(aspect: number): void {
-    this.aspect = aspect;
-    const h = this.viewHeight / 2;
+    const safeAspect = Math.max(0.35, Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 9);
+    this.aspect = safeAspect;
+    // Keep desktop 16:9 identical (17 * 1.77 = 30.2 > 22), while preventing extreme zoom-in on narrow/portrait phones
+    const effectiveH = Math.max(this.viewHeight, 22 / safeAspect);
+    const h = effectiveH / 2;
     this.camera.left = -h * this.aspect;
     this.camera.right = h * this.aspect;
     this.camera.top = h;
     this.camera.bottom = -h;
     this.camera.updateProjectionMatrix();
-    this.chaseCamera.aspect = aspect;
+    this.chaseCamera.aspect = safeAspect;
     this.chaseCamera.updateProjectionMatrix();
   }
 

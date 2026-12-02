@@ -46,7 +46,7 @@ export class ScreenManager {
 
     this.overlay = document.createElement('div');
     this.overlay.id = 'flow-container';
-    this.overlay.style.cssText = `position:fixed;inset:0;width:100vw;height:100vh;background:#030712;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,0.35) 0px,rgba(0,0,0,0.35) 2px,transparent 2px,transparent 4px);pointer-events:auto;font-family:'Press Start 2P',monospace;user-select:none;z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;padding:16px;`;
+    this.overlay.style.cssText = `position:fixed;inset:0;width:100%;height:100%;background:#030712;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,0.35) 0px,rgba(0,0,0,0.35) 2px,transparent 2px,transparent 4px);pointer-events:auto;font-family:'Press Start 2P',monospace;user-select:none;z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top,12px)) max(16px,env(safe-area-inset-right,16px)) max(12px,env(safe-area-inset-bottom,12px)) max(16px,env(safe-area-inset-left,16px));overflow:hidden;`;
     this.container.appendChild(this.overlay);
     this.render();
   }
@@ -107,7 +107,7 @@ export class ScreenManager {
 
   private createCard(title: string, width = '520px', glowTitle = false): { box: HTMLElement; body: HTMLElement } {
     const box = document.createElement('div');
-    box.style.cssText = `background:rgba(8,15,30,0.88);backdrop-filter:blur(3px);border:4px outset #3b82f6;border-radius:4px;box-shadow:inset 0 0 18px rgba(0,30,80,0.85),0 0 36px rgba(0,0,0,0.92);padding:22px;width:${width};max-width:95vw;max-height:90vh;overflow-y:auto;color:#fff;display:flex;flex-direction:column;gap:14px;text-align:center;box-sizing:border-box;`;
+    box.style.cssText = `background:rgba(8,15,30,0.88);backdrop-filter:blur(3px);border:4px outset #3b82f6;border-radius:4px;box-shadow:inset 0 0 18px rgba(0,30,80,0.85),0 0 36px rgba(0,0,0,0.92);padding:18px;width:${width};max-width:94vw;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#fff;display:flex;flex-direction:column;gap:12px;text-align:center;box-sizing:border-box;`;
     const h = document.createElement('div');
     h.innerText = title;
     if (glowTitle) h.className = 'rnr-logo-title';

@@ -87,9 +87,9 @@ export class Renderer {
       });
     }
 
-    window.addEventListener('resize', () => {
-      const w = container.clientWidth;
-      const h = container.clientHeight;
+    const handleResize = () => {
+      const w = Math.max(1, container.clientWidth || window.innerWidth);
+      const h = Math.max(1, container.clientHeight || window.innerHeight);
       this.gl.setSize(w, h);
       this.webgpu?.setSize(w, h);
       this.iso.resize(w / h);
@@ -97,6 +97,13 @@ export class Renderer {
       if (this.composer) {
         this.composer.setSize(w, h);
       }
+    };
+    window.addEventListener('resize', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', () => {
+      handleResize();
+      setTimeout(handleResize, 150);
+      setTimeout(handleResize, 400);
     });
   }
 

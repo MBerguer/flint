@@ -3,7 +3,7 @@
   "short_name": "Flint Racer",
   "description": "Isometric vehicular combat racing remake of Rock n' Roll Racing (1993) with 36 tracks, 6 planets, and heavy rock soundtrack.",
   "start_url": "/?flow=1",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "landscape",
   "background_color": "#050814",
   "theme_color": "#050814",
