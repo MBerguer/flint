@@ -1,4 +1,5 @@
 import type { AudioSystem } from '../audio/audioSystem';
+import { createCustomMusicRow } from './customMusicPicker';
 import { loadSettings, saveSettings, type CameraMode, type HudStyle, type QualityPreset } from '../core/storage';
 import type { GameEdition, TeamMode } from '../sim/edition2027';
 import {
@@ -153,19 +154,8 @@ export function createOptionsOverlay(
   qualityBtn.id = 'quality-toggle-btn';
   qualityBtn.setAttribute('role', 'button');
   qualityBtn.tabIndex = 0;
-  qualityBtn.style.cssText = `
-    background: #1e293b;
-    border: 2px outset #60a5fa;
-    border-radius: 4px;
-    color: #fff;
-    font-family: inherit;
-    font-size: 9px;
-    padding: 10px;
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    box-sizing: border-box;
-  `;
+  qualityBtn.style.cssText = 'background:#1e293b;border:2px outset #60a5fa;border-radius:4px;color:#fff;font-family:inherit;font-size:9px;padding:10px;cursor:pointer;display:flex;justify-content:space-between;box-sizing:border-box;';
+  box.appendChild(createCustomMusicRow(audio));
   const updateQualityLabel = () => {
     qualityBtn.innerHTML = `<span>QUALITY</span><span style="color: ${QUALITY_COLORS[currentQuality]}">${currentQuality.toUpperCase()}</span>`;
   };

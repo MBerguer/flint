@@ -1,0 +1,10 @@
+{
+  "tracks": [
+    { "title": "SILVER BULLET (CC0)", "url": "/assets/audio/music/01_silver_bullet.mp3" },
+    { "title": "METAL OVERDRIVE (CC0)", "url": "/assets/audio/music/02_metal_energetic.mp3" },
+    { "title": "ARCADE METAL CLIMAX (CC0)", "url": "/assets/audio/music/03_arcade_metal.mp3" },
+    { "title": "SYMPHONIC METAL (CC0)", "url": "/assets/audio/music/04_symphonic_metal.mp3" },
+    { "title": "HEAVY METAL RAMPAGE (CC0)", "url": "/assets/audio/music/05_heavy_metal_rampage.mp3" },
+    { "title": "FIGHT FOR METAL (CC0)", "url": "/assets/audio/music/06_fight_rock_metal.mp3" }
+  ]
+}

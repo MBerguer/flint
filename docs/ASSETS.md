@@ -29,3 +29,14 @@ All assets in this repository are either procedurally generated in code or origi
 | Package | Description | Licence |
 |---|---|---|
 | `@fontsource/press-start-2p` | Retro 8-bit/16-bit arcade pixel font | SIL Open Font License 1.1 |
+
+## Royalty-Free CC0 Hard Rock & Heavy Metal Soundtrack (`public/assets/audio/music/`)
+
+| File | Track | Author / Source | Licence |
+|---|---|---|---|
+| `01_silver_bullet.mp3` | Silver Bullet | Vitalezzz — https://opengameart.org/content/silver-bullet | CC0 1.0 (Public Domain) |
+| `02_metal_energetic.mp3` | Metal Song - Energetic | The Real Monoton Artist (tinyworlds) — https://opengameart.org/content/metal-song-energetic | CC0 1.0 (Public Domain) |
+| `03_arcade_metal.mp3` | Synth/Metal Climax Theme | gradoa — https://opengameart.org/content/synthmetal-climax-theme | CC0 1.0 (Public Domain) |
+| `04_symphonic_metal.mp3` | Boss Battle #2 (Symphonic Metal) | nene — https://opengameart.org/content/boss-battle-2-symphonic-metal | CC0 1.0 (Public Domain) |
+| `05_heavy_metal_rampage.mp3` | Boss Battle #9 (Metal) | nene — https://opengameart.org/content/boss-battle-9-metal | CC0 1.0 (Public Domain) |
+| `06_fight_rock_metal.mp3` | Fight for a Better Future (Rock/Metal) | nene — https://opengameart.org/content/fight-for-better-future-rockmetal | CC0 1.0 (Public Domain) |

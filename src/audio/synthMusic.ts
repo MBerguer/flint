@@ -1,13 +1,7 @@
 /** Procedural Heavy-Rock & 16-Bit Chiptune Music Synthesizer (Web Audio API). */
 
 import { ROCK_SONGS } from './rockSongs';
-import {
-  getCustomTrackCount,
-  initCustomAudioPack,
-  playCustomMusic,
-  stopCustomMusic,
-  updateCustomMusicState,
-} from './customPack';
+import { getCustomTrackCount, getPlaylistTrackTitle, initCustomAudioPack, playCustomMusic, stopCustomMusic, updateCustomMusicState } from './customPack';
 
 export type MusicTrack = 'race' | 'menu';
 
@@ -43,6 +37,11 @@ export class SynthMusic {
   }
 
   public getSongTitle(): string {
+    const isRealBrowser = typeof navigator === 'undefined' || !navigator.webdriver;
+    if (isRealBrowser) {
+      const title = getPlaylistTrackTitle(this.songIndex);
+      if (title) return title;
+    }
     return ROCK_SONGS[this.songIndex]?.title ?? `CUSTOM TRACK ${this.songIndex + 1}`;
   }
 

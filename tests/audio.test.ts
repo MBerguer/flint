@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mapEventToSfx, mapEventToLarryPhrase, calculateEngineFrequency, calculateGearShiftFrequency } from '../src/audio/soundMap';
 import { AudioSystem } from '../src/audio/audioSystem';
+import { interleaveTracks, ROYALTY_FREE_TRACKS, type PlaylistTrack } from '../src/audio/customPack';
 import type { SimEvent } from '../src/sim/events';
 
 describe('audio sound mapping', () => {
@@ -160,5 +161,22 @@ describe('audio system options & muting', () => {
 
     expect(() => audio.sfx.play('sfx_drift')).not.toThrow();
     expect(() => audio.sfx.play('sfx_ram')).not.toThrow();
+  });
+
+  it('plays only royalty-free CC0 tracks by default and interleaves custom tracks 1-by-1 when present', () => {
+    expect(ROYALTY_FREE_TRACKS.length).toBeGreaterThanOrEqual(6);
+    const defaultList = interleaveTracks([], ROYALTY_FREE_TRACKS);
+    expect(defaultList).toEqual(ROYALTY_FREE_TRACKS);
+
+    const custom: PlaylistTrack[] = [
+      { title: 'ASSPERA - GAMBETA', url: 'blob:1', source: 'custom' },
+      { title: 'ASSPERA - PARTIENDO CABEZAS', url: 'blob:2', source: 'custom' },
+    ];
+    const mixed = interleaveTracks(custom, ROYALTY_FREE_TRACKS);
+    expect(mixed[0]!.source).toBe('custom');
+    expect(mixed[1]!.source).toBe('royalty-free');
+    expect(mixed[2]!.source).toBe('custom');
+    expect(mixed[3]!.source).toBe('royalty-free');
+    expect(mixed).toHaveLength(custom.length + ROYALTY_FREE_TRACKS.length);
   });
 });
