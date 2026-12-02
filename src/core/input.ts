@@ -5,6 +5,8 @@ export class KeyboardInput {
   private readonly down = new Set<string>();
   /** Inputs injected by the debug API override the keyboard for that player. */
   private readonly overrides = new Map<number, InputState>();
+  /** Live touch-screen arcade controls for player 0 on mobile/tablet devices. */
+  private touch: InputState | null = null;
 
   constructor(target?: { addEventListener: (type: string, listener: (e: { code: string }) => void) => void }) {
     const t = target || (typeof window !== 'undefined' ? window : undefined);
@@ -18,6 +20,10 @@ export class KeyboardInput {
   setOverride(player: number, input: InputState | null): void {
     if (input) this.overrides.set(player, input);
     else this.overrides.delete(player);
+  }
+
+  setTouchInput(input: InputState | null): void {
+    this.touch = input;
   }
 
   read(player: number): InputState {
@@ -59,13 +65,14 @@ export class KeyboardInput {
       }
     }
 
+    const tc = player === 0 ? this.touch : null;
     return {
-      throttle: gpThrottle || ((k(b.up) ? 1 : 0) - (k(b.down) ? 1 : 0)),
-      steer: gpSteer || ((k(b.left) ? 1 : 0) - (k(b.right) ? 1 : 0)),
-      fire: gpFire || k(b.fire),
-      drop: gpDrop || k(b.drop),
-      boost: gpBoost || k(b.boost),
-      hardTurn: gpHard || k(b.hard),
+      throttle: gpThrottle || tc?.throttle || ((k(b.up) ? 1 : 0) - (k(b.down) ? 1 : 0)),
+      steer: gpSteer || tc?.steer || ((k(b.left) ? 1 : 0) - (k(b.right) ? 1 : 0)),
+      fire: gpFire || Boolean(tc?.fire) || k(b.fire),
+      drop: gpDrop || Boolean(tc?.drop) || k(b.drop),
+      boost: gpBoost || Boolean(tc?.boost) || k(b.boost),
+      hardTurn: gpHard || Boolean(tc?.hardTurn) || k(b.hard),
     };
   }
 }

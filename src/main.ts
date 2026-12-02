@@ -27,6 +27,7 @@ import { applyCarStats } from './sim/carStats';
 import { buildRaceSession, syncRaceSession, updateSessionVisuals, handleSessionCombatFx, type RaceSessionState } from './core/raceSession';
 import { ReplayController, bindRaceHotkeys } from './core/replay';
 import { onlineArena, gatherRaceInputs } from './net/arenaRuntime';
+import { mountMobileLifecycle } from './core/mobileLifecycle';
 
 const bootStartTime = typeof performance !== 'undefined' ? performance.now() : 0;
 let bootDurationMs = 0;
@@ -169,13 +170,9 @@ const raceBanner = createRaceBanner(uiRoot, {
   onQuitToTitle: () => { audio.stopEngine(); screenManager.setScreen('title'); audio.setMusicTrack('menu'); },
 });
 
-if (isFlow) {
-  screenManager.setScreen('title');
-  audio.setMusicTrack('menu');
-} else {
-  screenManager.setScreen('race');
-  audio.setMusicTrack('race');
-}
+const mobile = mountMobileLifecycle(uiRoot, input, audio);
+if (isFlow) { screenManager.setScreen('title'); audio.setMusicTrack('menu'); }
+else { screenManager.setScreen('race'); audio.setMusicTrack('race'); }
 
 window.addEventListener('click', () => audio.startMusic(), { once: true });
 window.addEventListener('keydown', () => audio.startMusic(), { once: true });
@@ -227,6 +224,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
     return;
   }
   const isRacing = screenManager.getScreen() === 'race';
+  mobile.setRacing(isRacing && !isShowroom);
   if (!isRacing && !isShowroom) {
     audio.stopEngine();
     renderer.setCanvasVisible(false);

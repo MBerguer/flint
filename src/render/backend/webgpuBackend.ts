@@ -20,13 +20,15 @@ export interface WebGpuBackendHandle {
   dispose(): void;
 }
 
-/** True when real browser WebGPU should be used (always fallback to WebGL2 for headless Playwright unless ?webgpu=1). */
+/** True when real desktop browser WebGPU should be used (mobile defaults to 60fps WebGL2 unless ?webgpu=1). */
 export function shouldUseWebGpu(): boolean {
   if (typeof navigator === 'undefined' || !('gpu' in navigator) || !navigator.gpu) return false;
   const qs = typeof window !== 'undefined' ? window.location.search : '';
   if (qs.includes('webgl=1')) return false;
   if (qs.includes('webgpu=1')) return true;
-  return !navigator.webdriver;
+  if (navigator.webdriver) return false;
+  const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  return !isMobile;
 }
 
 interface MrtAwareMaterial {
