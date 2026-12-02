@@ -1,4 +1,4 @@
-// src/ui/touchControls.ts - Responsive mobile/tablet arcade touch overlay with multi-touch & iOS safe areas
+// src/ui/touchControls.ts - Mobile/tablet arcade controls: left GAS/combat + right draggable analog joystick
 
 import type { InputState } from '../sim/types';
 
@@ -17,8 +17,7 @@ export function isTouchDevice(): boolean {
 }
 
 interface PadState {
-  left: boolean;
-  right: boolean;
+  steer: number; // +1 left .. -1 right
   gas: boolean;
   brake: boolean;
   fire: boolean;
@@ -26,13 +25,7 @@ interface PadState {
   boost: boolean;
 }
 
-function makeButton(
-  label: string,
-  sub: string,
-  bg: string,
-  border: string,
-  size: string,
-): HTMLDivElement {
+function makeButton(label: string, sub: string, bg: string, border: string, size: string): HTMLDivElement {
   const btn = document.createElement('div');
   btn.setAttribute('role', 'button');
   btn.style.cssText = `
@@ -40,15 +33,16 @@ function makeButton(
     color:#fff;font-family:'Press Start 2P',monospace;font-size:10px;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
     user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:auto;
-    box-shadow:0 4px 16px rgba(0,0,0,0.45);transition:transform 0.05s,opacity 0.05s;opacity:0.84;
+    box-shadow:0 4px 16px rgba(0,0,0,0.45);transition:transform 0.05s,opacity 0.05s;opacity:0.86;
   `;
-  btn.innerHTML = `<span>${label}</span>${sub ? `<span style="font-size:7px;opacity:0.8">${sub}</span>` : ''}`;
+  btn.innerHTML = `<span>${label}</span>${sub ? `<span style="font-size:7px;opacity:0.82">${sub}</span>` : ''}`;
   return btn;
 }
 
 /**
- * Mounts an ergonomic landscape touch controller (left: steer + drift/brake, right: gas + fire/mine/nitro)
- * plus a portrait rotate hint. Automatically disabled on desktop/headless browsers unless `?touch=1`.
+ * Mounts mobile racing controls:
+ * - Left: GAS pedal, BRAKE/DRIFT, and FIRE / MINE / NITRO combat buttons
+ * - Right: real draggable analog steering joystick (continuous -1..+1 steer)
  */
 export function createTouchControls(
   parent: HTMLElement,
@@ -59,59 +53,79 @@ export function createTouchControls(
     return { enabled: false, setVisible: () => {}, destroy: () => {} };
   }
 
-  const state: PadState = {
-    left: false,
-    right: false,
-    gas: false,
-    brake: false,
-    fire: false,
-    drop: false,
-    boost: false,
-  };
+  const state: PadState = { steer: 0, gas: false, brake: false, fire: false, drop: false, boost: false };
 
   const emit = () => {
     onInput({
       throttle: (state.gas ? 1 : 0) - (state.brake ? 1 : 0),
-      steer: (state.left ? 1 : 0) - (state.right ? 1 : 0),
+      steer: state.steer,
       fire: state.fire,
       drop: state.drop,
       boost: state.boost,
-      hardTurn: state.brake && (state.left || state.right),
+      hardTurn: state.brake && Math.abs(state.steer) > 0.25,
     });
   };
 
   const root = document.createElement('div');
   root.id = 'touch-controls';
   root.style.cssText = `
-    position:fixed;inset:0;display:none;pointer-events:none;z-index:45;
-    padding:env(safe-area-inset-top,8px) max(14px,env(safe-area-inset-right,14px))
-            max(14px,env(safe-area-inset-bottom,14px)) max(14px,env(safe-area-inset-left,14px));
+    position:fixed;inset:0;display:none;pointer-events:none;z-index:45;touch-action:none;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   `;
 
-  // Left cluster: Steer Left / Right + Brake/Drift
+  // LEFT CLUSTER: Combat row (FIRE / MINE / NITRO) + GAS + BRAKE/DRIFT
   const leftCluster = document.createElement('div');
-  leftCluster.style.cssText = 'position:absolute;left:max(14px,env(safe-area-inset-left,14px));bottom:max(16px,env(safe-area-inset-bottom,16px));display:flex;flex-direction:column;gap:10px;align-items:flex-start;';
-  const steerRow = document.createElement('div');
-  steerRow.style.cssText = 'display:flex;gap:12px;';
-
-  const btnLeft = makeButton('◀', '', 'rgba(15,23,42,0.72)', 'rgba(56,189,248,0.75)', 'width:76px;height:76px;font-size:22px');
-  const btnRight = makeButton('▶', '', 'rgba(15,23,42,0.72)', 'rgba(56,189,248,0.75)', 'width:76px;height:76px;font-size:22px');
-  const btnBrake = makeButton('DRIFT', 'BRAKE', 'rgba(127,29,29,0.72)', 'rgba(248,113,113,0.75)', 'width:164px;height:44px');
-  steerRow.append(btnLeft, btnRight);
-  leftCluster.append(btnBrake, steerRow);
-
-  // Right cluster: Combat row (FIRE / MINE / NITRO) + large GAS pedal
-  const rightCluster = document.createElement('div');
-  rightCluster.style.cssText = 'position:absolute;right:max(14px,env(safe-area-inset-right,14px));bottom:max(16px,env(safe-area-inset-bottom,16px));display:flex;flex-direction:column;gap:10px;align-items:flex-end;';
+  leftCluster.style.cssText = `
+    position:absolute;left:max(14px,env(safe-area-inset-left,14px));
+    bottom:max(16px,env(safe-area-inset-bottom,16px));
+    display:flex;flex-direction:column;gap:10px;align-items:flex-start;touch-action:none;
+  `;
   const combatRow = document.createElement('div');
-  combatRow.style.cssText = 'display:flex;gap:10px;';
-
-  const btnFire = makeButton('FIRE', 'PLASMA', 'rgba(14,116,144,0.78)', 'rgba(56,189,248,0.9)', 'width:68px;height:56px');
-  const btnDrop = makeButton('MINE', 'DROP', 'rgba(180,83,9,0.78)', 'rgba(251,191,36,0.9)', 'width:68px;height:56px');
-  const btnBoost = makeButton('NITRO', 'JUMP', 'rgba(161,98,7,0.82)', 'rgba(250,204,21,0.95)', 'width:68px;height:56px');
-  const btnGas = makeButton('GAS', 'HOLD', 'rgba(21,128,61,0.82)', 'rgba(74,222,128,0.95)', 'width:152px;height:66px;font-size:13px');
+  combatRow.style.cssText = 'display:flex;gap:8px;touch-action:none;';
+  const btnFire = makeButton('FIRE', 'PLASMA', 'rgba(14,116,144,0.8)', 'rgba(56,189,248,0.92)', 'width:66px;height:52px');
+  const btnDrop = makeButton('MINE', 'DROP', 'rgba(180,83,9,0.8)', 'rgba(251,191,36,0.92)', 'width:66px;height:52px');
+  const btnBoost = makeButton('NITRO', 'JUMP', 'rgba(161,98,7,0.84)', 'rgba(250,204,21,0.95)', 'width:66px;height:52px');
   combatRow.append(btnFire, btnDrop, btnBoost);
-  rightCluster.append(combatRow, btnGas);
+
+  const pedalRow = document.createElement('div');
+  pedalRow.style.cssText = 'display:flex;gap:10px;align-items:center;touch-action:none;';
+  const btnGas = makeButton('GAS', 'HOLD', 'rgba(21,128,61,0.86)', 'rgba(74,222,128,0.95)', 'width:128px;height:74px;font-size:14px');
+  const btnBrake = makeButton('DRIFT', 'BRAKE', 'rgba(127,29,29,0.8)', 'rgba(248,113,113,0.88)', 'width:76px;height:74px;font-size:9px');
+  pedalRow.append(btnGas, btnBrake);
+  leftCluster.append(combatRow, pedalRow);
+
+  // RIGHT CLUSTER: Draggable analog steering joystick
+  const JOY_SIZE = 144;
+  const KNOB_SIZE = 60;
+  const MAX_RADIUS = (JOY_SIZE - KNOB_SIZE) / 2;
+
+  const joyBase = document.createElement('div');
+  joyBase.style.cssText = `
+    position:absolute;right:max(18px,env(safe-area-inset-right,18px));
+    bottom:max(16px,env(safe-area-inset-bottom,16px));
+    width:${JOY_SIZE}px;height:${JOY_SIZE}px;border-radius:50%;
+    background:radial-gradient(circle,rgba(15,23,42,0.55) 0%,rgba(15,23,42,0.82) 100%);
+    border:2px solid rgba(56,189,248,0.82);box-shadow:0 6px 22px rgba(0,0,0,0.5),inset 0 0 18px rgba(56,189,248,0.22);
+    display:flex;align-items:center;justify-content:center;
+    pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;
+  `;
+
+  const joyArrows = document.createElement('div');
+  joyArrows.style.cssText = `
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;
+    padding:0 12px;color:rgba(148,163,184,0.55);font-family:'Press Start 2P',monospace;font-size:12px;
+    pointer-events:none;
+  `;
+  joyArrows.innerHTML = '<span>◀</span><span>▶</span>';
+
+  const joyKnob = document.createElement('div');
+  joyKnob.style.cssText = `
+    width:${KNOB_SIZE}px;height:${KNOB_SIZE}px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#7dd3fc 0%,#0284c7 65%,#0c4a6e 100%);
+    border:2px solid #e0f2fe;box-shadow:0 4px 14px rgba(0,0,0,0.6);
+    pointer-events:none;transform:translate3d(0,0,0);transition:transform 0.06s ease-out;
+  `;
+  joyBase.append(joyArrows, joyKnob);
 
   // Subtle portrait orientation hint
   const rotateHint = document.createElement('div');
@@ -123,14 +137,16 @@ export function createTouchControls(
   `;
   rotateHint.textContent = '↻ ROTATE TO LANDSCAPE FOR BEST PLAY';
 
-  const bindHold = (el: HTMLElement, key: keyof PadState) => {
+  // Multi-touch hold binding for action/pedal buttons (also prevents iOS double-tap zoom)
+  const bindHold = (el: HTMLElement, key: Exclude<keyof PadState, 'steer'>) => {
     const activePointers = new Set<number>();
     const setDown = (down: boolean) => {
       state[key] = down;
       el.style.transform = down ? 'scale(0.93)' : 'scale(1)';
-      el.style.opacity = down ? '1' : '0.84';
+      el.style.opacity = down ? '1' : '0.86';
       emit();
     };
+    el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       el.setPointerCapture?.(e.pointerId);
@@ -145,13 +161,65 @@ export function createTouchControls(
     el.addEventListener('pointercancel', release);
   };
 
-  bindHold(btnLeft, 'left');
-  bindHold(btnRight, 'right');
-  bindHold(btnBrake, 'brake');
   bindHold(btnGas, 'gas');
+  bindHold(btnBrake, 'brake');
   bindHold(btnFire, 'fire');
   bindHold(btnDrop, 'drop');
   bindHold(btnBoost, 'boost');
+
+  // Draggable analog joystick logic
+  let joyPointerId: number | null = null;
+  const resetJoystick = () => {
+    joyPointerId = null;
+    joyKnob.style.transition = 'transform 0.08s ease-out';
+    joyKnob.style.transform = 'translate3d(0,0,0)';
+    state.steer = 0;
+    emit();
+  };
+  const updateJoystick = (clientX: number, clientY: number) => {
+    const rect = joyBase.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > MAX_RADIUS) {
+      dx = (dx / dist) * MAX_RADIUS;
+      dy = (dy / dist) * MAX_RADIUS;
+    }
+    joyKnob.style.transition = 'none';
+    joyKnob.style.transform = `translate3d(${dx.toFixed(1)}px,${(dy * 0.45).toFixed(1)}px,0)`;
+    const normX = dx / MAX_RADIUS; // -1 left .. +1 right
+    const deadzone = 0.1;
+    if (Math.abs(normX) < deadzone) {
+      state.steer = 0;
+    } else {
+      const scaled = (Math.abs(normX) - deadzone) / (1 - deadzone);
+      // Sim steer: +1 = left (CCW), -1 = right (CW)
+      state.steer = normX > 0 ? -scaled : scaled;
+    }
+    emit();
+  };
+
+  joyBase.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+  joyBase.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (joyPointerId !== null) return;
+    joyPointerId = e.pointerId;
+    joyBase.setPointerCapture?.(e.pointerId);
+    updateJoystick(e.clientX, e.clientY);
+  });
+  joyBase.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    e.preventDefault();
+    updateJoystick(e.clientX, e.clientY);
+  });
+  const endJoy = (e: PointerEvent) => {
+    if (e.pointerId !== joyPointerId) return;
+    resetJoystick();
+  };
+  joyBase.addEventListener('pointerup', endJoy);
+  joyBase.addEventListener('pointercancel', endJoy);
 
   const updateOrientationHint = () => {
     const portrait = window.innerHeight > window.innerWidth;
@@ -159,7 +227,7 @@ export function createTouchControls(
   };
   window.addEventListener('resize', updateOrientationHint);
 
-  root.append(leftCluster, rightCluster, rotateHint);
+  root.append(leftCluster, joyBase, rotateHint);
   parent.appendChild(root);
 
   return {
@@ -167,8 +235,8 @@ export function createTouchControls(
     setVisible(visible: boolean) {
       root.style.display = visible ? 'block' : 'none';
       if (!visible) {
-        state.left = state.right = state.gas = state.brake = state.fire = state.drop = state.boost = false;
-        emit();
+        state.gas = state.brake = state.fire = state.drop = state.boost = false;
+        resetJoystick();
       }
       updateOrientationHint();
     },
