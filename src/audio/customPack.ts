@@ -36,6 +36,7 @@ let runtimeCustomTracks: PlaylistTrack[] = [];
 let cachedPlaylist: PlaylistTrack[] | null = null;
 let loaded = false;
 let musicEl: HTMLAudioElement | null = null;
+let voiceEl: HTMLAudioElement | null = null;
 let currentMusicUrl: string | null = null;
 let currentSlot: string | null = null;
 let onTrackEndedCb: (() => void) | null = null;
@@ -239,9 +240,11 @@ export function playCustomVoice(phrase: string, muted: boolean, volume = 0.9): b
   const url = manifest.voice[slugify(phrase)] ?? (inferred ? manifest.voice[inferred] : undefined);
   if (!url) return false;
   try {
-    const clip = new Audio(url);
-    clip.volume = Math.max(0, Math.min(1, volume));
-    clip.play().catch(() => {});
+    if (!voiceEl) voiceEl = new Audio();
+    voiceEl.src = url;
+    voiceEl.volume = Math.max(0, Math.min(1, volume));
+    voiceEl.currentTime = 0;
+    voiceEl.play().catch(() => {});
     return true;
   } catch {
     return false;

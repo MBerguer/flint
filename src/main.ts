@@ -301,6 +301,7 @@ let lastProgramCount = 0;
 const seenEvents = new Set<string>();
 const recentEvents: string[] = [];
 function logEvent(name: string): void {
+  if (recentEvents.length >= 200) recentEvents.shift();
   recentEvents.push(seenEvents.has(name) ? name : `first ${name}`);
   seenEvents.add(name);
 }

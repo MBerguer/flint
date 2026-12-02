@@ -21,20 +21,46 @@ export function computeSpatialParams(listenerPos: Vec2, sourcePos: Vec2): Spatia
   return { pan, attenuation, dx, dy };
 }
 
-/** Routes SFX through a real 3D HRTF PannerNode when supported, falling back cleanly to StereoPannerNode/GainNode. */
+export interface SpatialAudioContext {
+  readonly currentTime: number;
+  createGain(): GainNode;
+  createStereoPanner?(): StereoPannerNode;
+  createPanner?(): PannerNode;
+}
+
+/**
+ * Routes SFX through a lightweight spatialized panner + gain node that auto-disconnects after playback
+ * so long races (laps 2-4) never accumulate orphan Web Audio nodes or HRTF convolutions.
+ */
 export function createSpatialTarget(
-  ctx: AudioContext,
+  ctx: SpatialAudioContext,
   dest: AudioNode,
   spatial?: SpatialParams,
+  ttlMs = 1100,
 ): AudioNode {
   if (!spatial || (Math.abs(spatial.pan) < 0.02 && spatial.attenuation >= 0.99)) {
     return dest;
   }
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(spatial.attenuation, ctx.currentTime);
+  const cleanup = (node?: AudioNode) => {
+    if (typeof setTimeout === 'undefined') return;
+    setTimeout(() => {
+      try { node?.disconnect(); } catch { /* already disconnected */ }
+      try { gain.disconnect(); } catch { /* already disconnected */ }
+    }, ttlMs);
+  };
+  if (typeof ctx.createStereoPanner === 'function') {
+    const panner = ctx.createStereoPanner();
+    panner.pan.setValueAtTime(spatial.pan, ctx.currentTime);
+    panner.connect(gain);
+    gain.connect(dest);
+    cleanup(panner);
+    return panner;
+  }
   if (typeof ctx.createPanner === 'function') {
     const panner = ctx.createPanner();
-    panner.panningModel = 'HRTF';
+    panner.panningModel = 'equalpower';
     panner.distanceModel = 'inverse';
     panner.refDistance = 12;
     panner.maxDistance = 140;
@@ -49,16 +75,11 @@ export function createSpatialTarget(
     }
     panner.connect(gain);
     gain.connect(dest);
-    return panner;
-  }
-  if (typeof ctx.createStereoPanner === 'function') {
-    const panner = ctx.createStereoPanner();
-    panner.pan.setValueAtTime(spatial.pan, ctx.currentTime);
-    panner.connect(gain);
-    gain.connect(dest);
+    cleanup(panner);
     return panner;
   }
   gain.connect(dest);
+  cleanup();
   return gain;
 }
 

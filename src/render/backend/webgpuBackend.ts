@@ -72,6 +72,7 @@ export function createWebGpuBackend(container: HTMLElement): WebGpuBackendHandle
   let postScene: THREE.Scene | null = null;
   let csmNode: CSMShadowNode | null = null;
   let trackedSun: THREE.DirectionalLight | null = null;
+  let lastTaggedChildren = -1;
 
   const ready = renderer
     .init()
@@ -175,7 +176,10 @@ export function createWebGpuBackend(container: HTMLElement): WebGpuBackendHandle
     },
     render(scene: THREE.Scene, camera: THREE.Camera): void {
       if (!initialized) return;
-      tagNonPbrMaterialsForMrt(scene);
+      if (postScene !== scene || scene.children.length !== lastTaggedChildren) {
+        tagNonPbrMaterialsForMrt(scene);
+        lastTaggedChildren = scene.children.length;
+      }
       if (trackedSun && postCamera !== camera) {
         this.attachCsm(trackedSun, camera);
       }

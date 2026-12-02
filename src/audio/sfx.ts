@@ -22,6 +22,7 @@ export class SfxEngine {
   private engineFilter: BiquadFilterNode | null = null;
   private engineGain: GainNode | null = null;
   private engineStarted = false;
+  private lastEngineUpdate = 0;
 
   constructor(muted = false) {
     this.isMuted = muted;
@@ -83,7 +84,11 @@ export class SfxEngine {
 
   /** Immediately silences the continuous engine loop (menus, pause, death). */
   public stopEngine(): void {
-    if (this.engineGain && this.ctx) this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.025);
+    if (this.engineGain && this.ctx) {
+      const now = this.ctx.currentTime;
+      this.engineGain.gain.cancelScheduledValues(now);
+      this.engineGain.gain.setTargetAtTime(0, now, 0.025);
+    }
   }
 
   public updateEngine(speed: number, maxSpeed: number, grounded: boolean): void {
@@ -94,16 +99,22 @@ export class SfxEngine {
 
     if (this.engineOsc && this.engineSubOsc && this.engineDetuneOsc && this.engineFilter && this.engineGain) {
       const now = ctx.currentTime;
+      if (now - this.lastEngineUpdate < 0.04) return;
+      this.lastEngineUpdate = now;
       const ratio = Math.max(0, Math.min(1.2, speed / Math.max(1, maxSpeed)));
       const baseFreq = calculateGearShiftFrequency(speed, maxSpeed) * 0.52;
       const targetFreq = grounded ? baseFreq : baseFreq * 1.28;
-      this.engineOsc.frequency.setTargetAtTime(targetFreq, now, 0.045);
-      this.engineSubOsc.frequency.setTargetAtTime(targetFreq * 0.5, now, 0.045);
-      this.engineDetuneOsc.frequency.setTargetAtTime(targetFreq * 1.022, now, 0.045);
-      this.engineFilter.frequency.setTargetAtTime(180 + ratio * 820, now, 0.05);
-      this.engineNoiseFilter?.frequency.setTargetAtTime(160 + ratio * 650, now, 0.05);
+      const ramp = (param: AudioParam, val: number, tc: number) => {
+        param.cancelScheduledValues(now);
+        param.setTargetAtTime(val, now, tc);
+      };
+      ramp(this.engineOsc.frequency, targetFreq, 0.045);
+      ramp(this.engineSubOsc.frequency, targetFreq * 0.5, 0.045);
+      ramp(this.engineDetuneOsc.frequency, targetFreq * 1.022, 0.045);
+      ramp(this.engineFilter.frequency, 180 + ratio * 820, 0.05);
+      if (this.engineNoiseFilter) ramp(this.engineNoiseFilter.frequency, 160 + ratio * 650, 0.05);
       const gainLevel = speed < 0.8 ? 0.04 : 0.065 + ratio * 0.135;
-      this.engineGain.gain.setTargetAtTime(gainLevel, now, 0.05);
+      ramp(this.engineGain.gain, gainLevel, 0.05);
     }
   }
 

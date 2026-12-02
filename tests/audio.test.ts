@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { mapEventToSfx, mapEventToLarryPhrase, calculateEngineFrequency, calculateGearShiftFrequency } from '../src/audio/soundMap';
 import { AudioSystem } from '../src/audio/audioSystem';
 import { buildPlaylist, ORIGINAL_TRACK_COUNT, ROYALTY_FREE_TRACKS, type PlaylistTrack } from '../src/audio/customPack';
+import { createSpatialTarget, type SpatialAudioContext } from '../src/audio/spatialMix';
 import type { SimEvent } from '../src/sim/events';
 
 describe('audio sound mapping', () => {
@@ -204,5 +205,24 @@ describe('audio system options & muting', () => {
     expect(customOnlyA[0]).toEqual(fullCustom[0]);
     expect(customOnlyB[0]).toEqual(fullCustom[0]);
     expect(customOnlyA.slice(1).map((t) => t.title)).not.toEqual(customOnlyB.slice(1).map((t) => t.title));
+  });
+
+  it('auto-disconnects spatial SFX nodes after TTL so long races never leak Web Audio nodes', () => {
+    vi.useFakeTimers();
+    const gainDisconnect = vi.fn();
+    const panDisconnect = vi.fn();
+    const fakeCtx: SpatialAudioContext = {
+      currentTime: 0,
+      createGain: () => ({ gain: { setValueAtTime: vi.fn() }, connect: vi.fn(), disconnect: gainDisconnect }) as never,
+      createStereoPanner: () => ({ pan: { setValueAtTime: vi.fn() }, connect: vi.fn(), disconnect: panDisconnect }) as never,
+    };
+    const dest = {} as AudioNode;
+
+    createSpatialTarget(fakeCtx, dest, { pan: 0.6, attenuation: 0.7, dx: 10, dy: 5 }, 500);
+    expect(gainDisconnect).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(600);
+    expect(panDisconnect).toHaveBeenCalledTimes(1);
+    expect(gainDisconnect).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 });

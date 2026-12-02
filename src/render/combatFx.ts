@@ -71,6 +71,7 @@ export function buildCombatFx(): CombatFxHandle {
   const explosionGroups: THREE.Group[] = [];
 
   let animTime = 0;
+  const posScratch = new THREE.Vector3();
 
   function createMineMesh(): THREE.Group {
     const g = new THREE.Group();
@@ -224,7 +225,7 @@ export function buildCombatFx(): CombatFxHandle {
         if (i < numProj) {
           const p = combat.projectiles[projOffset + i]!;
           m.visible = true;
-          m.position.copy(toThree(p.pos.x, p.pos.y, p.z));
+          m.position.copy(toThree(p.pos.x, p.pos.y, p.z, posScratch));
           m.rotation.y = Math.atan2(p.vel.y, p.vel.x);
         } else {
           m.visible = false;
@@ -242,7 +243,7 @@ export function buildCombatFx(): CombatFxHandle {
         if (i < numMines) {
           const mine = combat.mines[mineOffset + i]!;
           g.visible = true;
-          const tPos = toThree(mine.pos.x, mine.pos.y, mine.z);
+          const tPos = toThree(mine.pos.x, mine.pos.y, mine.z, posScratch);
           // Floating bobbing motion & slow rotation
           g.position.set(tPos.x, tPos.y + 0.28 + Math.sin(animTime * 5 + i * 1.5) * 0.08, tPos.z);
           g.rotation.y += 1.8 * dt;
@@ -258,7 +259,7 @@ export function buildCombatFx(): CombatFxHandle {
         const p = combat.pickups[i];
         if (p && p.active && i < numPickups) {
           m.visible = true;
-          m.position.copy(toThree(p.pos.x, p.pos.y, p.z + Math.sin(animTime * 3 + i) * 0.2));
+          m.position.copy(toThree(p.pos.x, p.pos.y, p.z + Math.sin(animTime * 3 + i) * 0.2, posScratch));
           m.rotation.y += 2.0 * dt;
         } else {
           m.visible = false;
@@ -274,7 +275,7 @@ export function buildCombatFx(): CombatFxHandle {
         if (i < numExp) {
           const exp = combat.explosions[expOffset + i]!;
           g.visible = true;
-          const tPos = toThree(exp.pos.x, exp.pos.y, exp.z);
+          const tPos = toThree(exp.pos.x, exp.pos.y, exp.z, posScratch);
           g.position.set(tPos.x, tPos.y + 0.8, tPos.z);
           light.position.set(tPos.x, tPos.y + 0.8, tPos.z);
 
