@@ -22,16 +22,16 @@ export const DRIVE = {
   BRAKE: 40,
   /** Drag and rolling resistance coefficient, u/s. */
   DRAG: 0.5,
-  /** Steering turn rate, rad/s. */
-  TURN_RATE: 2.6,
+  /** Steering turn rate, rad/s (snappy 1993 RRR arcade bite). */
+  TURN_RATE: 3.8,
   /** Turn rate above 70% of vmax, rad/s. */
-  TURN_RATE_HIGH_SPEED: 1.9,
+  TURN_RATE_HIGH_SPEED: 3.1,
   /** Hard turn doubles the turn rate. */
-  HARD_TURN_MULT: 2,
+  HARD_TURN_MULT: 1.75,
   /** Hard turn costs this fraction of speed against a normal turn. */
   HARD_TURN_COST: 0.15,
   /** Lateral grip on asphalt, 1/s. */
-  GRIP: 7,
+  GRIP: 10.5,
   /** Surface grip multiplier on asphalt. */
   GRIP_ASPHALT: 1,
   /** Surface grip multiplier on mud. */

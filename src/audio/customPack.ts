@@ -39,6 +39,7 @@ let musicEl: HTMLAudioElement | null = null;
 let voiceEl: HTMLAudioElement | null = null;
 let currentMusicUrl: string | null = null;
 let currentSlot: string | null = null;
+let wantMusicPlaying = false;
 let onTrackEndedCb: (() => void) | null = null;
 
 /**
@@ -96,11 +97,10 @@ function applyManifest(data: Partial<CustomAudioManifest>): void {
   if (musicEl && currentSlot) {
     const nextUrl = getCustomMusicUrl(currentSlot);
     if (nextUrl && nextUrl !== currentMusicUrl) {
-      const wasPlaying = !musicEl.paused;
       currentMusicUrl = nextUrl;
       musicEl.src = nextUrl;
       musicEl.loop = currentSlot === 'menu' || getActivePlaylist().length <= 1;
-      if (wasPlaying && !musicEl.muted) musicEl.play().catch(() => {});
+      if (wantMusicPlaying && !musicEl.muted) musicEl.play().catch(() => {});
     }
   }
 }
@@ -178,8 +178,10 @@ export function playCustomMusic(slot: string, volume: number, muted: boolean): b
     return false;
   }
   currentSlot = slot;
+  wantMusicPlaying = !muted;
   if (!musicEl) {
     musicEl = new Audio();
+    musicEl.preload = 'auto';
     musicEl.onended = () => {
       onTrackEndedCb?.();
     };
@@ -197,7 +199,16 @@ export function playCustomMusic(slot: string, volume: number, muted: boolean): b
   return true;
 }
 
+/** Retries HTMLAudio playback inside a user gesture (required by iOS Safari when src changed after async manifest load). */
+export function unlockCustomAudio(): void {
+  if (!musicEl || !wantMusicPlaying || musicEl.muted || !currentMusicUrl) return;
+  if (musicEl.paused) {
+    musicEl.play().catch(() => {});
+  }
+}
+
 export function updateCustomMusicState(volume: number, muted: boolean): void {
+  wantMusicPlaying = !muted;
   if (!musicEl) return;
   musicEl.volume = muted ? 0 : Math.max(0, Math.min(1, volume));
   musicEl.muted = muted;
@@ -206,6 +217,7 @@ export function updateCustomMusicState(volume: number, muted: boolean): void {
 }
 
 export function stopCustomMusic(): void {
+  wantMusicPlaying = false;
   if (musicEl && !musicEl.paused) {
     musicEl.pause();
   }

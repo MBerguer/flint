@@ -154,8 +154,8 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
 
     const forwardComp = car.vel.x * forward.x + car.vel.y * forward.y;
     const lateralComp = car.vel.x * right.x + car.vel.y * right.y;
-    // Cornering drift: when steering at speed, lateral grip allows controlled slide
-    const driftFactor = Math.abs(input.steer) > 0.15 ? (input.hardTurn ? 0.45 : 0.65) : 1.0;
+    // Crisp arcade turn-in on normal steer; controlled slide on hardTurn/drift
+    const driftFactor = input.hardTurn ? 0.55 : (Math.abs(input.steer) > 0.15 ? 0.88 : 1.0);
     const gripRate = car.grounded ? DRIVE.GRIP * DRIVE.GRIP_ASPHALT * driftFactor : 0.5;
     const lateral = lateralComp * Math.exp(-gripRate * dt);
     car.vel.x = forwardComp * forward.x + lateral * right.x;
