@@ -129,32 +129,41 @@ export function updateCar(handle: CarMeshHandle, car: CarState, dt: number, alph
   const heading = canLerp ? lerpAngle(prev!.heading, car.heading, a) : car.heading;
 
   handle.group.position.copy(toThree(x, y, z, updatePosScratch));
+  if (handle.group.rotation.order !== 'YZX') handle.group.rotation.order = 'YZX';
   handle.group.rotation.y = heading;
-  const spin = (carSpeed(car) * dt) / 0.35;
+  handle.group.rotation.z = handle.visualPhysics?.vehiclePitch ?? 0;
+  handle.group.rotation.x = handle.visualPhysics?.vehicleRoll ?? 0;
+
+  const signedSpeed = handle.visualPhysics?.forwardSpeed ?? carSpeed(car);
+  const wheelSpin = ((car.grounded ? signedSpeed : signedSpeed * 0.45) * dt) / 0.35;
   for (const wheel of handle.wheels) {
     if (wheel.rotation.order !== 'YXZ') wheel.rotation.order = 'YXZ';
-    wheel.rotation.x += spin;
+    wheel.rotation.x += wheelSpin;
   }
 
   if (handle.visualPhysics && handle.bodyGroup) {
-    handle.bodyGroup.position.y = handle.visualPhysics.baseBodyY + handle.visualPhysics.bounceY;
+    handle.bodyGroup.position.y =
+      handle.visualPhysics.baseBodyY + handle.visualPhysics.bounceY + handle.visualPhysics.damageShakeY;
     handle.bodyGroup.rotation.z = handle.visualPhysics.pitch;
     handle.bodyGroup.rotation.x = handle.visualPhysics.roll;
 
-    // Subtle visual front-wheel steering yaw for 4-wheeled vehicles (first 2 wheels are front axle)
+    // Visual front-wheel steering yaw for 4-wheeled vehicles (first 2 wheels are front axle)
     if (handle.wheels.length === 4) {
-      const steerYaw = Math.max(-0.28, Math.min(0.28, -handle.visualPhysics.lateralSpeed * 0.025));
+      const steerYaw = handle.visualPhysics.steerAngle;
       handle.wheels[0]!.rotation.y = Math.PI / 2 + steerYaw;
       handle.wheels[1]!.rotation.y = Math.PI / 2 + steerYaw;
     }
   }
 
   if (handle.shadow) {
-    const airHeight = car.grounded ? 0 : Math.max(0, z - PLATEAU_BASE);
+    const groundZ = car.groundZ ?? PLATEAU_BASE;
+    const airHeight = car.grounded ? 0 : Math.max(0, z - groundZ);
     handle.shadow.position.y = 0.06 - airHeight;
-    const scale = Math.max(0.55, 1 - airHeight * 0.06);
+    // Counter-rotate shadow on airborne pitch so it stays flat over the road below
+    handle.shadow.rotation.y = car.grounded ? 0 : -(handle.visualPhysics?.vehiclePitch ?? 0);
+    const scale = Math.max(0.5, 1 - airHeight * 0.06);
     handle.shadow.scale.set(scale, scale, 1);
     const mat = handle.shadow.material as THREE.MeshBasicMaterial;
-    mat.opacity = Math.max(0.2, 0.72 - airHeight * 0.08);
+    mat.opacity = Math.max(0.18, 0.72 - airHeight * 0.08);
   }
 }

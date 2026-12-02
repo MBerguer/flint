@@ -156,14 +156,9 @@ export function updateCarDamageGlow(carMeshes: CarMeshHandle[], cars: CarState[]
     const crit = ratio < 0.35 ? (0.35 - ratio) / 0.35 : 0;
     const pulse = crit > 0 ? 0.5 + 0.5 * Math.sin(timeSec * (10 + crit * 14)) : 0;
 
-    if (handle.bodyGroup.userData.baseY === undefined) {
-      handle.bodyGroup.userData.baseY = handle.bodyGroup.position.y;
-    }
-    const baseY = handle.bodyGroup.userData.baseY as number;
-    if (crit > 0.2) {
-      handle.bodyGroup.position.y = baseY + Math.sin(timeSec * 36 + i) * 0.03 * crit * pulse;
-    } else if (handle.bodyGroup.position.y !== baseY) {
-      handle.bodyGroup.position.y = baseY;
+    if (handle.visualPhysics) {
+      handle.visualPhysics.damageShakeY =
+        crit > 0.2 ? Math.sin(timeSec * 36 + i) * 0.03 * crit * pulse : 0;
     }
 
     // Progressive red-orange heat emissive pulse on chassis paint when armor < 40%

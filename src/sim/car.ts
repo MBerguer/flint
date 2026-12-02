@@ -34,6 +34,12 @@ export interface CarState {
   stats?: CarPhysicsStats;
   /** Cached nearest track sample index so projections stay locked to the current branch on overpasses/hairpins. */
   trackIndex?: number;
+  /** Ground elevation under the car (world units), updated every sim tick for accurate shadow & jump height. */
+  groundZ?: number;
+  /** Signed road pitch along the car's heading (radians, + = climbing ramp, - = descending). */
+  roadSlope?: number;
+  /** Signed road roll across the car's body when crossing a ramp at an angle (radians). */
+  roadRoll?: number;
   /** Lap bookkeeping: completed laps, progress along the centerline, wrong-way flag (DESIGN.md D6). */
   lap: LapData;
 }
@@ -94,73 +100,84 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   if ((car.invulnTimer ?? 0) > 0) {
     car.invulnTimer = Math.max(0, car.invulnTimer! - dt);
   }
-  if ((car.spinTimer ?? 0) > 0) {
+  const spinning = (car.spinTimer ?? 0) > 0;
+  if (spinning) {
     car.spinTimer = Math.max(0, car.spinTimer! - dt);
     car.heading = wrapHeading(car.heading + 11 * dt);
     car.vel.x *= Math.exp(-2.2 * dt);
     car.vel.y *= Math.exp(-2.2 * dt);
     car.pos.x += car.vel.x * dt;
     car.pos.y += car.vel.y * dt;
-    return;
+  } else {
+    const speed = carSpeed(car);
+    const airFactor = car.grounded ? 1.0 : 0.2;
+    const vmax = car.stats?.vmax ?? DRIVE.VMAX;
+    const baseTurn = car.stats?.turnRate ?? DRIVE.TURN_RATE;
+    const highTurn = car.stats?.turnRateHigh ?? DRIVE.TURN_RATE_HIGH_SPEED;
+    const highTurnRate = speed > vmax * 0.7 ? highTurn : baseTurn;
+    const hard = input.hardTurn ? DRIVE.HARD_TURN_MULT : 1;
+    const rate = highTurnRate * input.steer * hard * airFactor;
+
+    const heading = car.heading;
+    const forward = { x: Math.cos(heading), y: Math.sin(heading) };
+    const right = { x: -forward.y, y: forward.x };
+
+    const delta = rate * dt;
+    const cosDelta = Math.cos(delta);
+    const sinDelta = Math.sin(delta);
+    const vx = car.vel.x;
+    const vy = car.vel.y;
+    car.vel.x = vx * cosDelta - vy * sinDelta;
+    car.vel.y = vx * sinDelta + vy * cosDelta;
+    car.heading = wrapHeading(heading + delta);
+
+    let thrust = 0;
+    const maxAccel = car.stats?.accel ?? DRIVE.ACCEL;
+    if (car.grounded && input.throttle > 0) {
+      thrust = maxAccel * input.throttle * (input.hardTurn ? 1 - DRIVE.HARD_TURN_COST : 1);
+    }
+    let accel = -DRIVE.DRAG * speed;
+    if (car.grounded && input.throttle > 0) accel += thrust;
+    else if (car.grounded && input.throttle < 0) accel = -DRIVE.BRAKE;
+
+    car.vel.x += forward.x * accel * dt;
+    car.vel.y += forward.y * accel * dt;
+    car.pos.x += car.vel.x * dt;
+    car.pos.y += car.vel.y * dt;
+
+    const v = Math.hypot(car.vel.x, car.vel.y);
+    if (v > vmax) {
+      const scale = vmax / v;
+      car.vel.x *= scale;
+      car.vel.y *= scale;
+    }
+
+    const forwardComp = car.vel.x * forward.x + car.vel.y * forward.y;
+    const lateralComp = car.vel.x * right.x + car.vel.y * right.y;
+    // Cornering drift: when steering at speed, lateral grip allows controlled slide
+    const driftFactor = Math.abs(input.steer) > 0.15 ? (input.hardTurn ? 0.45 : 0.65) : 1.0;
+    const gripRate = car.grounded ? DRIVE.GRIP * DRIVE.GRIP_ASPHALT * driftFactor : 0.5;
+    const lateral = lateralComp * Math.exp(-gripRate * dt);
+    car.vel.x = forwardComp * forward.x + lateral * right.x;
+    car.vel.y = forwardComp * forward.y + lateral * right.y;
   }
-
-  const speed = carSpeed(car);
-  const airFactor = car.grounded ? 1.0 : 0.2;
-  const vmax = car.stats?.vmax ?? DRIVE.VMAX;
-  const baseTurn = car.stats?.turnRate ?? DRIVE.TURN_RATE;
-  const highTurn = car.stats?.turnRateHigh ?? DRIVE.TURN_RATE_HIGH_SPEED;
-  const highTurnRate = speed > vmax * 0.7 ? highTurn : baseTurn;
-  const hard = input.hardTurn ? DRIVE.HARD_TURN_MULT : 1;
-  const rate = highTurnRate * input.steer * hard * airFactor;
-
-  const heading = car.heading;
-  const forward = { x: Math.cos(heading), y: Math.sin(heading) };
-  const right = { x: -forward.y, y: forward.x };
-
-  const delta = rate * dt;
-  const cosDelta = Math.cos(delta);
-  const sinDelta = Math.sin(delta);
-  const vx = car.vel.x;
-  const vy = car.vel.y;
-  car.vel.x = vx * cosDelta - vy * sinDelta;
-  car.vel.y = vx * sinDelta + vy * cosDelta;
-  car.heading = wrapHeading(heading + delta);
-
-  let thrust = 0;
-  const maxAccel = car.stats?.accel ?? DRIVE.ACCEL;
-  if (car.grounded && input.throttle > 0) {
-    thrust = maxAccel * input.throttle * (input.hardTurn ? 1 - DRIVE.HARD_TURN_COST : 1);
-  }
-  let accel = -DRIVE.DRAG * speed;
-  if (car.grounded && input.throttle > 0) accel += thrust;
-  else if (car.grounded && input.throttle < 0) accel = -DRIVE.BRAKE;
-
-  car.vel.x += forward.x * accel * dt;
-  car.vel.y += forward.y * accel * dt;
-  car.pos.x += car.vel.x * dt;
-  car.pos.y += car.vel.y * dt;
-
-  const v = Math.hypot(car.vel.x, car.vel.y);
-  if (v > vmax) {
-    const scale = vmax / v;
-    car.vel.x *= scale;
-    car.vel.y *= scale;
-  }
-
-  const forwardComp = car.vel.x * forward.x + car.vel.y * forward.y;
-  const lateralComp = car.vel.x * right.x + car.vel.y * right.y;
-  // Cornering drift: when steering at speed, lateral grip allows controlled slide
-  const driftFactor = Math.abs(input.steer) > 0.15 ? (input.hardTurn ? 0.45 : 0.65) : 1.0;
-  const gripRate = car.grounded ? DRIVE.GRIP * DRIVE.GRIP_ASPHALT * driftFactor : 0.5;
-  const lateral = lateralComp * Math.exp(-gripRate * dt);
-  car.vel.x = forwardComp * forward.x + lateral * right.x;
-  car.vel.y = forwardComp * forward.y + lateral * right.y;
 
   // Track height, slope and jump physics per DESIGN.md 5.3 — use trackIndex hint so crossings never snap branches
   const proj = projectOnTrack(track, car.pos, car.trackIndex);
   car.trackIndex = proj.index;
   const rail = track.samples[proj.index]!;
   const roadZ = PLATEAU_BASE + proj.z;
+  car.groundZ = roadZ;
+
+  // Compute smoothed track slope along & across the car's heading for realistic ramp pitch/roll
+  const sampleCount = track.samples.length;
+  const prevSmp = track.samples[(proj.index - 4 + sampleCount) % sampleCount]!;
+  const nextSmp = track.samples[(proj.index + 4) % sampleCount]!;
+  const ds = Math.hypot(nextSmp.pos.x - prevSmp.pos.x, nextSmp.pos.y - prevSmp.pos.y);
+  const trackSlope = !proj.gap && ds > 0.5 ? Math.atan2(nextSmp.z - prevSmp.z, ds) : 0;
+  const relAngle = car.heading - rail.heading;
+  car.roadSlope = trackSlope * Math.cos(relAngle);
+  car.roadRoll = trackSlope * Math.sin(relAngle);
 
   if (car.grounded) {
     if (car.vz > 0) {

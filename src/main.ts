@@ -147,13 +147,12 @@ const screenManager = new ScreenManager(uiRoot, champ, {
   onStartRace() {
     reloadRaceFromChampionship();
     screenManager.setScreen('race');
-    const songIdx = Math.max(0, PLANET_ORDER.indexOf(champ.planet)) + champ.raceNumber - 1;
-    audio.setRaceSong(songIdx);
+    const n = Math.max(1, audio.music.getTrackCount());
+    const off = Math.max(0, PLANET_ORDER.indexOf(champ.planet)) * 4 + (champ.raceNumber - 1);
+    audio.setRaceSong(n > 1 ? 1 + (off % (n - 1)) : 0);
     audio.setMusicTrack('race');
   },
-  onOptions() {
-    optionsOverlay.open();
-  },
+  onOptions() { optionsOverlay.open(); },
   onChampionshipUpdated() {
     applyCarStats(session.cars, champ);
     saveChampionshipProgress(champ);

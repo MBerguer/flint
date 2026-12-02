@@ -28,6 +28,10 @@ export class SynthMusic {
     return this.currentTrack;
   }
 
+  public getTrackCount(): number {
+    return Math.max(ROCK_SONGS.length, getCustomTrackCount());
+  }
+
   public setSongIndex(index: number): void {
     const count = Math.max(ROCK_SONGS.length, getCustomTrackCount());
     this.songIndex = ((index % count) + count) % count;

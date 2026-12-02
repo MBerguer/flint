@@ -49,4 +49,33 @@ describe('visual suspension physics (AB03)', () => {
     stepCarVisualPhysics(fx, car, 1 / 60);
     expect(fx.bounceY).toBeLessThan(-0.02);
   });
+
+  it('tilts whole vehicle on ramps and follows ballistic pitch during mid-air jumps', () => {
+    const car = createCar({ pos: { x: 0, y: 0 }, z: 14, heading: 0 });
+    const fx = createCarVisualPhysics(0.96);
+    stepCarVisualPhysics(fx, car, 1 / 60);
+
+    // Climbing a ramp -> nose pitches up
+    car.grounded = true;
+    car.roadSlope = 0.25;
+    for (let i = 0; i < 15; i++) stepCarVisualPhysics(fx, car, 1 / 60);
+    expect(fx.vehiclePitch).toBeGreaterThan(0.18);
+
+    // Descending a ramp -> nose pitches down
+    car.roadSlope = -0.25;
+    for (let i = 0; i < 20; i++) stepCarVisualPhysics(fx, car, 1 / 60);
+    expect(fx.vehiclePitch).toBeLessThan(-0.15);
+
+    // Airborne takeoff (vz > 0) -> nose pitches up; falling (vz < 0) -> nose pitches down
+    car.roadSlope = 0;
+    car.grounded = false;
+    car.vel = { x: 20, y: 0 };
+    car.vz = 14;
+    for (let i = 0; i < 20; i++) stepCarVisualPhysics(fx, car, 1 / 60);
+    expect(fx.vehiclePitch).toBeGreaterThan(0.2);
+
+    car.vz = -14;
+    for (let i = 0; i < 25; i++) stepCarVisualPhysics(fx, car, 1 / 60);
+    expect(fx.vehiclePitch).toBeLessThan(-0.15);
+  });
 });
