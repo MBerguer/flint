@@ -10,8 +10,8 @@ export interface TouchControlsHandle {
 
 export function isTouchDevice(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
-  if (navigator.webdriver) return false;
   if (window.location.search.includes('touch=1')) return true;
+  if (navigator.webdriver) return false;
   const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
   return coarse || navigator.maxTouchPoints > 0;
 }

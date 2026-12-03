@@ -1,5 +1,6 @@
 import type { AudioSystem } from '../audio/audioSystem';
 import { createCustomMusicRow } from './customMusicPicker';
+import { isTouchDevice } from './touchControls';
 import { loadSettings, saveSettings, type CameraMode, type HudStyle, type QualityPreset } from '../core/storage';
 import type { GameEdition, TeamMode } from '../sim/edition2027';
 import {
@@ -100,18 +101,21 @@ export function createOptionsOverlay(
     border: 4px solid #3b5998;
     box-shadow: 0 0 25px rgba(0, 140, 255, 0.45);
     border-radius: 6px;
-    padding: 20px;
+    padding: 16px;
     width: 440px;
     max-width: 94vw;
-    max-height: 90vh;
+    max-height: 88dvh;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
     color: #fff;
     text-align: center;
     box-sizing: border-box;
   `;
+  overlay.onclick = (e) => { if (e.target === overlay) handle.close(); };
 
   const title = document.createElement('div');
   title.innerText = 'OPTIONS / F/X';
@@ -155,7 +159,9 @@ export function createOptionsOverlay(
   qualityBtn.setAttribute('role', 'button');
   qualityBtn.tabIndex = 0;
   qualityBtn.style.cssText = 'background:#1e293b;border:2px outset #60a5fa;border-radius:4px;color:#fff;font-family:inherit;font-size:9px;padding:10px;cursor:pointer;display:flex;justify-content:space-between;box-sizing:border-box;';
-  box.appendChild(createCustomMusicRow(audio));
+  const isMobile = isTouchDevice();
+  const customMusicRow = createCustomMusicRow(audio);
+  if (!isMobile) box.appendChild(customMusicRow);
   const updateQualityLabel = () => {
     qualityBtn.innerHTML = `<span>QUALITY</span><span style="color: ${QUALITY_COLORS[currentQuality]}">${currentQuality.toUpperCase()}</span>`;
   };
@@ -177,7 +183,7 @@ export function createOptionsOverlay(
     return el;
   };
   const camBtn = mkRowBtn('camera-mode-btn');
-  const updateCamLabel = () => { camBtn.innerHTML = `<span>CAMERA [V]</span><span style="color:#38bdf8">${currentCamera.toUpperCase()}</span>`; };
+  const updateCamLabel = () => { camBtn.innerHTML = `<span>${isMobile ? 'CAMERA' : 'CAMERA [V]'}</span><span style="color:#38bdf8">${currentCamera.toUpperCase()}</span>`; };
   camBtn.onclick = () => {
     currentCamera = CAMERA_ORDER[(CAMERA_ORDER.indexOf(currentCamera) + 1) % CAMERA_ORDER.length]!;
     updateCamLabel();
@@ -187,7 +193,7 @@ export function createOptionsOverlay(
   updateCamLabel();
 
   const hudBtn = mkRowBtn('hud-style-btn');
-  const updateHudLabel = () => { hudBtn.innerHTML = `<span>HUD [H]</span><span style="color:#4ade80">${currentHud.toUpperCase()}</span>`; };
+  const updateHudLabel = () => { hudBtn.innerHTML = `<span>${isMobile ? 'HUD' : 'HUD [H]'}</span><span style="color:#4ade80">${currentHud.toUpperCase()}</span>`; };
   hudBtn.onclick = () => {
     currentHud = currentHud === 'classic' ? 'tactical' : 'classic';
     updateHudLabel();
@@ -288,21 +294,19 @@ export function createOptionsOverlay(
   }, true);
   refreshKeyLabels();
 
-  box.append(musicBtn, sfxBtn, larryBtn, trackBtn, qualityBtn, camBtn, hudBtn, editionBtn, teamBtn, aiBtn, ctrlHeader, ctrlGrid);
+  if (isMobile) {
+    box.append(musicBtn, sfxBtn, larryBtn, trackBtn, qualityBtn, camBtn, hudBtn);
+  } else {
+    box.append(musicBtn, sfxBtn, larryBtn, trackBtn, qualityBtn, camBtn, hudBtn, editionBtn, teamBtn, aiBtn, ctrlHeader, ctrlGrid);
+  }
 
   const closeBtn = document.createElement('button');
   closeBtn.innerText = 'RESUME';
   closeBtn.style.cssText = `
-    margin-top: 8px;
-    background: #f59e0b;
-    border: 2px outset #fef08a;
-    border-radius: 4px;
-    color: #0f172a;
-    font-family: inherit;
-    font-size: 11px;
-    padding: 10px;
-    cursor: pointer;
-    font-weight: bold;
+    position: sticky; bottom: 0; margin-top: 6px; min-height: 42px;
+    background: #f59e0b; border: 2px outset #fef08a; border-radius: 4px;
+    color: #0f172a; font-family: inherit; font-size: 11px; padding: 10px;
+    cursor: pointer; font-weight: bold; touch-action: manipulation;
   `;
   closeBtn.onclick = () => handle.close();
   box.appendChild(closeBtn);
@@ -310,24 +314,16 @@ export function createOptionsOverlay(
   overlay.appendChild(box);
   container.appendChild(overlay);
 
-  // Small corner button
+  // Small corner button (hidden on mobile where the large top-center ⏸ MENU button replaces it)
   const openBtn = document.createElement('button');
   openBtn.id = 'options-toggle-btn';
   openBtn.innerText = '⚙ F/X';
   openBtn.style.cssText = `
-    position: absolute;
-    bottom: 12px;
-    right: 12px;
-    z-index: 50;
-    background: rgba(15, 23, 42, 0.85);
-    border: 2px solid #38bdf8;
-    border-radius: 4px;
-    color: #facc15;
-    font-family: inherit;
-    font-size: 8px;
-    padding: 6px 10px;
-    cursor: pointer;
-    pointer-events: auto;
+    position: absolute; bottom: 12px; right: 12px; z-index: 50;
+    display: ${isMobile ? 'none' : 'block'};
+    background: rgba(15, 23, 42, 0.85); border: 2px solid #38bdf8; border-radius: 4px;
+    color: #facc15; font-family: inherit; font-size: 8px; padding: 6px 10px;
+    cursor: pointer; pointer-events: auto;
   `;
   openBtn.onclick = () => handle.toggle();
   container.appendChild(openBtn);

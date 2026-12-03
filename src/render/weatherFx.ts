@@ -19,13 +19,13 @@ interface WeatherSpec {
   opacity: number;
 }
 
-const PLANET_WEATHER: Record<string, WeatherSpec> = {
+const PLANET_WEATHER: Record<string, WeatherSpec | null> = {
   nho: { color: 0xffffff, vx: -1.8, vy: -5.2, vz: 1.2, scaleX: 0.24, scaleY: 0.24, scaleZ: 0.24, opacity: 0.92 },
   inferno: { color: 0xff6b00, vx: 1.4, vy: 5.5, vz: -1.2, scaleX: 0.16, scaleY: 0.32, scaleZ: 0.16, opacity: 0.9 },
   bogmire: { color: 0x86efac, vx: -2.8, vy: -24.0, vz: 1.2, scaleX: 0.07, scaleY: 1.35, scaleZ: 0.07, opacity: 0.55 },
   newMojave: { color: 0xfdba74, vx: -16.0, vy: -1.8, vz: 4.5, scaleX: 0.45, scaleY: 0.1, scaleZ: 0.12, opacity: 0.5 },
-  chem6: { color: 0xa3e635, vx: 0.8, vy: 2.2, vz: 0.6, scaleX: 0.35, scaleY: 0.35, scaleZ: 0.35, opacity: 0.32 },
-  drakonis: { color: 0xc084fc, vx: 1.1, vy: 1.6, vz: -1.1, scaleX: 0.24, scaleY: 0.24, scaleZ: 0.24, opacity: 0.65 },
+  chem6: null,
+  drakonis: null,
 };
 
 const COUNT = 200;
@@ -36,7 +36,10 @@ export function createWeatherFx(planet: string): WeatherFxHandle {
   const group = new THREE.Group();
   group.name = 'weather-fx';
 
-  const spec = PLANET_WEATHER[planet] ?? PLANET_WEATHER.chem6!;
+  const spec = PLANET_WEATHER[planet] ?? null;
+  if (!spec) {
+    return { group, setEnabled: () => {}, update: () => {} };
+  }
   const geom = planet === 'nho' ? new THREE.SphereGeometry(0.65, 6, 5) : new THREE.BoxGeometry(1, 1, 1);
   const mat = new THREE.MeshBasicMaterial({
     color: spec.color,

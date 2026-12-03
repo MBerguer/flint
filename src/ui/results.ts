@@ -67,6 +67,10 @@ export function createResultsOverlay(
     padding: 20px;
     width: 600px;
     max-width: 95vw;
+    max-height: 90dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     display: flex;
     flex-direction: column;
     gap: 12px;

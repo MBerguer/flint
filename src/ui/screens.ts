@@ -24,6 +24,7 @@ import {
 } from './cutscenes';
 import { applyScreenTransition, ensureArcadeStyles } from './transitions';
 import { getControlsSummaryText } from '../core/keyBindings';
+import { isTouchDevice } from './touchControls';
 import type { CarModelType } from '../render/carMesh';
 
 export { type ScreenName, type ScreenManagerCallbacks } from './screenTypes';
@@ -107,7 +108,7 @@ export class ScreenManager {
 
   private createCard(title: string, width = '520px', glowTitle = false): { box: HTMLElement; body: HTMLElement } {
     const box = document.createElement('div');
-    box.style.cssText = `background:rgba(8,15,30,0.88);backdrop-filter:blur(3px);border:4px outset #3b82f6;border-radius:4px;box-shadow:inset 0 0 18px rgba(0,30,80,0.85),0 0 36px rgba(0,0,0,0.92);padding:18px;width:${width};max-width:94vw;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#fff;display:flex;flex-direction:column;gap:12px;text-align:center;box-sizing:border-box;`;
+    box.style.cssText = `background:rgba(8,15,30,0.88);backdrop-filter:blur(3px);border:4px outset #3b82f6;border-radius:4px;box-shadow:inset 0 0 18px rgba(0,30,80,0.85),0 0 36px rgba(0,0,0,0.92);padding:16px;width:${width};max-width:94vw;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;color:#fff;display:flex;flex-direction:column;gap:10px;text-align:center;box-sizing:border-box;`;
     const h = document.createElement('div');
     h.innerText = title;
     if (glowTitle) h.className = 'rnr-logo-title';
@@ -126,7 +127,7 @@ export class ScreenManager {
   private createBtn(label: string, onClick: () => void, color = '#1e3a8a'): HTMLButtonElement {
     const btn = document.createElement('button');
     btn.innerText = label;
-    btn.style.cssText = `background:${color};border:3px outset #60a5fa;border-radius:4px;color:#fff;font-family:inherit;font-size:11px;padding:10px 12px;cursor:pointer;text-transform:uppercase;letter-spacing:1px;`;
+    btn.style.cssText = `background:${color};border:3px outset #60a5fa;border-radius:4px;color:#fff;font-family:inherit;font-size:11px;min-height:40px;padding:10px 12px;cursor:pointer;text-transform:uppercase;letter-spacing:1px;touch-action:manipulation;`;
     btn.onmousedown = () => (btn.style.borderStyle = 'inset');
     btn.onmouseup = () => (btn.style.borderStyle = 'outset');
     btn.onclick = onClick;
@@ -156,8 +157,10 @@ export class ScreenManager {
       ));
     }
 
+    if (!isTouchDevice()) {
+      body.appendChild(this.createBtn('VS. MODE (2 PLAYERS)', () => { this.champ.players = 2; this.callbacks.onStartRace(); }, '#ea580c'));
+    }
     body.append(
-      this.createBtn('VS. MODE (2 PLAYERS)', () => { this.champ.players = 2; this.callbacks.onStartRace(); }, '#ea580c'),
       this.createBtn('ONLINE ARENA (WEBRTC)', () => this.setScreen('online'), '#0284c7'),
       this.createBtn('ENTER PASSWORD', () => this.setScreen('password'), '#0d9488'),
       this.createBtn('OPTIONS / F/X', () => this.callbacks.onOptions(), '#4f46e5'),
@@ -166,11 +169,9 @@ export class ScreenManager {
 
   private renderPlayers(): void {
     const { body } = this.createCard('SELECT PLAYERS', '420px');
-    body.append(
-      this.createBtn('ONE PLAYER', () => { this.champ.players = 1; this.setScreen('difficulty'); }),
-      this.createBtn('TWO PLAYERS (SPLIT)', () => { this.champ.players = 2; this.setScreen('difficulty'); }, '#ea580c'),
-      this.createBtn('BACK', () => this.setScreen('title'), '#475569'),
-    );
+    body.appendChild(this.createBtn('ONE PLAYER', () => { this.champ.players = 1; this.setScreen('difficulty'); }));
+    if (!isTouchDevice()) body.appendChild(this.createBtn('TWO PLAYERS (SPLIT)', () => { this.champ.players = 2; this.setScreen('difficulty'); }, '#ea580c'));
+    body.appendChild(this.createBtn('BACK', () => this.setScreen('title'), '#475569'));
   }
 
   private renderDifficulty(): void {
@@ -227,6 +228,7 @@ export class ScreenManager {
       this.callbacks.onChampionshipUpdated?.();
       this.setScreen('hub');
     }));
+    body.appendChild(this.createBtn('BACK', () => this.setScreen('difficulty'), '#475569'));
   }
 
   private renderDealer(): void {
@@ -239,10 +241,8 @@ export class ScreenManager {
         this.callbacks.onChampionshipUpdated?.();
         this.setScreen('hub');
       },
-      (_colorHex) => {
-        this.callbacks.onChampionshipUpdated?.();
-      },
-      this.dealerFromHub ? () => this.setScreen('hub') : undefined,
+      (_colorHex) => { this.callbacks.onChampionshipUpdated?.(); },
+      () => this.setScreen(this.dealerFromHub ? 'hub' : 'driverSelect'),
     );
     this.activeHandle = handle;
     this.overlay.appendChild(handle.element);
@@ -256,7 +256,7 @@ export class ScreenManager {
     const readyToAdvance = canAdvance(c);
 
     const row = document.createElement('div');
-    row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 12px; border: 2px solid #334155; border-radius: 4px; gap: 8px;';
+    row.style.cssText = 'display: flex; flex-wrap: wrap; justify-content: space-around; align-items: center; background: #0f172a; padding: 10px; border: 2px solid #334155; border-radius: 4px; gap: 8px;';
 
     const p1Col = document.createElement('div');
     p1Col.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 90px;';
@@ -288,7 +288,7 @@ export class ScreenManager {
     body.appendChild(row);
 
     const iconsContainer = document.createElement('div');
-    iconsContainer.style.cssText = 'display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 4px;';
+    iconsContainer.style.cssText = 'display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; margin-top: 4px;';
 
     const addHubIcon = (iconId: 'race' | 'shop' | 'bay2' | 'dealer' | 'fx', label: string, onClick: () => void, highlight = false) => {
       const b = document.createElement('button');
@@ -309,10 +309,13 @@ export class ScreenManager {
 
     body.appendChild(iconsContainer);
 
-    const ctrlHint = document.createElement('div');
-    ctrlHint.style.cssText = 'font-size:7px;color:#94a3b8;background:#090e1a;border:1px solid #1e293b;border-radius:3px;padding:6px 8px;line-height:1.5;';
-    ctrlHint.innerText = getControlsSummaryText();
-    body.appendChild(ctrlHint);
+    if (!isTouchDevice()) {
+      const ctrlHint = document.createElement('div');
+      ctrlHint.style.cssText = 'font-size:7px;color:#94a3b8;background:#090e1a;border:1px solid #1e293b;border-radius:3px;padding:6px 8px;line-height:1.5;';
+      ctrlHint.innerText = getControlsSummaryText();
+      body.appendChild(ctrlHint);
+    }
+    body.appendChild(this.createBtn('TITLE MENU', () => this.setScreen('title'), '#475569'));
   }
 
   private renderShop(): void {
@@ -388,11 +391,7 @@ export class ScreenManager {
       body,
       this.champ,
       (l, fn, col) => this.createBtn(l, fn, col),
-      () => {
-        this.dealerFromHub = true;
-        this.callbacks.onChampionshipUpdated?.();
-        this.setScreen('hub');
-      },
+      () => { this.dealerFromHub = true; this.callbacks.onChampionshipUpdated?.(); this.setScreen('hub'); },
       () => this.setScreen('title'),
     );
   }

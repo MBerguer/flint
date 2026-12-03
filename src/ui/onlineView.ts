@@ -19,7 +19,8 @@ export function renderOnlineView(
     background: rgba(8, 15, 30, 0.92); backdrop-filter: blur(6px);
     border: 4px outset #38bdf8; border-radius: 6px;
     box-shadow: 0 0 36px rgba(14, 165, 233, 0.45);
-    padding: 20px; width: 580px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+    padding: 16px; width: 580px; max-width: 95vw; max-height: 90dvh; overflow-y: auto;
+    -webkit-overflow-scrolling: touch; touch-action: pan-y;
     color: #fff; font-family: 'Press Start 2P', monospace;
     display: flex; flex-direction: column; gap: 12px; text-align: center; box-sizing: border-box;
   `;

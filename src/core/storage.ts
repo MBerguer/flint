@@ -19,6 +19,13 @@ export interface GameSettings {
 const SETTINGS_KEY = 'flint_racer_settings';
 const CHAMP_KEY = 'flint_racer_championship';
 
+function defaultQuality(): QualityPreset {
+  if (typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+    return 'low';
+  }
+  return 'high';
+}
+
 const DEFAULT_SETTINGS: GameSettings = {
   music: true,
   sfx: true,
@@ -34,23 +41,24 @@ const VALID_QUALITIES = new Set<string>(['low', 'medium', 'high', 'ultra']);
 const VALID_TEAMS = new Set<string>(['ffa', 'coop_ai', 'teams_2v2', 'teams_3v3']);
 
 export function loadSettings(): GameSettings {
+  const fallback = { ...DEFAULT_SETTINGS, quality: defaultQuality() };
   try {
-    if (typeof localStorage === 'undefined') return { ...DEFAULT_SETTINGS };
+    if (typeof localStorage === 'undefined') return fallback;
     const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return { ...DEFAULT_SETTINGS };
+    if (!raw) return fallback;
     const parsed = JSON.parse(raw);
     return {
       music: typeof parsed.music === 'boolean' ? parsed.music : true,
       sfx: typeof parsed.sfx === 'boolean' ? parsed.sfx : true,
       announcer: typeof parsed.announcer === 'boolean' ? parsed.announcer : true,
-      quality: VALID_QUALITIES.has(parsed.quality) ? (parsed.quality as QualityPreset) : 'high',
+      quality: VALID_QUALITIES.has(parsed.quality) ? (parsed.quality as QualityPreset) : fallback.quality,
       hudStyle: parsed.hudStyle === 'tactical' ? 'tactical' : 'classic',
       cameraMode: parsed.cameraMode === 'chase' || parsed.cameraMode === 'cinematic' ? parsed.cameraMode : 'iso',
       teamMode: VALID_TEAMS.has(parsed.teamMode) ? (parsed.teamMode as TeamMode) : 'ffa',
       legendAi: typeof parsed.legendAi === 'boolean' ? parsed.legendAi : false,
     };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return fallback;
   }
 }
 

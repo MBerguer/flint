@@ -35,6 +35,10 @@ export function renderDealerView(
     gap: 12px;
     width: 600px;
     max-width: 95vw;
+    max-height: 90dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     background: rgba(8, 14, 28, 0.86);
     backdrop-filter: blur(3px);
     border: 3px solid #3b82f6;
@@ -76,16 +80,10 @@ export function renderDealerView(
   // Turntable Canvas 3D scene ("The Claw")
   const stageBox = document.createElement('div');
   stageBox.style.cssText = `
-    position: relative;
-    width: 100%;
-    height: 180px;
+    position: relative; width: 100%; height: 150px; min-height: 120px; flex-shrink: 0;
     background: radial-gradient(circle at center, #111a2e 0%, #060a14 100%);
-    border: 2px solid #334155;
-    border-radius: 4px;
-    overflow: hidden;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    border: 2px solid #334155; border-radius: 4px; overflow: hidden;
+    display: flex; justify-content: center; align-items: center;
   `;
 
   const canvas3D = document.createElement('canvas');

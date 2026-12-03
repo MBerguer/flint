@@ -4,6 +4,7 @@ import type { CarState } from '../sim/car';
 import type { RaceState } from '../sim/race';
 import { ensureArcadeStyles } from './transitions';
 import { getControlsSummaryText } from '../core/keyBindings';
+import { isTouchDevice } from './touchControls';
 
 export interface RaceBannerHandle {
   isPaused(): boolean;
@@ -66,14 +67,45 @@ export function createRaceBanner(parent: HTMLElement, cb: RaceBannerCallbacks): 
     background: rgba(8, 15, 30, 0.94);
     border: 4px outset #3b82f6;
     border-radius: 6px;
-    padding: 22px;
+    padding: 18px;
     width: 380px;
     max-width: 92vw;
+    max-height: 88dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     display: flex;
     flex-direction: column;
     gap: 10px;
     text-align: center;
+    box-sizing: border-box;
   `;
+
+  // Large top-right PAUSE button (under LAPS/armor HUD) for touch/mobile devices during race
+  const mobilePauseBtn = document.createElement('button');
+  mobilePauseBtn.id = 'mobile-pause-btn';
+  mobilePauseBtn.innerText = '⏸ MENU';
+  mobilePauseBtn.style.cssText = `
+    display: none;
+    position: fixed;
+    top: max(68px, calc(env(safe-area-inset-top, 10px) + 58px));
+    right: max(14px, env(safe-area-inset-right, 14px));
+    min-height: 40px;
+    padding: 8px 14px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 2px solid #38bdf8;
+    border-radius: 10px;
+    color: #facc15;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+    z-index: 420;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  `;
+  parent.appendChild(mobilePauseBtn);
 
   const title = document.createElement('div');
   title.innerText = 'PAUSED';
@@ -88,16 +120,21 @@ export function createRaceBanner(parent: HTMLElement, cb: RaceBannerCallbacks): 
   const controlsNote = document.createElement('div');
   controlsNote.style.cssText = 'font-size:7px;color:#94a3b8;background:#090e1a;border:1px solid #1e293b;border-radius:3px;padding:8px;line-height:1.6;margin-top:4px;';
 
+  const isMobile = isTouchDevice();
   const setPaused = (v: boolean) => {
     paused = v;
-    if (paused) controlsNote.innerText = getControlsSummaryText();
+    if (paused) {
+      controlsNote.innerText = getControlsSummaryText();
+      controlsNote.style.display = isMobile ? 'none' : 'block';
+    }
     pauseEl.style.display = paused ? 'flex' : 'none';
   };
+  mobilePauseBtn.onclick = () => setPaused(!paused);
 
   const makeBtn = (label: string, onClick: () => void, bg = '#1e3a8a') => {
     const b = document.createElement('button');
     b.innerText = label;
-    b.style.cssText = `background:${bg}; border:3px outset #60a5fa; border-radius:4px; color:#fff; font-family:inherit; font-size:10px; padding:10px 12px; cursor:pointer;`;
+    b.style.cssText = `background:${bg}; border:3px outset #60a5fa; border-radius:4px; color:#fff; font-family:inherit; font-size:10px; min-height:42px; padding:10px 12px; cursor:pointer; touch-action:manipulation;`;
     b.onclick = onClick;
     return b;
   };
@@ -123,6 +160,7 @@ export function createRaceBanner(parent: HTMLElement, cb: RaceBannerCallbacks): 
     setPaused,
     update(race: RaceState, player: CarState, isRacing: boolean): void {
       currentlyRacing = isRacing;
+      mobilePauseBtn.style.display = isRacing && isMobile && !paused ? 'block' : 'none';
       if (!isRacing) {
         banner.style.display = 'none';
         if (paused) setPaused(false);
