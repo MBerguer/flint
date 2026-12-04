@@ -67,20 +67,26 @@ export function stepHazards(
       if (d > h.radius) continue;
 
       if (h.kind === 'slime') {
-        // Slime slows car to a crawl and reduces traction
-        car.vel.x *= Math.pow(0.85, dt * 60);
-        car.vel.y *= Math.pow(0.85, dt * 60);
+        // Slime slows standard cars to a crawl; Battle Trak treads & Havac hover resist it
+        const drag = car.model === 'havac' ? 0.96 : car.model === 'battleTrak' ? 0.93 : 0.85;
+        car.vel.x *= Math.pow(drag, dt * 60);
+        car.vel.y *= Math.pow(drag, dt * 60);
       } else if (h.kind === 'snow') {
         // Snow banks heavily decelerate all vehicles, including Havac
         car.vel.x *= Math.pow(0.82, dt * 60);
         car.vel.y *= Math.pow(0.82, dt * 60);
       } else if (h.kind === 'water') {
-        const cdKey = `${cIdx}-${h.id}`;
-        if (!cooldowns.has(cdKey)) {
-          cooldowns.set(cdKey, 1.2);
-          car.vel.x *= 0.6;
-          car.vel.y *= 0.6;
-          car.heading += 0.8;
+        // Havac hovers cleanly over water puddles; other cars hydroplane & spin slightly
+        if (car.model !== 'havac') {
+          const cdKey = `${cIdx}-${h.id}`;
+          if (!cooldowns.has(cdKey)) {
+            cooldowns.set(cdKey, 1.2);
+            car.vel.x *= 0.6;
+            car.vel.y *= 0.6;
+            car.heading += 0.8;
+            car.spinTimer = Math.max(car.spinTimer ?? 0, 0.35);
+            events.push({ type: 'spin_out', carIndex: cIdx });
+          }
         }
       } else if (h.kind === 'oil') {
         // Battle Trak and Havac are immune to oil slicks
@@ -92,6 +98,8 @@ export function stepHazards(
             car.vel.x *= 0.5;
             car.vel.y *= 0.5;
             car.heading += 1.4;
+            car.spinTimer = Math.max(car.spinTimer ?? 0, 0.7);
+            events.push({ type: 'spin_out', carIndex: cIdx });
           }
         }
       } else if (h.kind === 'lava') {

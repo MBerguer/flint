@@ -146,17 +146,29 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
     car.pos.y += car.vel.y * dt;
 
     const v = Math.hypot(car.vel.x, car.vel.y);
-    if (v > vmax) {
-      const scale = vmax / v;
+    const effectiveVmax = car.boostTimer > 0 ? vmax * JUMP.NITRO_VMAX_MULT : vmax;
+    if (v > effectiveVmax) {
+      const scale = effectiveVmax / v;
       car.vel.x *= scale;
       car.vel.y *= scale;
     }
 
     const forwardComp = car.vel.x * forward.x + car.vel.y * forward.y;
     const lateralComp = car.vel.x * right.x + car.vel.y * right.y;
+    // Planet surface grip (Nho ice, Bogmire mud, Drakonis/Inferno stone) + vehicle chassis advantages
+    const tid = track.def.id;
+    let surfaceGrip = DRIVE.GRIP_ASPHALT;
+    if (tid.startsWith('nho')) {
+      surfaceGrip = car.model === 'havac' ? 0.88 : 0.45;
+    } else if (tid.startsWith('bogmire')) {
+      surfaceGrip = car.model === 'battleTrak' ? 1.0 : car.model === 'havac' ? 0.95 : 0.72;
+    } else if (tid.startsWith('drakonis') || tid.startsWith('inferno')) {
+      surfaceGrip = DRIVE.GRIP_STONE;
+    }
+    const modelGrip = car.stats?.gripMult ?? 1.0;
     // Crisp arcade turn-in on normal steer; controlled slide on hardTurn/drift
     const driftFactor = input.hardTurn ? 0.55 : (Math.abs(input.steer) > 0.15 ? 0.88 : 1.0);
-    const gripRate = car.grounded ? DRIVE.GRIP * DRIVE.GRIP_ASPHALT * driftFactor : 0.5;
+    const gripRate = car.grounded ? DRIVE.GRIP * surfaceGrip * modelGrip * driftFactor : 0.5;
     const lateral = lateralComp * Math.exp(-gripRate * dt);
     car.vel.x = forwardComp * forward.x + lateral * right.x;
     car.vel.y = forwardComp * forward.y + lateral * right.y;

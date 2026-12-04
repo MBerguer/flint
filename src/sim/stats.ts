@@ -31,36 +31,39 @@ export interface CarPhysicsStats {
   readonly turnRate: number;
   readonly turnRateHigh: number;
   readonly landingSpeedRetention: number;
+  readonly gripMult?: number;
 }
 
+const MODEL_TUNING: Record<CarModelType, { vmax: number; accel: number; grip: number; turn: number }> = {
+  dirtDevil: { vmax: DRIVE.DIRT_DEVIL_VMAX, accel: 0.96, grip: DRIVE.DIRT_DEVIL_GRIP, turn: 1.05 },
+  marauder: { vmax: DRIVE.MARAUDER_VMAX, accel: 1.04, grip: DRIVE.MARAUDER_GRIP, turn: 0.98 },
+  airBlade: { vmax: DRIVE.AIR_BLADE_VMAX, accel: 1.08, grip: 1.08, turn: 1.06 },
+  battleTrak: { vmax: DRIVE.BATTLE_TRRAK_VMAX, accel: 1.14, grip: DRIVE.BATTLE_TRRAK_GRIP, turn: 1.02 },
+  havac: { vmax: DRIVE.HAVAC_VMAX, accel: 1.18, grip: 1.35, turn: 1.12 },
+};
+
 /**
- * Computes car physics attributes modified by driver skills and parts upgrades.
- * Citing docs/RESEARCH.md:
- * - Acceleration (line 379): boosts car acceleration
- * - Top Speed (line 380): increases maximum speed
- * - Cornering (line 381): increases turning rate at normal and high speeds
- * - Jumping (line 382) & Shocks (line 479): improves landing retention / softens landings
- * - Engine (line 477): increases acceleration and top speed
- * - Tires (line 480): increases grip and turning reliability
+ * Computes car physics attributes modified by vehicle chassis, driver skills, and parts upgrades.
  */
 export function computeCarPhysics(
   skills: DriverSkills,
-  _model?: CarModelType,
+  model?: CarModelType,
   upgrades?: Partial<UpgradesState>,
 ): CarPhysicsStats {
   const engineLvl = Math.max(0, upgrades?.engine ?? 0);
   const tiresLvl = Math.max(0, upgrades?.tires ?? 0);
   const shocksLvl = Math.max(0, upgrades?.shocks ?? 0);
+  const m = model ? MODEL_TUNING[model] : { vmax: 1, accel: 1, grip: 1, turn: 1 };
 
-  // Top speed: base DRIVE.VMAX modified by driver topSpeed skill (+8%) and engine upgrades (+10% per level)
-  const vmax = DRIVE.VMAX * (1 + 0.08 * skills.topSpeed + 0.1 * engineLvl);
+  // Top speed: chassis base * (1 + driver topSpeed + engine upgrades)
+  const vmax = DRIVE.VMAX * m.vmax * (1 + 0.08 * skills.topSpeed + 0.1 * engineLvl);
 
-  // Acceleration: base DRIVE.ACCEL modified by driver accel skill (+12%) and engine upgrades (+12% per level)
-  const accel = DRIVE.ACCEL * (1 + 0.12 * skills.accel + 0.12 * engineLvl);
+  // Acceleration: chassis base * (1 + driver accel + engine upgrades)
+  const accel = DRIVE.ACCEL * m.accel * (1 + 0.12 * skills.accel + 0.12 * engineLvl);
 
-  // Cornering: base DRIVE.TURN_RATE modified by driver cornering skill (+15%) and tires upgrades (+10% per level)
-  const turnRate = DRIVE.TURN_RATE * (1 + 0.15 * skills.cornering + 0.1 * tiresLvl);
-  const turnRateHigh = DRIVE.TURN_RATE_HIGH_SPEED * (1 + 0.15 * skills.cornering + 0.1 * tiresLvl);
+  // Cornering: chassis base * (1 + driver cornering + tires upgrades)
+  const turnRate = DRIVE.TURN_RATE * m.turn * (1 + 0.15 * skills.cornering + 0.1 * tiresLvl);
+  const turnRateHigh = DRIVE.TURN_RATE_HIGH_SPEED * m.turn * (1 + 0.15 * skills.cornering + 0.1 * tiresLvl);
 
   // Landing retention: base 0.92, improved by driver jumping skill (+0.03) and shocks upgrades (+0.02 per level)
   const landingSpeedRetention = Math.min(0.99, 0.92 + 0.03 * skills.jumping + 0.02 * shocksLvl);
@@ -71,5 +74,6 @@ export function computeCarPhysics(
     turnRate,
     turnRateHigh,
     landingSpeedRetention,
+    gripMult: m.grip * (1 + 0.06 * tiresLvl),
   };
 }

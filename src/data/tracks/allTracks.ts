@@ -1,7 +1,16 @@
-import type { TrackGeometry } from '../../sim/track';
+import { projectOnTrack, type TrackGeometry } from '../../sim/track';
 import { buildTrackFromSpec } from '../../sim/trackGrid';
 import type { PlanetType } from '../../sim/championship';
-import { createTurboArrow, type SurfaceHazard } from '../../sim/hazards';
+import {
+  createLavaPool,
+  createOilPuddle,
+  createReverseTurboArrow,
+  createSlimePuddle,
+  createSnowBank,
+  createTurboArrow,
+  createWaterPuddle,
+  type SurfaceHazard,
+} from '../../sim/hazards';
 import { PLATEAU_BASE } from '../tuning';
 
 // Chem VI
@@ -123,18 +132,68 @@ export function getTrackForRace(planet: PlanetType, raceNumber: number): TrackGe
   return entry.builder();
 }
 
-/** Builds and returns surface hazards for a given planet and track index (including iconic turbo boost pads). */
+/** Builds and returns surface hazards for a given planet and track index, snapped to real road height. */
 export function getHazardsForTrack(planet: PlanetType, trackIndex: number, track: TrackGeometry): SurfaceHazard[] {
   const entries = PLANET_TRACK_ENTRIES[planet];
   const entry = entries[trackIndex];
-  const list = entry?.hazardsBuilder ? [...entry.hazardsBuilder(track)] : [];
-  if (!list.some((h) => h.kind === 'turbo') && track.samples.length > 40) {
-    let nextId = list.reduce((m, h) => Math.max(m, h.id), 100) + 1;
-    for (const frac of [0.28, 0.72]) {
-      const idx = Math.floor(track.samples.length * frac);
-      const smp = track.samples[idx];
+  const raw = entry?.hazardsBuilder ? entry.hazardsBuilder(track) : [];
+  // Snap every authored hazard onto the real road surface (PLATEAU_BASE + smp.z) so none are buried underground
+  const list: SurfaceHazard[] = raw.map((h) => {
+    const proj = projectOnTrack(track, h.pos);
+    const smp = track.samples[proj.index];
+    return smp ? { ...h, z: PLATEAU_BASE + smp.z } : { ...h, z: Math.max(h.z, PLATEAU_BASE) };
+  });
+
+  if (track.samples.length <= 40) return list;
+  let nextId = list.reduce((m, h) => Math.max(m, h.id), 200) + 1;
+
+  // Ensure every track has at least 2 iconic turbo arrows
+  const turboCount = list.filter((h) => h.kind === 'turbo').length;
+  if (turboCount < 2) {
+    for (const frac of [0.22, 0.72]) {
+      const smp = track.samples[Math.floor(track.samples.length * frac)];
       if (smp && !smp.gap) {
         list.push(createTurboArrow(nextId++, { x: smp.pos.x, y: smp.pos.y }, PLATEAU_BASE + smp.z, smp.heading));
+      }
+    }
+  }
+
+  // Enrich planet-signature hazards so every planet visibly showcases its iconic SNES obstacle
+  const planetHazardKind: Partial<Record<PlanetType, SurfaceHazard['kind']>> = {
+    drakonis: 'slime',
+    bogmire: 'water',
+    newMojave: 'oil',
+    nho: 'snow',
+    inferno: 'lava',
+  };
+  const sigKind = planetHazardKind[planet];
+  if (sigKind) {
+    const targetFracs = [0.14, 0.38, 0.62, 0.84];
+    const latOffsets = [-2.2, 2.2, -2.0, 2.2];
+    for (let i = 0; i < targetFracs.length; i++) {
+      const smp = track.samples[Math.floor(track.samples.length * targetFracs[i]!)];
+      if (!smp || smp.gap) continue;
+      // Only add if no hazard of this signature kind already sits within 18 units
+      const alreadyNear = list.some(
+        (h) => h.kind === sigKind && Math.hypot(h.pos.x - smp.pos.x, h.pos.y - smp.pos.y) < 18,
+      );
+      if (alreadyNear) continue;
+      const nx = -Math.sin(smp.heading);
+      const ny = Math.cos(smp.heading);
+      const lat = latOffsets[i % latOffsets.length]!;
+      const pos = { x: smp.pos.x + nx * lat, y: smp.pos.y + ny * lat };
+      const z = PLATEAU_BASE + smp.z;
+      if (sigKind === 'slime') list.push(createSlimePuddle(nextId++, pos, z));
+      else if (sigKind === 'water') list.push(createWaterPuddle(nextId++, pos, z));
+      else if (sigKind === 'oil') list.push(createOilPuddle(nextId++, pos, z));
+      else if (sigKind === 'snow') list.push(createSnowBank(nextId++, pos, z));
+      else if (sigKind === 'lava') list.push(createLavaPool(nextId++, pos, z));
+    }
+    // Inferno also features treacherous reverse turbo arrows
+    if (planet === 'inferno' && !list.some((h) => h.kind === 'reverse_turbo')) {
+      const smp = track.samples[Math.floor(track.samples.length * 0.52)];
+      if (smp && !smp.gap) {
+        list.push(createReverseTurboArrow(nextId++, { x: smp.pos.x, y: smp.pos.y }, PLATEAU_BASE + smp.z, smp.heading));
       }
     }
   }

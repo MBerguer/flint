@@ -12,19 +12,40 @@ export function buildCombatFx(): CombatFxHandle {
   const group = new THREE.Group();
   group.name = 'combat-fx';
 
-  // Directional glowing plasma bolt projectile meshes (hot core + outer trail aura)
+  // Directional projectile geometries: VK Plasma Rifle, Rogue Missile (3D rocket), Sundog Beam (laser)
   const projCoreGeo = new THREE.CylinderGeometry(0.14, 0.14, 1.35, 8);
   projCoreGeo.rotateZ(Math.PI / 2);
   const projCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const projAuraGeo = new THREE.CylinderGeometry(0.28, 0.22, 1.85, 8);
   projAuraGeo.rotateZ(Math.PI / 2);
   const projAuraMat = new THREE.MeshBasicMaterial({
-    color: 0xffd000,
-    transparent: true,
-    opacity: 0.72,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
+    color: 0x38bdf8, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false,
   });
+
+  const missileBodyGeo = new THREE.CylinderGeometry(0.2, 0.22, 1.4, 8);
+  missileBodyGeo.rotateZ(Math.PI / 2);
+  const missileBodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.25 });
+  const missileNoseGeo = new THREE.ConeGeometry(0.22, 0.55, 8);
+  missileNoseGeo.rotateZ(-Math.PI / 2);
+  const missileNoseMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.3 });
+  const missileFlameGeo = new THREE.ConeGeometry(0.26, 0.9, 8);
+  missileFlameGeo.rotateZ(Math.PI / 2);
+  const missileFlameMat = new THREE.MeshBasicMaterial({ color: 0xff8800, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+
+  const beamCoreGeo = new THREE.CylinderGeometry(0.16, 0.16, 3.8, 8);
+  beamCoreGeo.rotateZ(Math.PI / 2);
+  const beamCoreMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  const beamAuraGeo = new THREE.CylinderGeometry(0.36, 0.36, 4.2, 8);
+  beamAuraGeo.rotateZ(Math.PI / 2);
+  const beamAuraMat = new THREE.MeshBasicMaterial({
+    color: 0xf43f5e, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+
+  // BF's Slip Sauce oil puddle drop materials
+  const oilBaseGeo = new THREE.CircleGeometry(1.85, 18);
+  const oilBaseMat = new THREE.MeshStandardMaterial({ color: 0x090912, roughness: 0.06, metalness: 0.92, polygonOffset: true, polygonOffsetFactor: -1 });
+  const oilSheenGeo = new THREE.RingGeometry(1.1, 1.82, 18);
+  const oilSheenMat = new THREE.MeshBasicMaterial({ color: 0x6d28d9, transparent: true, opacity: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
 
   // Spiked floating disk mine parts
   const mineBaseGeo = new THREE.CylinderGeometry(0.85, 0.95, 0.22, 16);
@@ -75,31 +96,40 @@ export function buildCombatFx(): CombatFxHandle {
 
   function createMineMesh(): THREE.Group {
     const g = new THREE.Group();
-    // Central metallic floating disk
+    const minePart = new THREE.Group();
+    minePart.name = 'minePart';
     const base = new THREE.Mesh(mineBaseGeo, mineBaseMat);
     base.position.y = 0.11;
-    g.add(base);
-
-    // Warning hazard ring on top
+    minePart.add(base);
     const rim = new THREE.Mesh(mineRimGeo, mineRimMat);
     rim.position.y = 0.23;
-    g.add(rim);
-
-    // 6 radial perimeter spikes pointing outward
+    minePart.add(rim);
     for (let k = 0; k < 6; k++) {
       const angle = (k / 6) * Math.PI * 2;
       const spike = new THREE.Mesh(spikeGeo, spikeMat);
       spike.position.set(Math.cos(angle) * 0.92, 0.11, Math.sin(angle) * 0.92);
       spike.rotation.z = -Math.PI / 2;
       spike.rotation.y = -angle;
-      g.add(spike);
+      minePart.add(spike);
     }
-
-    // Top flashing strobe LED beacon
     const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), mineLightMat);
     beacon.position.y = 0.32;
-    g.add(beacon);
+    minePart.add(beacon);
+    g.add(minePart);
 
+    const oilPart = new THREE.Group();
+    oilPart.name = 'oilPart';
+    const oilBase = new THREE.Mesh(oilBaseGeo, oilBaseMat);
+    oilBase.rotation.x = -Math.PI / 2;
+    const oilSheen = new THREE.Mesh(oilSheenGeo, oilSheenMat);
+    oilSheen.rotation.x = -Math.PI / 2;
+    const oilLobe = new THREE.Mesh(oilBaseGeo, oilBaseMat);
+    oilLobe.rotation.x = -Math.PI / 2;
+    oilLobe.scale.setScalar(0.45);
+    oilLobe.position.set(1.1, 0, 0.55);
+    oilPart.add(oilBase, oilSheen, oilLobe);
+    oilPart.visible = false;
+    g.add(oilPart);
     return g;
   }
 
@@ -174,7 +204,26 @@ export function buildCombatFx(): CombatFxHandle {
 
   for (let k = 0; k < MAX_PROJECTILES; k++) {
     const pg = new THREE.Group();
-    pg.add(new THREE.Mesh(projCoreGeo, projCoreMat), new THREE.Mesh(projAuraGeo, projAuraMat));
+    const plasmaG = new THREE.Group();
+    plasmaG.name = 'plasma';
+    plasmaG.add(new THREE.Mesh(projCoreGeo, projCoreMat), new THREE.Mesh(projAuraGeo, projAuraMat));
+
+    const missileG = new THREE.Group();
+    missileG.name = 'missile';
+    const mBody = new THREE.Mesh(missileBodyGeo, missileBodyMat);
+    const mNose = new THREE.Mesh(missileNoseGeo, missileNoseMat);
+    mNose.position.x = 0.95;
+    const mFlame = new THREE.Mesh(missileFlameGeo, missileFlameMat);
+    mFlame.position.x = -1.1;
+    missileG.add(mBody, mNose, mFlame);
+    missileG.visible = false;
+
+    const beamG = new THREE.Group();
+    beamG.name = 'beam';
+    beamG.add(new THREE.Mesh(beamCoreGeo, beamCoreMat), new THREE.Mesh(beamAuraGeo, beamAuraMat));
+    beamG.visible = false;
+
+    pg.add(plasmaG, missileG, beamG);
     pg.visible = false;
     group.add(pg);
     projMeshes.push(pg);
@@ -217,7 +266,7 @@ export function buildCombatFx(): CombatFxHandle {
     update(combat: CombatState, dt: number) {
       animTime += dt;
 
-      // 1. Projectiles (fixed pool - never grow mid-race)
+      // 1. Projectiles (plasma / missile / Sundog beam, fixed pool)
       const numProj = Math.min(combat.projectiles.length, projMeshes.length);
       const projOffset = Math.max(0, combat.projectiles.length - numProj);
       for (let i = 0; i < projMeshes.length; i++) {
@@ -225,6 +274,13 @@ export function buildCombatFx(): CombatFxHandle {
         if (i < numProj) {
           const p = combat.projectiles[projOffset + i]!;
           m.visible = true;
+          const kind = p.kind ?? 'plasma';
+          const pl = m.getObjectByName('plasma');
+          const mi = m.getObjectByName('missile');
+          const bm = m.getObjectByName('beam');
+          if (pl) pl.visible = kind === 'plasma';
+          if (mi) mi.visible = kind === 'missile';
+          if (bm) bm.visible = kind === 'beam';
           m.position.copy(toThree(p.pos.x, p.pos.y, p.z, posScratch));
           m.rotation.y = Math.atan2(p.vel.y, p.vel.x);
         } else {
@@ -232,7 +288,7 @@ export function buildCombatFx(): CombatFxHandle {
         }
       }
 
-      // 2. Mines (spiked floating disks with pulsing red LED beacon, fixed pool)
+      // 2. Mines & Slip Sauce oil slicks (fixed pool)
       const strobe = 1.0 + 1.2 * Math.sin(animTime * 14);
       mineLightMat.emissiveIntensity = Math.max(0.6, strobe);
 
@@ -243,10 +299,21 @@ export function buildCombatFx(): CombatFxHandle {
         if (i < numMines) {
           const mine = combat.mines[mineOffset + i]!;
           g.visible = true;
+          const isOil = mine.kind === 'oil';
+          const minePart = g.getObjectByName('minePart');
+          const oilPart = g.getObjectByName('oilPart');
+          if (minePart) minePart.visible = !isOil;
+          if (oilPart) oilPart.visible = isOil;
           const tPos = toThree(mine.pos.x, mine.pos.y, mine.z, posScratch);
-          // Floating bobbing motion & slow rotation
-          g.position.set(tPos.x, tPos.y + 0.28 + Math.sin(animTime * 5 + i * 1.5) * 0.08, tPos.z);
-          g.rotation.y += 1.8 * dt;
+          if (isOil) {
+            g.position.set(tPos.x, tPos.y + 0.06, tPos.z);
+            g.rotation.y = (mine.id * 1.37) % (Math.PI * 2);
+            g.scale.setScalar(1);
+          } else {
+            g.position.set(tPos.x, tPos.y + 0.28 + Math.sin(animTime * 5 + i * 1.5) * 0.08, tPos.z);
+            g.rotation.y += 1.8 * dt;
+            g.scale.setScalar(mine.kind === 'scatter' ? 0.82 : 1.0);
+          }
         } else {
           g.visible = false;
         }

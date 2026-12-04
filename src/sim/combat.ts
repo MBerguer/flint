@@ -7,9 +7,13 @@ import { projectOnTrack } from './track';
 import type { SimEvent } from './events';
 import { areTeammates, type TeamMode } from './edition2027';
 
+export type ProjectileKind = 'plasma' | 'missile' | 'beam';
+export type DropKind = 'oil' | 'mine' | 'scatter';
+
 export interface Projectile {
   id: number;
   ownerIndex: number;
+  kind?: ProjectileKind;
   pos: Vec2;
   vel: Vec2;
   z: number;
@@ -20,6 +24,7 @@ export interface Projectile {
 export interface Mine {
   id: number;
   ownerIndex: number;
+  kind?: DropKind;
   pos: Vec2;
   z: number;
   damage: number;
@@ -107,21 +112,28 @@ export function stepCombat(
     if (car.fireCooldown > 0) car.fireCooldown -= dt;
     if (car.dropCooldown > 0) car.dropCooldown -= dt;
 
-    // Forward weapon (Plasma Rifle)
+    // Forward weapon (VK Plasma Rifle / Rogue Missile / Sundog Beam per vehicle)
     if (input.fire && car.fireCooldown <= 0 && (car.charges > 0 || car.forwardCharges > 0)) {
       car.fireCooldown = 0.5;
       if (car.forwardCharges > 0) car.forwardCharges--;
       else if (car.charges > 0) car.charges--;
 
       const fwd = { x: Math.cos(car.heading), y: Math.sin(car.heading) };
+      const isMissile = car.model === 'airBlade' || car.model === 'battleTrak';
+      const isBeam = car.model === 'havac';
+      const kind: ProjectileKind = isBeam ? 'beam' : isMissile ? 'missile' : 'plasma';
+      const speed = isBeam ? 115 : isMissile ? WEAPON.MISSILE_SPEED : WEAPON.PLASMA_SPEED;
+      const damage = isBeam ? 90 : isMissile ? WEAPON.MISSILE_DMG : WEAPON.PLASMA_DMG;
+      const life = isBeam ? 0.9 : isMissile ? 1.5 : 1.2;
       combat.projectiles.push({
         id: combat.nextId++,
         ownerIndex: i,
+        kind,
         pos: { x: car.pos.x + fwd.x * 2.5, y: car.pos.y + fwd.y * 2.5 },
-        vel: { x: fwd.x * WEAPON.PLASMA_SPEED, y: fwd.y * WEAPON.PLASMA_SPEED },
+        vel: { x: fwd.x * speed, y: fwd.y * speed },
         z: car.z + 0.4,
-        damage: WEAPON.PLASMA_DMG,
-        life: 1.2,
+        damage,
+        life,
       });
       combat.events.push({ type: 'weapon_fire', carIndex: i });
       // Track rapid barrage (3+ shots within 2.4s -> "unleashes hot fury!")
@@ -139,19 +151,46 @@ export function stepCombat(
       combat.rapidFireTimers[i] = Math.max(0, combat.rapidFireTimers[i]! - dt);
     }
 
-    // Drop weapon (Bear Claw Mine)
+    // Drop weapon (BF's Slip Sauce oil / Bear Claw Mine / KO Scatter Pack 3x mines)
     if (input.drop && car.dropCooldown <= 0 && car.dropCharges > 0) {
       car.dropCooldown = 1.0;
       car.dropCharges--;
       const fwd = { x: Math.cos(car.heading), y: Math.sin(car.heading) };
-      combat.mines.push({
-        id: combat.nextId++,
-        ownerIndex: i,
-        pos: { x: car.pos.x - fwd.x * 2.5, y: car.pos.y - fwd.y * 2.5 },
-        z: car.z,
-        damage: WEAPON.BEAR_CLAW_DMG,
-        life: 15,
-      });
+      const right = { x: -fwd.y, y: fwd.x };
+      const basePos = { x: car.pos.x - fwd.x * 2.7, y: car.pos.y - fwd.y * 2.7 };
+      if (car.model === 'dirtDevil' || car.model === 'marauder') {
+        combat.mines.push({
+          id: combat.nextId++,
+          ownerIndex: i,
+          kind: 'oil',
+          pos: basePos,
+          z: car.z,
+          damage: 0,
+          life: 16,
+        });
+      } else if (car.model === 'battleTrak' || car.model === 'havac') {
+        for (const lat of [-2.0, 0, 2.0]) {
+          combat.mines.push({
+            id: combat.nextId++,
+            ownerIndex: i,
+            kind: 'scatter',
+            pos: { x: basePos.x + right.x * lat, y: basePos.y + right.y * lat },
+            z: car.z,
+            damage: WEAPON.SCATTER_DMG,
+            life: WEAPON.SCATTER_DURATION,
+          });
+        }
+      } else {
+        combat.mines.push({
+          id: combat.nextId++,
+          ownerIndex: i,
+          kind: 'mine',
+          pos: basePos,
+          z: car.z,
+          damage: WEAPON.BEAR_CLAW_DMG,
+          life: 15,
+        });
+      }
       combat.events.push({ type: 'mine_drop', carIndex: i });
     }
 
@@ -172,7 +211,7 @@ export function stepCombat(
     if (car.boostTimer > 0) {
       car.boostTimer -= dt;
       const fwd = { x: Math.cos(car.heading), y: Math.sin(car.heading) };
-      const boostAccel = (car.model === 'dirtDevil' || car.model === 'marauder') ? 25 : 40;
+      const boostAccel = (car.model === 'dirtDevil' || car.model === 'marauder') ? 22 : 52;
       car.vel.x += fwd.x * boostAccel * dt;
       car.vel.y += fwd.y * boostAccel * dt;
     }
@@ -195,6 +234,9 @@ export function stepCombat(
         const prevArmor = target.armor;
         target.armor -= p.damage;
         hit = true;
+        if (p.kind === 'missile') {
+          combat.explosions.push({ pos: { x: target.pos.x, y: target.pos.y }, z: target.z, time: 0.7 });
+        }
         combat.events.push({ type: 'hit', targetIndex: cIdx, sourceIndex: p.ownerIndex });
         if (prevArmor > 100 && target.armor > 0 && target.armor <= 100) {
           combat.events.push({ type: 'about_to_blow', carIndex: cIdx });
@@ -220,25 +262,35 @@ export function stepCombat(
     }
   }
 
-  // 3. Check mines
+  // 3. Check mines & oil slick drops
   for (let mIdx = combat.mines.length - 1; mIdx >= 0; mIdx--) {
     const m = combat.mines[mIdx]!;
     m.life -= dt;
+    const isOil = m.kind === 'oil';
+    const triggerRadius = isOil ? 2.1 : MINE_TRIGGER_RADIUS;
 
     let detonated = false;
     for (let cIdx = 0; cIdx < cars.length; cIdx++) {
       if (cIdx !== m.ownerIndex && areTeammates(m.ownerIndex, cIdx, teamMode)) continue;
       const target = cars[cIdx]!;
-      if (target.armor <= 0 || (target.invulnTimer ?? 0) > 0) continue;
+      if (target.armor <= 0 || !target.grounded || (target.invulnTimer ?? 0) > 0) continue;
+      if (isOil && (target.model === 'battleTrak' || target.model === 'havac')) continue;
       const d = Math.hypot(m.pos.x - target.pos.x, m.pos.y - target.pos.y);
-      if (d < MINE_TRIGGER_RADIUS) {
+      if (d < triggerRadius) {
+        detonated = true;
+        if (isOil) {
+          target.vel.x *= 0.55;
+          target.vel.y *= 0.55;
+          target.spinTimer = Math.max(target.spinTimer ?? 0, WEAPON.SLIP_SPIN);
+          combat.events.push({ type: 'spin_out', carIndex: cIdx });
+          break;
+        }
         const prevArmor = target.armor;
         target.armor -= m.damage;
         if (target.armor > 0) {
           target.spinTimer = 0.55;
           combat.events.push({ type: 'spin_out', carIndex: cIdx });
         }
-        detonated = true;
         combat.explosions.push({ pos: { x: m.pos.x, y: m.pos.y }, z: m.z, time: 1.0 });
         combat.events.push({ type: 'hit', targetIndex: cIdx, sourceIndex: m.ownerIndex });
         if (prevArmor > 100 && target.armor > 0 && target.armor <= 100) {

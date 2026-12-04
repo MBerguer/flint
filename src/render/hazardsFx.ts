@@ -13,40 +13,75 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
 
   const turboMaterials: THREE.MeshBasicMaterial[] = [];
   const oilSheenMaterials: THREE.MeshStandardMaterial[] = [];
+  const slimeMaterials: THREE.MeshStandardMaterial[] = [];
+  const waterRipples: THREE.Mesh[] = [];
+  const lavaMaterials: THREE.MeshStandardMaterial[] = [];
 
   for (const h of hazards) {
     if (h.kind === 'slime') {
-      const geom = new THREE.CircleGeometry(h.radius, 16);
+      // Radioactive Drakonis green acid/slime pool with organic lobes and bubbling core
+      const slimeGroup = new THREE.Group();
       const mat = new THREE.MeshStandardMaterial({
-        color: 0x10b981,
-        roughness: 0.1,
-        metalness: 0.2,
+        color: 0x22c55e,
+        emissive: 0x15803d,
+        emissiveIntensity: 0.75,
+        roughness: 0.12,
+        metalness: 0.15,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       });
-      const mesh = new THREE.Mesh(geom, mat);
-      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.04);
-      mesh.position.set(tPos.x, tPos.y, tPos.z);
-      mesh.rotation.x = -Math.PI / 2;
-      group.add(mesh);
+      slimeMaterials.push(mat);
+      const base = new THREE.Mesh(new THREE.CircleGeometry(h.radius, 20), mat);
+      base.rotation.x = -Math.PI / 2;
+      slimeGroup.add(base);
+      const rim = new THREE.Mesh(
+        new THREE.RingGeometry(h.radius * 0.72, h.radius * 1.04, 20),
+        new THREE.MeshBasicMaterial({ color: 0x86efac, transparent: true, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2 }),
+      );
+      rim.rotation.x = -Math.PI / 2;
+      slimeGroup.add(rim);
+      for (const [ox, oz, rad] of [[0.62, 0.28, 0.42], [-0.58, -0.34, 0.34]] as const) {
+        const lobe = new THREE.Mesh(new THREE.CircleGeometry(h.radius * rad, 14), mat);
+        lobe.rotation.x = -Math.PI / 2;
+        lobe.position.set(h.radius * ox, 0, h.radius * oz);
+        slimeGroup.add(lobe);
+      }
+      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.06);
+      slimeGroup.position.set(tPos.x, tPos.y, tPos.z);
+      group.add(slimeGroup);
     } else if (h.kind === 'water') {
-      const geom = new THREE.CircleGeometry(h.radius, 16);
+      // Bogmire swamp water puddle with glossy sheen & animated ripple ring
+      const waterGroup = new THREE.Group();
       const mat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        roughness: 0.05,
-        metalness: 0.8,
+        color: 0x0ea5e9,
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.35,
+        roughness: 0.06,
+        metalness: 0.75,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.88,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       });
-      const mesh = new THREE.Mesh(geom, mat);
-      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.04);
-      mesh.position.set(tPos.x, tPos.y, tPos.z);
-      mesh.rotation.x = -Math.PI / 2;
-      group.add(mesh);
+      const base = new THREE.Mesh(new THREE.CircleGeometry(h.radius, 20), mat);
+      base.rotation.x = -Math.PI / 2;
+      waterGroup.add(base);
+      const lobe = new THREE.Mesh(new THREE.CircleGeometry(h.radius * 0.46, 14), mat);
+      lobe.rotation.x = -Math.PI / 2;
+      lobe.position.set(h.radius * 0.6, 0, -h.radius * 0.3);
+      waterGroup.add(lobe);
+      const ripple = new THREE.Mesh(
+        new THREE.RingGeometry(h.radius * 0.45, h.radius * 0.6, 20),
+        new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.65, polygonOffset: true, polygonOffsetFactor: -2 }),
+      );
+      ripple.rotation.x = -Math.PI / 2;
+      waterGroup.add(ripple);
+      waterRipples.push(ripple);
+      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.06);
+      waterGroup.position.set(tPos.x, tPos.y, tPos.z);
+      group.add(waterGroup);
     } else if (h.kind === 'oil') {
       // Viscous black oil slick puddle with dark iridescent petrol sheen
       const oilGroup = new THREE.Group();
@@ -111,21 +146,30 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
       mesh.position.set(tPos.x, tPos.y, tPos.z);
       group.add(mesh);
     } else if (h.kind === 'lava') {
-      const geom = new THREE.CircleGeometry(h.radius, 16);
+      const lavaGroup = new THREE.Group();
       const mat = new THREE.MeshStandardMaterial({
-        color: 0xef4444,
-        emissive: 0xd97706,
+        color: 0xf97316,
+        emissive: 0xea580c,
+        emissiveIntensity: 1.2,
         roughness: 0.2,
         metalness: 0.1,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       });
-      const mesh = new THREE.Mesh(geom, mat);
-      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.04);
-      mesh.position.set(tPos.x, tPos.y, tPos.z);
-      mesh.rotation.x = -Math.PI / 2;
-      group.add(mesh);
+      lavaMaterials.push(mat);
+      const base = new THREE.Mesh(new THREE.CircleGeometry(h.radius, 20), mat);
+      base.rotation.x = -Math.PI / 2;
+      lavaGroup.add(base);
+      const core = new THREE.Mesh(
+        new THREE.CircleGeometry(h.radius * 0.58, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.72, polygonOffset: true, polygonOffsetFactor: -2 }),
+      );
+      core.rotation.x = -Math.PI / 2;
+      lavaGroup.add(core);
+      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.06);
+      lavaGroup.position.set(tPos.x, tPos.y, tPos.z);
+      group.add(lavaGroup);
     } else if (h.kind === 'reverse_turbo') {
       const shape = new THREE.Shape();
       shape.moveTo(0, 1.8);
@@ -193,6 +237,16 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
       const sheenPulse = 0.3 + 0.15 * Math.sin(time * 3);
       for (const mat of oilSheenMaterials) {
         mat.emissiveIntensity = sheenPulse;
+      }
+      // Radioactive slime & molten lava pulse
+      const slimePulse = 0.65 + 0.35 * Math.sin(time * 4.5);
+      for (const mat of slimeMaterials) mat.emissiveIntensity = slimePulse;
+      const lavaPulse = 1.0 + 0.55 * Math.sin(time * 6.0);
+      for (const mat of lavaMaterials) mat.emissiveIntensity = lavaPulse;
+      // Expanding water ripple ring
+      for (let i = 0; i < waterRipples.length; i++) {
+        const phase = (time * 0.9 + i * 0.37) % 1;
+        waterRipples[i]!.scale.setScalar(0.6 + phase * 0.85);
       }
     },
   };

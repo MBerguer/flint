@@ -96,7 +96,7 @@ export function buildRaceSession(
   cars.forEach((c, i) => {
     c.model = models[i];
   });
-  applyCarStats(cars, champ);
+  applyCarStats(cars, useChampCar ? champ : { ...champ, carModel: models[0] ?? champ.carModel });
 
   const carMeshes = cars.map((_, i) => buildCar(colors[i] ?? CAR_COLORS[0]!, models[i] ?? 'dirtDevil'));
   const race = createRace();

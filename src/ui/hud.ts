@@ -18,17 +18,22 @@ export interface HudHandle {
 const FONT = `'Press Start 2P', monospace`;
 const SHADOW = '3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000';
 
-/** Crisp beveled 16-bit inline SVG icons for forward weapon, drop mine, and boost. */
+/** Crisp beveled 16-bit inline SVG icons per vehicle armament (SNES-authentic). */
 const ICONS = {
-  forward: `<svg width="36" height="26" viewBox="0 0 36 26"><rect x="2" y="8" width="22" height="9" rx="1" fill="#e2e8f0" stroke="#000" stroke-width="2"/><rect x="4" y="10" width="18" height="3" fill="#94a3b8"/><rect x="24" y="10" width="8" height="5" fill="#cbd5e1" stroke="#000" stroke-width="2"/><circle cx="33" cy="12.5" r="2.5" fill="#38bdf8"/><rect x="6" y="17" width="7" height="7" fill="#64748b" stroke="#000" stroke-width="2"/></svg>`,
-  drop: `<svg width="32" height="26" viewBox="0 0 32 26"><rect x="4" y="6" width="24" height="16" rx="3" fill="#cbd5e1" stroke="#000" stroke-width="2"/><rect x="9" y="10" width="14" height="8" fill="#334155" stroke="#000" stroke-width="2"/><circle cx="16" cy="14" r="2.6" fill="#ef4444"/><rect x="13" y="2" width="6" height="4" fill="#94a3b8" stroke="#000" stroke-width="2"/></svg>`,
-  boost: `<svg width="28" height="26" viewBox="0 0 28 26"><path d="M8 2 L20 2 L20 6 L16 6 L16 19 L20 23 L8 23 L12 19 L12 6 L8 6 Z" fill="#e2e8f0" stroke="#000" stroke-width="2"/><path d="M10 25 L14 17 L18 25" fill="#f97316"/><path d="M12 24 L14 19 L16 24" fill="#fde047"/></svg>`,
+  plasma: `<svg width="36" height="26" viewBox="0 0 36 26"><rect x="2" y="8" width="22" height="9" rx="1" fill="#e2e8f0" stroke="#000" stroke-width="2"/><rect x="4" y="10" width="18" height="3" fill="#94a3b8"/><rect x="24" y="10" width="8" height="5" fill="#cbd5e1" stroke="#000" stroke-width="2"/><circle cx="33" cy="12.5" r="2.5" fill="#38bdf8"/><rect x="6" y="17" width="7" height="7" fill="#64748b" stroke="#000" stroke-width="2"/></svg>`,
+  missile: `<svg width="36" height="26" viewBox="0 0 36 26"><path d="M3 13 L9 8 L24 8 L33 13 L24 18 L9 18 Z" fill="#e2e8f0" stroke="#000" stroke-width="2"/><path d="M24 8 L33 13 L24 18 Z" fill="#ef4444" stroke="#000" stroke-width="1.5"/><path d="M2 10 L7 13 L2 16 Z" fill="#f97316"/></svg>`,
+  beam: `<svg width="36" height="26" viewBox="0 0 36 26"><rect x="2" y="8" width="14" height="10" rx="2" fill="#facc15" stroke="#000" stroke-width="2"/><rect x="16" y="10" width="18" height="6" fill="#f43f5e" stroke="#000" stroke-width="1.5"/><rect x="17" y="12" width="16" height="2" fill="#fef08a"/></svg>`,
+  oil: `<svg width="32" height="26" viewBox="0 0 32 26"><ellipse cx="16" cy="15" rx="13" ry="7" fill="#111827" stroke="#6d28d9" stroke-width="2"/><ellipse cx="13" cy="13" rx="6" ry="2.5" fill="#38bdf8" opacity="0.55"/><circle cx="24" cy="18" r="3" fill="#111827" stroke="#6d28d9" stroke-width="1.5"/></svg>`,
+  mine: `<svg width="32" height="26" viewBox="0 0 32 26"><rect x="4" y="6" width="24" height="16" rx="3" fill="#cbd5e1" stroke="#000" stroke-width="2"/><rect x="9" y="10" width="14" height="8" fill="#334155" stroke="#000" stroke-width="2"/><circle cx="16" cy="14" r="2.6" fill="#ef4444"/><rect x="13" y="2" width="6" height="4" fill="#94a3b8" stroke="#000" stroke-width="2"/></svg>`,
+  scatter: `<svg width="32" height="26" viewBox="0 0 32 26"><circle cx="8" cy="17" r="5" fill="#475569" stroke="#000" stroke-width="2"/><circle cx="8" cy="17" r="1.8" fill="#ef4444"/><circle cx="16" cy="9" r="5" fill="#475569" stroke="#000" stroke-width="2"/><circle cx="16" cy="9" r="1.8" fill="#facc15"/><circle cx="24" cy="17" r="5" fill="#475569" stroke="#000" stroke-width="2"/><circle cx="24" cy="17" r="1.8" fill="#ef4444"/></svg>`,
+  jump: `<svg width="28" height="26" viewBox="0 0 28 26"><path d="M8 2 L20 2 L20 6 L16 6 L16 19 L20 23 L8 23 L12 19 L12 6 L8 6 Z" fill="#e2e8f0" stroke="#000" stroke-width="2"/><path d="M10 25 L14 17 L18 25" fill="#f97316"/><path d="M12 24 L14 19 L16 24" fill="#fde047"/></svg>`,
+  nitro: `<svg width="28" height="26" viewBox="0 0 28 26"><rect x="8" y="4" width="12" height="14" rx="3" fill="#38bdf8" stroke="#000" stroke-width="2"/><rect x="11" y="1" width="6" height="4" fill="#e2e8f0" stroke="#000" stroke-width="1.5"/><path d="M9 18 L14 25 L19 18 Z" fill="#f97316"/><path d="M11 18 L14 23 L17 18 Z" fill="#fef08a"/></svg>`,
 };
 
 function slot(id: string, icon: string): HTMLDivElement {
   const el = document.createElement('div');
   el.style.cssText = 'display:flex;align-items:center;gap:8px;';
-  el.innerHTML = `${icon}<span id="${id}" style="font-size:18px">0</span>`;
+  el.innerHTML = `<span class="hud-icon">${icon}</span><span id="${id}" style="font-size:18px">0</span>`;
   return el;
 }
 
@@ -49,7 +54,10 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
   const charges = document.createElement('div');
   charges.id = 'hud-charges';
   charges.style.cssText = 'display:flex;gap:26px;align-items:center;margin-top:6px;';
-  charges.append(slot('charge-forward', ICONS.forward), slot('charge-drop', ICONS.drop), slot('charge-boost', ICONS.boost));
+  const fwdSlot = slot('charge-forward', ICONS.plasma);
+  const dropSlot = slot('charge-drop', ICONS.oil);
+  const boostSlot = slot('charge-boost', ICONS.jump);
+  charges.append(fwdSlot, dropSlot, boostSlot);
   container.appendChild(charges);
 
   const status = document.createElement('div');
@@ -82,6 +90,7 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
   let lastFwd = -1;
   let lastDrop = -1;
   let lastBoost = -1;
+  let lastModel = '';
   let lastLap = -1;
   let lastLit = -1;
   let lastLow = false;
@@ -167,6 +176,19 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
       }
     },
     update(player: CarState) {
+      const m = player.model ?? 'dirtDevil';
+      if (m !== lastModel) {
+        lastModel = m;
+        const fwdIcon = m === 'havac' ? ICONS.beam : (m === 'airBlade' || m === 'battleTrak') ? ICONS.missile : ICONS.plasma;
+        const dropIcon = (m === 'battleTrak' || m === 'havac') ? ICONS.scatter : m === 'airBlade' ? ICONS.mine : ICONS.oil;
+        const boostIcon = (m === 'dirtDevil' || m === 'marauder') ? ICONS.jump : ICONS.nitro;
+        const fi = fwdSlot.querySelector('.hud-icon');
+        const di = dropSlot.querySelector('.hud-icon');
+        const bi = boostSlot.querySelector('.hud-icon');
+        if (fi) fi.innerHTML = fwdIcon;
+        if (di) di.innerHTML = dropIcon;
+        if (bi) bi.innerHTML = boostIcon;
+      }
       const fwd = player.charges ?? player.forwardCharges ?? 0;
       const drop = player.dropCharges ?? 0;
       const boost = player.boostCharges ?? 0;
