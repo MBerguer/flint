@@ -205,6 +205,13 @@ describe('audio system options & muting', () => {
     expect(customOnlyA[0]).toEqual(fullCustom[0]);
     expect(customOnlyB[0]).toEqual(fullCustom[0]);
     expect(customOnlyA.slice(1).map((t) => t.title)).not.toEqual(customOnlyB.slice(1).map((t) => t.title));
+
+    // 4) Anti-repeat history: recently played tracks are pushed to the back of the shuffled deck
+    const recentUrls = [fullCustom[1]!.url, fullCustom[2]!.url, fullCustom[3]!.url];
+    const antiRepeat = buildPlaylist(fullCustom, ROYALTY_FREE_TRACKS, rngA, recentUrls);
+    expect(antiRepeat[0]).toEqual(fullCustom[0]);
+    const tailUrls = antiRepeat.slice(antiRepeat.length - 3).map((t) => t.url);
+    expect(new Set(tailUrls)).toEqual(new Set(recentUrls));
   });
 
   it('auto-disconnects spatial SFX nodes after TTL so long races never leak Web Audio nodes', () => {

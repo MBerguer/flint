@@ -28,6 +28,7 @@ import { buildRaceSession, syncRaceSession, updateSessionVisuals, handleSessionC
 import { ReplayController, bindRaceHotkeys } from './core/replay';
 import { onlineArena, gatherRaceInputs } from './net/arenaRuntime';
 import { mountMobileLifecycle } from './core/mobileLifecycle';
+import { startPodiumCeremony, cancelPodiumCeremony } from './audio/podiumCeremony';
 
 const bootStartTime = typeof performance !== 'undefined' ? performance.now() : 0;
 let bootDurationMs = 0;
@@ -116,6 +117,7 @@ function reloadRaceFromChampionship(preserveReplay = false): void {
 }
 
 const results = createResultsOverlay(uiRoot, () => {
+  cancelPodiumCeremony();
   replay.stopPlayback();
   const place = placeOf(session.cars, 0);
   const killBonus = (session.cars[0]?.kills ?? 0) * 1000;
@@ -146,11 +148,10 @@ const results = createResultsOverlay(uiRoot, () => {
 
 const screenManager = new ScreenManager(uiRoot, champ, {
   onStartRace() {
+    cancelPodiumCeremony();
     reloadRaceFromChampionship();
     screenManager.setScreen('race');
-    const n = Math.max(1, audio.music.getTrackCount());
-    const off = Math.max(0, PLANET_ORDER.indexOf(champ.planet)) * 4 + (champ.raceNumber - 1);
-    audio.setRaceSong(n > 1 ? 1 + (off % (n - 1)) : 0);
+    audio.nextRaceSong();
     audio.setMusicTrack('race');
   },
   onOptions() { optionsOverlay.open(); },
@@ -285,6 +286,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
         planetLabel: `${champ.planet.toUpperCase()} DIV ${champ.division}`,
         killBonus: (player.kills ?? 0) * 1000,
       });
+      startPodiumCeremony(session.race.results, [champ.driver.name, 'Rip', 'Shred', boss.name], audio);
     }
   }
   const curPrograms = renderer.getProgramCount();

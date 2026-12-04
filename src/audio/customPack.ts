@@ -1,4 +1,4 @@
-// src/audio/customPack.ts - Royalty-free CC0 Rock/Metal soundtrack + threshold custom playlist with fixed signature opener
+// src/audio/customPack.ts - Royalty-free CC0 + custom playlist with anti-repeat deck shuffle & smooth fade transitions
 
 export interface CustomAudioManifest {
   music: Record<string, string>;
@@ -29,6 +29,8 @@ export const ROYALTY_FREE_TRACKS: readonly PlaylistTrack[] = [
 
 const LOCAL_MANIFEST_URL = '/assets/custom-audio/manifest.local.json';
 const CUSTOM_MANIFEST_URL = '/assets/custom-audio/manifest.json';
+const RECENT_TRACKS_KEY = 'flint_racer_recent_tracks';
+const RECENT_MAX = 15;
 
 let manifest: CustomAudioManifest = { music: {}, voice: {} };
 let localCustomTracks: PlaylistTrack[] = [];
@@ -40,18 +42,51 @@ let voiceEl: HTMLAudioElement | null = null;
 let currentMusicUrl: string | null = null;
 let currentSlot: string | null = null;
 let wantMusicPlaying = false;
+let fadeRafId: number | null = null;
+let targetVolume = 0.5;
 let onTrackEndedCb: (() => void) | null = null;
 
+function loadRecentUrls(): string[] {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(RECENT_TRACKS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function recordRecentUrl(url: string): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const prev = loadRecentUrls().filter((u) => u !== url);
+    prev.unshift(url);
+    const limit = Math.min(RECENT_MAX, Math.max(3, Math.floor(getActivePlaylist().length / 2)));
+    localStorage.setItem(RECENT_TRACKS_KEY, JSON.stringify(prev.slice(0, limit)));
+  } catch { /* ignore storage restrictions */ }
+}
+
+function shuffleArray<T>(arr: T[], rng: () => number): T[] {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j]!, arr[i]!];
+  }
+  return arr;
+}
+
 /**
- * Builds the active playlist with a consistent signature opener (index 0) and shuffled remainder:
+ * Builds the active playlist with a consistent signature opener (index 0) and anti-repeat shuffled deck:
  * - custom.length >= ORIGINAL_TRACK_COUNT (5): plays ONLY custom tracks (0 royalty-free), looping over all of them.
  * - 0 < custom.length < ORIGINAL_TRACK_COUNT: custom tracks + CC0 royalty-free tracks padded to ORIGINAL_TRACK_COUNT.
  * - custom.length === 0: all CC0 royalty-free tracks.
+ * Tracks heard recently are placed at the back of the shuffled deck so they don't repeat across recent races/sessions.
  */
 export function buildPlaylist(
   custom: readonly PlaylistTrack[],
   royaltyFree: readonly PlaylistTrack[],
   rng: () => number = Math.random,
+  recentUrls: readonly string[] = [],
 ): PlaylistTrack[] {
   let pool: PlaylistTrack[];
   if (custom.length >= ORIGINAL_TRACK_COUNT) {
@@ -64,21 +99,49 @@ export function buildPlaylist(
   }
   if (pool.length <= 2) return pool;
   const [opener, ...rest] = pool;
-  for (let i = rest.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [rest[i], rest[j]] = [rest[j]!, rest[i]!];
-  }
-  return [opener!, ...rest];
+  const recentSet = new Set(recentUrls);
+  const fresh = shuffleArray(rest.filter((t) => !recentSet.has(t.url)), rng);
+  const recent = shuffleArray(rest.filter((t) => recentSet.has(t.url)), rng);
+  return [opener!, ...fresh, ...recent];
 }
 
 function rebuildActivePlaylist(): PlaylistTrack[] {
   const custom = [...runtimeCustomTracks, ...localCustomTracks];
-  cachedPlaylist = buildPlaylist(custom, ROYALTY_FREE_TRACKS);
+  cachedPlaylist = buildPlaylist(custom, ROYALTY_FREE_TRACKS, Math.random, loadRecentUrls());
   return cachedPlaylist;
 }
 
 function titleFromFilename(name: string): string {
   return decodeURIComponent(name).replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim().toUpperCase() || 'CUSTOM TRACK';
+}
+
+function cancelFade(): void {
+  if (fadeRafId !== null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(fadeRafId);
+    fadeRafId = null;
+  }
+}
+
+function rampVolume(from: number, to: number, durationMs: number, onDone?: () => void): void {
+  cancelFade();
+  if (!musicEl || durationMs <= 0 || typeof requestAnimationFrame !== 'function') {
+    if (musicEl) musicEl.volume = Math.max(0, Math.min(1, to));
+    onDone?.();
+    return;
+  }
+  const start = performance.now();
+  const step = (now: number) => {
+    if (!musicEl) { fadeRafId = null; return; }
+    const t = Math.min(1, (now - start) / durationMs);
+    musicEl.volume = Math.max(0, Math.min(1, from + (to - from) * t));
+    if (t < 1) {
+      fadeRafId = requestAnimationFrame(step);
+    } else {
+      fadeRafId = null;
+      onDone?.();
+    }
+  };
+  fadeRafId = requestAnimationFrame(step);
 }
 
 function applyManifest(data: Partial<CustomAudioManifest>): void {
@@ -113,23 +176,17 @@ export function initCustomAudioPack(): void {
   const loadJson = (url: string) => fetch(url).then((r) => (r.ok ? (r.json() as Promise<Partial<CustomAudioManifest>>) : null));
   void loadJson(LOCAL_MANIFEST_URL)
     .then((local) => (local && Object.keys(local.music ?? {}).length > 0 ? local : loadJson(CUSTOM_MANIFEST_URL)))
-    .then((data) => {
-      if (data) applyManifest(data);
-    })
+    .then((data) => { if (data) applyManifest(data); })
     .catch(() => {});
 }
 
-/** Registers a callback invoked when a race track finishes playing so the playlist auto-advances. */
 export function setOnTrackEnded(cb: (() => void) | null): void {
   onTrackEndedCb = cb;
 }
 
-/** Adds user-selected local audio files (MP3/OGG/WAV) at runtime. */
 export function addRuntimeCustomTracks(files: FileList | readonly File[]): number {
-  const list = Array.from(files);
-  for (const file of list) {
-    const url = URL.createObjectURL(file);
-    runtimeCustomTracks.push({ title: titleFromFilename(file.name), url, source: 'custom' });
+  for (const file of Array.from(files)) {
+    runtimeCustomTracks.push({ title: titleFromFilename(file.name), url: URL.createObjectURL(file), source: 'custom' });
   }
   rebuildActivePlaylist();
   return runtimeCustomTracks.length;
@@ -159,9 +216,7 @@ export function getPlaylistTrackTitle(index: number): string | null {
 
 export function getCustomMusicUrl(slot: string): string | null {
   const list = getActivePlaylist();
-  if (slot === 'menu') {
-    return manifest.music.menu ?? list[0]?.url ?? null;
-  }
+  if (slot === 'menu') return manifest.music.menu ?? list[0]?.url ?? null;
   const match = /^track-(\d+)$/.exec(slot);
   if (match) {
     const idx = Math.max(0, Number(match[1]) - 1);
@@ -179,38 +234,76 @@ export function playCustomMusic(slot: string, volume: number, muted: boolean): b
   }
   currentSlot = slot;
   wantMusicPlaying = !muted;
+  targetVolume = Math.max(0, Math.min(1, volume));
   if (!musicEl) {
     musicEl = new Audio();
     musicEl.preload = 'auto';
-    musicEl.onended = () => {
-      onTrackEndedCb?.();
-    };
+    musicEl.onended = () => { onTrackEndedCb?.(); };
   }
-  musicEl.loop = slot === 'menu' || getActivePlaylist().length <= 1;
-  if (currentMusicUrl !== url) {
-    currentMusicUrl = url;
-    musicEl.src = url;
-  }
-  musicEl.volume = muted ? 0 : Math.max(0, Math.min(1, volume));
+  const loop = slot === 'menu' || getActivePlaylist().length <= 1;
   musicEl.muted = muted;
-  if (musicEl.paused && !muted) {
-    musicEl.play().catch(() => {});
+
+  const startUrl = (fadeInMs: number) => {
+    if (!musicEl) return;
+    currentMusicUrl = url;
+    musicEl.loop = loop;
+    musicEl.src = url;
+    if (slot !== 'menu') recordRecentUrl(url);
+    if (!muted) {
+      musicEl.volume = fadeInMs > 0 ? 0 : targetVolume;
+      musicEl.play().catch(() => {});
+      if (fadeInMs > 0) rampVolume(0, targetVolume, fadeInMs);
+    } else {
+      musicEl.volume = 0;
+    }
+  };
+
+  if (currentMusicUrl !== url) {
+    if (currentMusicUrl && !musicEl.paused && !muted) {
+      rampVolume(musicEl.volume, 0, 360, () => startUrl(320));
+    } else {
+      startUrl(280);
+    }
+  } else {
+    musicEl.loop = loop;
+    if (!muted) {
+      if (musicEl.paused) {
+        musicEl.volume = 0;
+        musicEl.play().catch(() => {});
+        rampVolume(0, targetVolume, 320);
+      } else {
+        rampVolume(musicEl.volume, targetVolume, 220);
+      }
+    } else {
+      musicEl.volume = 0;
+    }
   }
   return true;
 }
 
-/** Retries HTMLAudio playback inside a user gesture (required by iOS Safari when src changed after async manifest load). */
+/** Smoothly fades out the active soundtrack (e.g. when entering the Podium ceremony for Larry). */
+export function fadeOutCustomMusic(durationMs = 700): void {
+  wantMusicPlaying = false;
+  if (!musicEl || musicEl.paused) return;
+  rampVolume(musicEl.volume, 0, durationMs, () => {
+    musicEl?.pause();
+  });
+}
+
 export function unlockCustomAudio(): void {
   if (!musicEl || !wantMusicPlaying || musicEl.muted || !currentMusicUrl) return;
   if (musicEl.paused) {
+    musicEl.volume = targetVolume;
     musicEl.play().catch(() => {});
   }
 }
 
 export function updateCustomMusicState(volume: number, muted: boolean): void {
+  targetVolume = Math.max(0, Math.min(1, volume));
   wantMusicPlaying = !muted;
   if (!musicEl) return;
-  musicEl.volume = muted ? 0 : Math.max(0, Math.min(1, volume));
+  cancelFade();
+  musicEl.volume = muted ? 0 : targetVolume;
   musicEl.muted = muted;
   if (muted && !musicEl.paused) musicEl.pause();
   else if (!muted && currentMusicUrl && musicEl.paused) musicEl.play().catch(() => {});
@@ -218,9 +311,8 @@ export function updateCustomMusicState(volume: number, muted: boolean): void {
 
 export function stopCustomMusic(): void {
   wantMusicPlaying = false;
-  if (musicEl && !musicEl.paused) {
-    musicEl.pause();
-  }
+  cancelFade();
+  if (musicEl && !musicEl.paused) musicEl.pause();
 }
 
 function slugify(text: string): string {
@@ -245,7 +337,6 @@ function inferEventKey(phrase: string): string | undefined {
   return undefined;
 }
 
-/** Plays a custom announcer clip by event key or phrase slug if present in the local pack. */
 export function playCustomVoice(phrase: string, muted: boolean, volume = 0.9): boolean {
   if (muted || typeof Audio === 'undefined') return false;
   const inferred = inferEventKey(phrase);

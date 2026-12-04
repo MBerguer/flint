@@ -3,6 +3,7 @@ import type { Vec2 } from '../sim/types';
 import { mapEventToSfx, mapEventToLarryPhrase } from './soundMap';
 import { computeSpatialParams, MusicDucker } from './spatialMix';
 import { SynthMusic } from './synthMusic';
+import { fadeOutCustomMusic } from './customPack';
 import { SfxEngine } from './sfx';
 import { Announcer } from './announcer';
 
@@ -68,6 +69,10 @@ export class AudioSystem {
 
   public stopMusic(): void {
     this.music.stop();
+  }
+
+  public fadeOutMusic(durationMs = 700): void {
+    fadeOutCustomMusic(durationMs);
   }
 
   public setMusicTrack(track: 'race' | 'menu'): void {
