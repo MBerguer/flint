@@ -203,7 +203,7 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
       if (isRev) revTurboMaterials.push(mat);
       else turboMaterials.push(mat);
 
-      const pad = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 4.4), mat);
+      const pad = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 5.2), mat);
       pad.position.set(tPos.x, tPos.y + 0.08, tPos.z);
       pad.rotation.x = -Math.PI / 2;
       pad.rotation.z = (h.heading ?? 0) + (isRev ? Math.PI / 2 : -Math.PI / 2);
@@ -214,10 +214,10 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
   return {
     group,
     update(time: number) {
-      const turboPulse = 0.78 + 0.22 * Math.sin(time * 9);
-      for (const mat of turboMaterials) mat.color.setRGB(turboPulse, 1.0, turboPulse);
-      const revPulse = 0.72 + 0.28 * Math.sin(time * 11);
-      for (const mat of revTurboMaterials) mat.color.setRGB(1.0, revPulse, 0.55);
+      const turboPulse = 0.82 + 0.18 * Math.sin(time * 10);
+      for (const mat of turboMaterials) mat.color.setRGB(1.0, turboPulse * 0.88, turboPulse * 0.88);
+      const revPulse = 0.78 + 0.22 * Math.sin(time * 11);
+      for (const mat of revTurboMaterials) mat.color.setRGB(1.0, revPulse, 0.6);
 
       const slimePulse = 0.45 + 0.3 * Math.sin(time * 4.2);
       for (const mat of slimeMaterials) mat.emissiveIntensity = slimePulse;

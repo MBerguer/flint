@@ -312,59 +312,62 @@ export function getSnowTexture(): THREE.CanvasTexture {
   return cachedSnow;
 }
 
-/** SNES-authentic embedded metallic boost pad with 3 glowing neon chevrons (forward or reverse trap). */
+/** SNES-authentic banded red boost arrow (direct on road, matching mojave_1 / inferno_2 references). */
 export function getTurboPadTexture(reverse = false): THREE.CanvasTexture {
   if (!reverse && cachedTurbo) return cachedTurbo;
   if (reverse && cachedRevTurbo) return cachedRevTurbo;
 
   const [c, ctx] = makeCanvas(256);
 
-  // Dark beveled industrial metal housing plate
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(28, 12, 200, 232);
-  ctx.lineWidth = 8;
-  ctx.strokeStyle = '#64748b';
-  ctx.strokeRect(32, 16, 192, 224);
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#1e293b';
-  ctx.strokeRect(42, 26, 172, 204);
-
-  // Corner bolts
-  ctx.fillStyle = '#94a3b8';
-  for (const [bx, by] of [[44, 28], [212, 28], [44, 228], [212, 228]] as const) {
+  // Classic SNES bold arrow silhouette pointing UP (+Y in texture = forward along heading)
+  const traceArrow = () => {
     ctx.beginPath();
-    ctx.arc(bx, by, 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // 3 stacked glowing neon chevrons pointing UP (+Y in texture = forward along heading)
-  const mainCol = reverse ? '#f59e0b' : '#22c55e';
-  const brightCol = reverse ? '#fef08a' : '#bbf7d0';
-  const glowCol = reverse ? '#ef4444' : '#38bdf8';
-
-  const drawChevron = (y: number, scale = 1) => {
-    ctx.save();
-    ctx.shadowColor = glowCol;
-    ctx.shadowBlur = 18;
-    ctx.beginPath();
-    ctx.moveTo(128, y - 34 * scale);
-    ctx.lineTo(196, y + 18 * scale);
-    ctx.lineTo(174, y + 32 * scale);
-    ctx.lineTo(128, y - 4 * scale);
-    ctx.lineTo(82, y + 32 * scale);
-    ctx.lineTo(60, y + 18 * scale);
+    ctx.moveTo(128, 12);   // sharp tip
+    ctx.lineTo(232, 114);  // right barb
+    ctx.lineTo(176, 114);  // right shaft top
+    ctx.lineTo(176, 244);  // right shaft base
+    ctx.lineTo(80, 244);   // left shaft base
+    ctx.lineTo(80, 114);   // left shaft top
+    ctx.lineTo(24, 114);   // left barb
     ctx.closePath();
-    ctx.fillStyle = mainCol;
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = brightCol;
-    ctx.stroke();
-    ctx.restore();
   };
 
-  drawChevron(76);
-  drawChevron(134);
-  drawChevron(192);
+  // Subtle dark contact outline so arrow pops cleanly on every road surface
+  ctx.save();
+  traceArrow();
+  ctx.shadowColor = reverse ? 'rgba(245, 158, 11, 0.85)' : 'rgba(239, 68, 68, 0.85)';
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = reverse ? '#92400e' : '#7f1d1d';
+  ctx.fill();
+  ctx.restore();
+
+  // Clip inside arrow and paint the iconic SNES 4-band animated red/crimson gradient stripes
+  ctx.save();
+  traceArrow();
+  ctx.clip();
+  const bands = reverse
+    ? ['#fef08a', '#f59e0b', '#ea580c', '#9a3412', '#f59e0b']
+    : ['#ff2a2a', '#dc1414', '#990a0a', '#ef2323', '#b91c1c'];
+  const bandH = 256 / bands.length;
+  for (let i = 0; i < bands.length; i++) {
+    ctx.fillStyle = bands[i]!;
+    ctx.fillRect(0, i * bandH, 256, bandH + 1);
+  }
+  // Crisp highlight along leading edges of arrowhead
+  ctx.strokeStyle = reverse ? 'rgba(254, 249, 195, 0.85)' : 'rgba(255, 180, 180, 0.72)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(32, 112);
+  ctx.lineTo(128, 18);
+  ctx.lineTo(224, 112);
+  ctx.stroke();
+  ctx.restore();
+
+  // Thin crisp dark outline
+  traceArrow();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = reverse ? '#451a03' : '#450a0a';
+  ctx.stroke();
 
   const tex = toTex(c);
   if (reverse) cachedRevTurbo = tex;

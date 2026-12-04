@@ -56,37 +56,32 @@ export function buildCombatFx(): CombatFxHandle {
     map: getOilTexture(), transparent: true, alphaTest: 0.04, roughness: 0.05, metalness: 0.92, polygonOffset: true, polygonOffsetFactor: -1,
   });
 
-  // Spiked floating disk mine parts
-  const mineBaseGeo = new THREE.CylinderGeometry(0.85, 0.95, 0.22, 16);
-  const mineBaseMat = new THREE.MeshStandardMaterial({ color: 0x242428, roughness: 0.35, metalness: 0.85 });
-  const mineRimGeo = new THREE.CylinderGeometry(0.65, 0.78, 0.08, 16);
-  const mineRimMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.5, metalness: 0.3 });
-  const spikeGeo = new THREE.ConeGeometry(0.16, 0.44, 5);
-  const spikeMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.3, metalness: 0.9 });
+  // SNES-faithful electric-blue metallic Bear Claw / Scatter mines with silver antenna & spikes
+  const mineBaseGeo = new THREE.CylinderGeometry(0.88, 0.96, 0.26, 16);
+  const mineBaseMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x1e3a8a, emissiveIntensity: 0.65, roughness: 0.25, metalness: 0.88 });
+  const mineRimGeo = new THREE.CylinderGeometry(0.62, 0.74, 0.1, 16);
+  const mineRimMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, emissive: 0x2563eb, emissiveIntensity: 0.45, roughness: 0.2, metalness: 0.8 });
+  const spikeGeo = new THREE.ConeGeometry(0.15, 0.42, 5);
+  const spikeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.95 });
   const mineLightMat = new THREE.MeshStandardMaterial({
-    color: 0xff1111,
-    emissive: 0xff0000,
-    emissiveIntensity: 2.0,
-    roughness: 0.2,
+    color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 1.8, roughness: 0.15,
   });
 
-  // Pickups
-  const moneyGeo = new THREE.BoxGeometry(0.8, 0.35, 1.4);
-  const moneyMat = new THREE.MeshStandardMaterial({
-    color: 0xffd700,
-    emissive: 0xffa500,
-    emissiveIntensity: 0.5,
-    metalness: 0.9,
-    roughness: 0.2,
+  // SNES-faithful pickups: twin gold bullion bars with red strap ($1,000) & green armored medkit crate
+  const goldBarGeo = new THREE.BoxGeometry(0.56, 0.34, 1.45);
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xffd700, emissive: 0xb45309, emissiveIntensity: 0.45, metalness: 0.92, roughness: 0.16,
   });
+  const strapGeo = new THREE.BoxGeometry(1.24, 0.38, 0.28);
+  const strapMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x7f1d1d, roughness: 0.35 });
 
-  const armorGeo = new THREE.BoxGeometry(1.0, 1.0, 1.0);
-  const armorMat = new THREE.MeshStandardMaterial({
-    color: 0x00e676,
-    emissive: 0x00c853,
-    emissiveIntensity: 0.4,
-    roughness: 0.3,
+  const crateGeo = new THREE.BoxGeometry(1.1, 0.82, 1.1);
+  const crateMat = new THREE.MeshStandardMaterial({
+    color: 0x16a34a, emissive: 0x14532d, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.35,
   });
+  const crossHGeo = new THREE.BoxGeometry(0.72, 0.88, 0.22);
+  const crossVGeo = new THREE.BoxGeometry(0.22, 0.88, 0.72);
+  const crossMat = new THREE.MeshStandardMaterial({ color: 0xf0fdf4, emissive: 0x86efac, emissiveIntensity: 0.65, roughness: 0.2 });
 
   // Explosions: textured FBM fire/smoke sprites + textured additive heat-wave blast plane (no solid spheres/rings)
   const explosionWaveGeo = new THREE.PlaneGeometry(3.2, 3.2);
@@ -97,7 +92,7 @@ export function buildCombatFx(): CombatFxHandle {
   // Dynamic mesh pools
   const projMeshes: THREE.Group[] = [];
   const mineMeshes: THREE.Group[] = [];
-  const pickupMeshes: THREE.Mesh[] = [];
+  const pickupMeshes: THREE.Group[] = [];
   const explosionGroups: THREE.Group[] = [];
 
   let animTime = 0;
@@ -213,10 +208,20 @@ export function buildCombatFx(): CombatFxHandle {
 
   for (let k = 0; k < MAX_PICKUPS; k++) {
     const isMoney = k % 2 === 0;
-    const m = new THREE.Mesh(isMoney ? moneyGeo : armorGeo, isMoney ? moneyMat : armorMat);
-    m.visible = false;
-    group.add(m);
-    pickupMeshes.push(m);
+    const pg = new THREE.Group();
+    if (isMoney) {
+      const b1 = new THREE.Mesh(goldBarGeo, goldMat);
+      b1.position.x = -0.32;
+      const b2 = new THREE.Mesh(goldBarGeo, goldMat);
+      b2.position.x = 0.32;
+      const strap = new THREE.Mesh(strapGeo, strapMat);
+      pg.add(b1, b2, strap);
+    } else {
+      pg.add(new THREE.Mesh(crateGeo, crateMat), new THREE.Mesh(crossHGeo, crossMat), new THREE.Mesh(crossVGeo, crossMat));
+    }
+    pg.visible = false;
+    group.add(pg);
+    pickupMeshes.push(pg);
   }
 
   for (let k = 0; k < MAX_EXPLOSIONS; k++) {
