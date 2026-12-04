@@ -29,6 +29,7 @@ import { ReplayController, bindRaceHotkeys } from './core/replay';
 import { onlineArena, gatherRaceInputs } from './net/arenaRuntime';
 import { mountMobileLifecycle } from './core/mobileLifecycle';
 import { startPodiumCeremony, cancelPodiumCeremony } from './audio/podiumCeremony';
+import { playRespawnClaw } from './audio/uiSfx';
 
 const bootStartTime = typeof performance !== 'undefined' ? performance.now() : 0;
 let bootDurationMs = 0;
@@ -159,10 +160,7 @@ const screenManager = new ScreenManager(uiRoot, champ, {
     applyCarStats(session.cars, champ);
     saveChampionshipProgress(champ);
   },
-  onNewGame() {
-    clearChampionshipProgress();
-    Object.assign(champ, createChampionship());
-  },
+  onNewGame() { clearChampionshipProgress(); Object.assign(champ, createChampionship()); },
 });
 
 const raceBanner = createRaceBanner(uiRoot, {
@@ -340,7 +338,7 @@ const loop = new FixedLoop({
     stepAllCarVisuals(carMeshes, cars, dt);
     for (let i = 0; i < cars.length; i++) {
       if (prevArmors[i]! > 0 && cars[i]!.armor <= 0) logEvent('wreck');
-      else if (prevArmors[i]! <= 0 && cars[i]!.armor > 0) logEvent('respawn');
+      else if (prevArmors[i]! <= 0 && cars[i]!.armor > 0) { logEvent('respawn'); if (i === 0) playRespawnClaw(); }
     }
     handleSessionCombatFx(session, renderer, logEvent);
     if (hazards.length > 0) {

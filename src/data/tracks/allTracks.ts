@@ -1,7 +1,8 @@
 import type { TrackGeometry } from '../../sim/track';
 import { buildTrackFromSpec } from '../../sim/trackGrid';
 import type { PlanetType } from '../../sim/championship';
-import type { SurfaceHazard } from '../../sim/hazards';
+import { createTurboArrow, type SurfaceHazard } from '../../sim/hazards';
+import { PLATEAU_BASE } from '../tuning';
 
 // Chem VI
 import { CHEM6_1 } from './chem6-1';
@@ -122,12 +123,22 @@ export function getTrackForRace(planet: PlanetType, raceNumber: number): TrackGe
   return entry.builder();
 }
 
-/** Builds and returns surface hazards for a given planet and track index. */
+/** Builds and returns surface hazards for a given planet and track index (including iconic turbo boost pads). */
 export function getHazardsForTrack(planet: PlanetType, trackIndex: number, track: TrackGeometry): SurfaceHazard[] {
   const entries = PLANET_TRACK_ENTRIES[planet];
   const entry = entries[trackIndex];
-  if (!entry || !entry.hazardsBuilder) return [];
-  return entry.hazardsBuilder(track);
+  const list = entry?.hazardsBuilder ? [...entry.hazardsBuilder(track)] : [];
+  if (!list.some((h) => h.kind === 'turbo') && track.samples.length > 40) {
+    let nextId = list.reduce((m, h) => Math.max(m, h.id), 100) + 1;
+    for (const frac of [0.28, 0.72]) {
+      const idx = Math.floor(track.samples.length * frac);
+      const smp = track.samples[idx];
+      if (smp && !smp.gap) {
+        list.push(createTurboArrow(nextId++, { x: smp.pos.x, y: smp.pos.y }, PLATEAU_BASE + smp.z, smp.heading));
+      }
+    }
+  }
+  return list;
 }
 
 /** Builds all 36 tracks in the game. */

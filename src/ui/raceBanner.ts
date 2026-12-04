@@ -115,6 +115,7 @@ export function createRaceBanner(parent: HTMLElement, cb: RaceBannerCallbacks): 
   let paused = false;
   let currentlyRacing = false;
   let goFlashTicks = 0;
+  let bonusFlashTicks = 0;
   let lastPhase = '';
 
   const controlsNote = document.createElement('div');
@@ -170,6 +171,9 @@ export function createRaceBanner(parent: HTMLElement, cb: RaceBannerCallbacks): 
       if (lastPhase === 'countdown' && race.phase === 'race') {
         goFlashTicks = 75;
       }
+      if (race.events.some((e) => e.type === 'lapped_bonus')) {
+        bonusFlashTicks = 110;
+      }
       lastPhase = race.phase;
 
       if (race.phase === 'countdown') {
@@ -182,6 +186,12 @@ export function createRaceBanner(parent: HTMLElement, cb: RaceBannerCallbacks): 
         goFlashTicks -= 1;
         banner.textContent = 'GO! LET THE CARNAGE BEGIN!';
         banner.style.color = '#4ade80';
+        banner.style.borderColor = '#4ade80';
+        banner.style.display = 'block';
+      } else if (bonusFlashTicks > 0) {
+        bonusFlashTicks -= 1;
+        banner.textContent = '★ LAPPING BONUS +$5,000! ★';
+        banner.style.color = '#facc15';
         banner.style.borderColor = '#4ade80';
         banner.style.display = 'block';
       } else if (race.phase === 'race' && player.lap.wrongWay) {

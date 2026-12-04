@@ -25,6 +25,7 @@ export function mapEventToSfx(event: SimEvent): SfxId | null {
     case 'wiped_out':
       return 'sfx_explosion';
     case 'pickup_money':
+    case 'lapped_bonus':
       return 'sfx_pickup_money';
     case 'pickup_armor':
       return 'sfx_pickup_armor';

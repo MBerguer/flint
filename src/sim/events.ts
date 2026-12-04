@@ -23,7 +23,8 @@ export type SimEventType =
   | 'looks_lost'
   | 'hot_fury'
   | 'powers_up'
-  | 'wiped_out';
+  | 'wiped_out'
+  | 'lapped_bonus';
 
 export interface SimEvent {
   type: SimEventType;

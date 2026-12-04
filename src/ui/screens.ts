@@ -25,6 +25,7 @@ import {
 import { applyScreenTransition, ensureArcadeStyles } from './transitions';
 import { getControlsSummaryText } from '../core/keyBindings';
 import { isTouchDevice } from './touchControls';
+import { playCashRegister, playUiClick } from '../audio/uiSfx';
 import type { CarModelType } from '../render/carMesh';
 
 export { type ScreenName, type ScreenManagerCallbacks } from './screenTypes';
@@ -130,7 +131,7 @@ export class ScreenManager {
     btn.style.cssText = `background:${color};border:3px outset #60a5fa;border-radius:4px;color:#fff;font-family:inherit;font-size:11px;min-height:40px;padding:10px 12px;cursor:pointer;text-transform:uppercase;letter-spacing:1px;touch-action:manipulation;`;
     btn.onmousedown = () => (btn.style.borderStyle = 'inset');
     btn.onmouseup = () => (btn.style.borderStyle = 'outset');
-    btn.onclick = onClick;
+    btn.onclick = () => { playUiClick(); onClick(); };
     return btn;
   }
 
@@ -235,13 +236,14 @@ export class ScreenManager {
     const handle = renderDealerView(
       this.champ,
       (carId, colorHex) => {
+        playCashRegister();
         this.champ.carModel = carId as CarModelType;
         this.champ.carColor = colorHex;
         this.dealerFromHub = true;
         this.callbacks.onChampionshipUpdated?.();
         this.setScreen('hub');
       },
-      (_colorHex) => { this.callbacks.onChampionshipUpdated?.(); },
+      (_colorHex) => { playCashRegister(); this.callbacks.onChampionshipUpdated?.(); },
       () => this.setScreen(this.dealerFromHub ? 'hub' : 'driverSelect'),
     );
     this.activeHandle = handle;
@@ -320,15 +322,7 @@ export class ScreenManager {
 
   private renderShop(): void {
     const { body } = this.createCard("GORDO'S HARDWARE", '540px');
-    renderShopView(
-      body,
-      this.champ,
-      () => {
-        this.callbacks.onChampionshipUpdated?.();
-        this.render();
-      },
-      () => this.setScreen('hub'),
-    );
+    renderShopView(body, this.champ, () => { playCashRegister(); this.callbacks.onChampionshipUpdated?.(); this.render(); }, () => this.setScreen('hub'));
   }
 
   private renderBay2(): void {

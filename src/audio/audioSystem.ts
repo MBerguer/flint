@@ -5,6 +5,7 @@ import { computeSpatialParams, MusicDucker } from './spatialMix';
 import { SynthMusic } from './synthMusic';
 import { fadeOutCustomMusic } from './customPack';
 import { SfxEngine } from './sfx';
+import { setUiSfxMuted } from './uiSfx';
 import { Announcer } from './announcer';
 
 export class AudioSystem {
@@ -37,6 +38,7 @@ export class AudioSystem {
     this.silent = silent;
     this.music.setMuted(silent || !this.options.music);
     this.sfx.setMuted(silent || !this.options.sfx);
+    setUiSfxMuted(silent || !this.options.sfx);
     this.announcer.setMuted(silent || !this.options.announcer);
     if (silent) this.music.stop();
   }
@@ -54,6 +56,7 @@ export class AudioSystem {
   public setSfx(enabled: boolean): void {
     this.options.sfx = enabled;
     this.sfx.setMuted(this.silent || !enabled);
+    setUiSfxMuted(this.silent || !enabled);
   }
 
   public setAnnouncer(enabled: boolean): void {

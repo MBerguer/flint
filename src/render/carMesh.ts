@@ -4,6 +4,7 @@ import { carSpeed, type CarState } from '../sim/car';
 import { toThree } from './coords';
 import { createVehicleModel, type CarModelType } from './carModels';
 import { getContactShadowTexture } from './textures';
+import { createRespawnClaw } from './respawnClaw';
 import {
   createCarVisualPhysics,
   stepCarVisualPhysics,
@@ -25,6 +26,7 @@ export interface CarMeshHandle {
   wheels: THREE.Object3D[];
   bodyGroup?: THREE.Group;
   shadow?: THREE.Mesh;
+  claw?: THREE.Group;
   visualPhysics?: CarVisualPhysicsState;
   prevPose?: CarPose;
 }
@@ -53,6 +55,9 @@ export function buildCar(color: number = 0xff3b30, model: CarModelType = 'dirtDe
   shadow.renderOrder = 1;
   handle.group.add(shadow);
   handle.shadow = shadow;
+  const claw = createRespawnClaw();
+  handle.group.add(claw);
+  handle.claw = claw;
   handle.visualPhysics = createCarVisualPhysics(handle.bodyGroup?.position.y ?? 0);
   handle.prevPose = { x: 0, y: 0, z: 0, heading: 0, ready: false };
   return handle;
@@ -165,5 +170,8 @@ export function updateCar(handle: CarMeshHandle, car: CarState, dt: number, alph
     handle.shadow.scale.set(scale, scale, 1);
     const mat = handle.shadow.material as THREE.MeshBasicMaterial;
     mat.opacity = Math.max(0.18, 0.72 - airHeight * 0.08);
+    if (handle.claw) {
+      handle.claw.visible = !car.grounded && (car.invulnTimer ?? 0) > 1.0 && airHeight > 0.45;
+    }
   }
 }

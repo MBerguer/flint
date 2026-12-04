@@ -122,6 +122,7 @@ export function stepHazards(
           const boostMag = 35;
           car.vel.x += Math.cos(boostHeading) * boostMag;
           car.vel.y += Math.sin(boostHeading) * boostMag;
+          car.boostTimer = Math.max(car.boostTimer, 0.45);
           events.push({ type: 'nitro_boost', carIndex: cIdx });
         }
       }

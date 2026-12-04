@@ -10,6 +10,7 @@ import { encodePassword } from '../sim/password';
 import { createDriverPortraitEl, createNpcPortraitEl } from './artAssets';
 import { ensureArcadeStyles } from './transitions';
 import { mountSpaceTravelPlanet3D } from './livePreview3d';
+import { playPromotionFanfare, playRocketLaunch, playUiClick } from '../audio/uiSfx';
 
 export interface CutsceneHandle {
   element: HTMLElement;
@@ -29,20 +30,21 @@ function makeCard(width = '640px'): HTMLElement {
   ensureArcadeStyles();
   const box = document.createElement('div');
   box.className = 'rnr-screen-enter';
-  box.style.cssText = `background:rgba(6,11,24,0.92);border:4px outset #3b82f6;border-radius:6px;box-shadow:inset 0 0 24px rgba(0,30,80,0.9),0 0 42px rgba(0,0,0,0.95);padding:20px;width:${width};max-width:96vw;max-height:92vh;overflow-y:auto;color:#fff;display:flex;flex-direction:column;gap:14px;text-align:center;box-sizing:border-box;font-family:'Press Start 2P',monospace;`;
+  box.style.cssText = `background:rgba(6,11,24,0.92);border:4px outset #3b82f6;border-radius:6px;box-shadow:inset 0 0 24px rgba(0,30,80,0.9),0 0 42px rgba(0,0,0,0.95);padding:18px;width:${width};max-width:96vw;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;color:#fff;display:flex;flex-direction:column;gap:12px;text-align:center;box-sizing:border-box;font-family:'Press Start 2P',monospace;`;
   return box;
 }
 
 function makeActionBtn(label: string, onClick: () => void, bg = '#16a34a'): HTMLButtonElement {
   const btn = document.createElement('button');
   btn.innerText = label;
-  btn.style.cssText = `background:${bg};border:3px outset #93c5fd;border-radius:4px;color:#fff;font-family:inherit;font-size:10px;padding:12px 16px;cursor:pointer;text-transform:uppercase;letter-spacing:1px;`;
-  btn.onclick = onClick;
+  btn.style.cssText = `background:${bg};border:3px outset #93c5fd;border-radius:4px;color:#fff;font-family:inherit;font-size:10px;min-height:42px;padding:12px 16px;cursor:pointer;text-transform:uppercase;letter-spacing:1px;touch-action:manipulation;`;
+  btn.onclick = () => { playUiClick(); onClick(); };
   return btn;
 }
 
 /** Animated hyperspace starfield + Captain Braddock's Space Limo + destination planet reveal. */
 export function renderTravelCutscene(champ: ChampionshipState, onArrive: () => void): CutsceneHandle {
+  playRocketLaunch();
   const box = makeCard('640px');
   const meta = PLANET_META[champ.planet];
   const boss = PLANET_BOSSES[champ.planet];
@@ -193,6 +195,7 @@ export function renderTravelCutscene(champ: ChampionshipState, onArrive: () => v
 
 /** Animated Division B -> Division A promotion fanfare cutscene. */
 export function renderPromotionCutscene(champ: ChampionshipState, onContinue: () => void): CutsceneHandle {
+  playPromotionFanfare();
   const box = makeCard('580px');
   const meta = PLANET_META[champ.planet];
 
@@ -261,6 +264,7 @@ export function renderEndingCutscene(
   onNewGame: () => void,
   onTitle: () => void,
 ): CutsceneHandle {
+  playPromotionFanfare();
   const box = makeCard('660px');
   const isWarrior = champ.difficulty === 'warrior';
   const isVeteran = champ.difficulty === 'veteran';

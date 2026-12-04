@@ -165,6 +165,8 @@ export interface RaceState {
   announcedTimeZone?: boolean;
   announcedLooksLost?: boolean;
   startVariant?: number;
+  /** Tracks how many times the player has lapped each rival (for $5,000 Lapping Bonus per RESEARCH.md). */
+  lappedCounts?: number[];
 }
 
 export function createRace(): RaceState {
@@ -269,6 +271,20 @@ export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeo
     if (!race.announcedLooksLost && lagGap > track.length * 0.55) {
       race.announcedLooksLost = true;
       race.events.push({ type: 'looks_lost', carIndex: last.carIndex });
+    }
+  }
+
+  // Lapping Bonus ($5,000 per RESEARCH.md) when player laps a rival by a full lap
+  const playerDist = player.lap.lap * track.length + player.lap.progress;
+  if (!race.lappedCounts) race.lappedCounts = cars.map(() => 0);
+  for (let i = 1; i < cars.length; i++) {
+    const rival = cars[i]!;
+    const rivalDist = rival.lap.lap * track.length + rival.lap.progress;
+    const timesLapped = Math.floor((playerDist - rivalDist) / track.length);
+    if (timesLapped > (race.lappedCounts[i] ?? 0)) {
+      race.lappedCounts[i] = timesLapped;
+      player.money = (player.money ?? 0) + RACE.LAPPING_BONUS;
+      race.events.push({ type: 'lapped_bonus', carIndex: 0 });
     }
   }
 
