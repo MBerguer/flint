@@ -4,9 +4,10 @@ import { createTouchControls } from '../ui/touchControls';
 import { unlockCustomAudio } from '../audio/customPack';
 import type { KeyboardInput } from './input';
 import type { AudioSystem } from '../audio/audioSystem';
+import type { CarModelType } from '../render/carMesh';
 
 export interface MobileLifecycleHandle {
-  setRacing(racing: boolean): void;
+  setRacing(racing: boolean, carModel?: CarModelType): void;
 }
 
 /** Wires arcade touch controls, iOS Safari touchend/click audio unlock, and background tab/app audio suspension. */
@@ -55,8 +56,9 @@ export function mountMobileLifecycle(
 
   let lastRacing = false;
   return {
-    setRacing(racing: boolean) {
+    setRacing(racing: boolean, carModel?: CarModelType) {
       racingActive = racing;
+      if (racing) touch.setVehicle(carModel);
       if (racing === lastRacing) return;
       lastRacing = racing;
       touch.setVisible(racing);

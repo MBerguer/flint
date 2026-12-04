@@ -2,6 +2,7 @@ import '@fontsource/press-start-2p/400.css';
 import type { CarState } from '../sim/car';
 import type { RaceState } from '../sim/race';
 import type { CameraMode, HudStyle } from '../core/storage';
+import { isTouchDevice } from './touchControls';
 
 export interface HudHandle {
   container: HTMLElement;
@@ -87,26 +88,28 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
   let lastSpeed = -1;
   let lastMeta = '';
 
-  // 2027 Tactical bottom-center telemetry dock (hidden in Classic 1993 mode)
+  // 2027 Tactical telemetry dock (top-center on mobile so it never hides behind bottom touch controls)
   const dock = document.createElement('div');
   dock.id = playerId === 0 ? 'hud-tactical-dock' : `hud-tactical-dock-p${playerId}`;
+  const isMobile = isTouchDevice();
   dock.style.cssText = `
-    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
-    display: none; align-items: center; gap: 16px;
+    position: fixed; ${isMobile ? 'top: max(56px, calc(env(safe-area-inset-top, 8px) + 46px));' : 'bottom: 14px;'}
+    left: 50%; transform: translateX(-50%);
+    display: none; align-items: center; gap: ${isMobile ? '8px' : '16px'}; max-width: 92vw;
     background: rgba(6, 12, 26, 0.78); backdrop-filter: blur(8px);
     border: 2px solid rgba(56, 189, 248, 0.55); border-radius: 6px;
-    padding: 8px 16px; font-family: ${FONT}; color: #e2e8f0; font-size: 9px;
+    padding: ${isMobile ? '5px 10px' : '8px 16px'}; font-family: ${FONT}; color: #e2e8f0; font-size: ${isMobile ? '7px' : '9px'};
     box-shadow: 0 0 22px rgba(14, 165, 233, 0.35); pointer-events: none; z-index: 40;
   `;
   const speedEl = document.createElement('span');
-  speedEl.style.cssText = 'color:#38bdf8;font-size:12px;min-width:92px;';
+  speedEl.style.cssText = `color:#38bdf8;font-size:${isMobile ? '9px' : '12px'};min-width:${isMobile ? '66px' : '92px'};`;
   const barWrap = document.createElement('div');
-  barWrap.style.cssText = 'width:110px;height:8px;background:#1e293b;border-radius:4px;overflow:hidden;';
+  barWrap.style.cssText = `width:${isMobile ? '54px' : '110px'};height:${isMobile ? '6px' : '8px'};background:#1e293b;border-radius:4px;overflow:hidden;`;
   const barFill = document.createElement('div');
   barFill.style.cssText = 'height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#facc15,#ef4444);transition:width 0.08s;';
   barWrap.appendChild(barFill);
   const metaEl = document.createElement('span');
-  metaEl.style.cssText = 'color:#facc15;font-size:8px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+  metaEl.style.cssText = `color:#facc15;font-size:${isMobile ? '7px' : '8px'};max-width:${isMobile ? '170px' : '260px'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`;
   dock.append(speedEl, barWrap, metaEl);
   if (playerId === 0) parent.appendChild(dock);
 
@@ -126,7 +129,7 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
         speedEl.textContent = `${rounded} KM/H`;
         barFill.style.width = `${Math.min(100, Math.round((rounded / 260) * 100))}%`;
       }
-      const meta = replayLabel ?? `[V] ${cameraMode.toUpperCase()} • ♪ ${songTitle}`;
+      const meta = replayLabel ?? `${isMobile ? '' : '[V] '}${cameraMode.toUpperCase()} • ♪ ${songTitle}`;
       if (meta !== lastMeta) {
         lastMeta = meta;
         metaEl.textContent = meta;

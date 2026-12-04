@@ -1,10 +1,12 @@
-// src/ui/touchControls.ts - Auto-Gas mobile controls: outer-edge LEFT/RIGHT steer buttons + center quick-action bar
+// src/ui/touchControls.ts - Auto-Gas mobile controls: outer LEFT/RIGHT steer + dynamic weapon bar (portrait & landscape safe)
 
 import type { InputState } from '../sim/types';
+import type { CarModelType } from '../render/carMesh';
 
 export interface TouchControlsHandle {
   readonly enabled: boolean;
   setVisible(visible: boolean): void;
+  setVehicle(model?: CarModelType): void;
   destroy(): void;
 }
 
@@ -26,6 +28,24 @@ interface PadState {
   boost: boolean;
 }
 
+interface VehicleButtonLabels {
+  fire: [string, string];
+  boost: [string, string];
+  drop: [string, string];
+}
+
+const VEHICLE_LABELS: Record<CarModelType, VehicleButtonLabels> = {
+  dirtDevil: { fire: ['PLASMA', 'FIRE'], boost: ['JUMP', 'JETS'], drop: ['OIL', 'SLIP'] },
+  marauder: { fire: ['PLASMA', 'FIRE'], boost: ['JUMP', 'JETS'], drop: ['OIL', 'SLIP'] },
+  airBlade: { fire: ['MISSILE', 'FIRE'], boost: ['NITRO', 'BOOST'], drop: ['MINE', 'DROP'] },
+  battleTrak: { fire: ['MISSILE', 'FIRE'], boost: ['NITRO', 'BOOST'], drop: ['MINES', 'PACK'] },
+  havac: { fire: ['BEAM', 'FIRE'], boost: ['NITRO', 'BOOST'], drop: ['MINES', 'PACK'] },
+};
+
+function setBtnText(btn: HTMLElement, label: string, sub: string): void {
+  btn.innerHTML = `<span>${label}</span>${sub ? `<span style="font-size:6px;opacity:0.84">${sub}</span>` : ''}`;
+}
+
 function makeBtn(label: string, sub: string, bg: string, border: string, styleExtra: string): HTMLDivElement {
   const btn = document.createElement('div');
   btn.setAttribute('role', 'button');
@@ -36,15 +56,15 @@ function makeBtn(label: string, sub: string, bg: string, border: string, styleEx
     user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:auto;
     box-shadow:0 4px 16px rgba(0,0,0,0.5);transition:transform 0.05s,opacity 0.05s;opacity:0.86;
   `;
-  btn.innerHTML = `<span>${label}</span>${sub ? `<span style="font-size:6px;opacity:0.82">${sub}</span>` : ''}`;
+  setBtnText(btn, label, sub);
   return btn;
 }
 
 /**
  * Ergonomic Auto-Gas mobile controls:
- * - Outer left edge: large LEFT (◀) steer button
- * - Outer right edge: large RIGHT (▶) steer button
- * - Bottom center: quick-tap action bar (FIRE, NITRO, MINE, DRIFT/BRAKE) reachable by either thumb
+ * - Landscape: outer LEFT/RIGHT arrows at bottom edges + center quick-action bar between them
+ * - Portrait: LEFT/RIGHT arrows at bottom edges + action bar stacked cleanly ABOVE them (zero overlap!)
+ * - Action labels dynamically match the active vehicle's real weapons (JUMP vs NITRO, OIL vs MINE, PLASMA vs MISSILE/BEAM)
  */
 export function createTouchControls(
   parent: HTMLElement,
@@ -52,11 +72,12 @@ export function createTouchControls(
 ): TouchControlsHandle {
   const enabled = isTouchDevice();
   if (!enabled) {
-    return { enabled: false, setVisible: () => {}, destroy: () => {} };
+    return { enabled: false, setVisible: () => {}, setVehicle: () => {}, destroy: () => {} };
   }
 
   let autoGas = true;
   let visibleNow = false;
+  let lastModel: CarModelType | undefined;
   const state: PadState = { left: false, right: false, gas: false, brake: false, fire: false, drop: false, boost: false };
 
   const emit = () => {
@@ -84,17 +105,17 @@ export function createTouchControls(
     '',
     'rgba(15,23,42,0.78)',
     'rgba(56,189,248,0.9)',
-    `position:absolute;left:max(14px,env(safe-area-inset-left,14px));bottom:max(16px,env(safe-area-inset-bottom,16px));width:104px;height:104px;border-radius:22px;font-size:28px`,
+    `position:absolute;left:max(14px,env(safe-area-inset-left,14px));bottom:max(14px,env(safe-area-inset-bottom,14px));width:104px;height:104px;border-radius:22px;font-size:28px`,
   );
   const btnRight = makeBtn(
     '▶',
     '',
     'rgba(15,23,42,0.78)',
     'rgba(56,189,248,0.9)',
-    `position:absolute;right:max(14px,env(safe-area-inset-right,14px));bottom:max(16px,env(safe-area-inset-bottom,16px));width:104px;height:104px;border-radius:22px;font-size:28px`,
+    `position:absolute;right:max(14px,env(safe-area-inset-right,14px));bottom:max(14px,env(safe-area-inset-bottom,14px));width:104px;height:104px;border-radius:22px;font-size:28px`,
   );
 
-  // Center quick-action bar reachable by both thumbs
+  // Action bar container (moves above arrows in portrait, sits between arrows in landscape)
   const centerWrap = document.createElement('div');
   centerWrap.style.cssText = `
     position:absolute;left:50%;transform:translateX(-50%);
@@ -113,9 +134,9 @@ export function createTouchControls(
   const actionRow = document.createElement('div');
   actionRow.style.cssText = 'display:flex;gap:10px;align-items:center;pointer-events:none;touch-action:none;';
 
-  const btnFire = makeBtn('FIRE', 'PLASMA', 'rgba(14,116,144,0.88)', '#38bdf8', 'width:68px;height:68px;border-radius:50%;font-size:9px');
-  const btnBoost = makeBtn('NITRO', 'JUMP', 'rgba(161,98,7,0.88)', '#facc15', 'width:68px;height:68px;border-radius:50%;font-size:9px');
-  const btnDrop = makeBtn('MINE', 'DROP', 'rgba(180,83,9,0.88)', '#fbbf24', 'width:68px;height:68px;border-radius:50%;font-size:9px');
+  const btnFire = makeBtn('PLASMA', 'FIRE', 'rgba(14,116,144,0.88)', '#38bdf8', 'width:68px;height:68px;border-radius:50%;font-size:8px');
+  const btnBoost = makeBtn('JUMP', 'JETS', 'rgba(161,98,7,0.88)', '#facc15', 'width:68px;height:68px;border-radius:50%;font-size:9px');
+  const btnDrop = makeBtn('OIL', 'SLIP', 'rgba(180,83,9,0.88)', '#fbbf24', 'width:68px;height:68px;border-radius:50%;font-size:9px');
   const btnBrake = makeBtn('DRIFT', 'BRAKE', 'rgba(127,29,29,0.84)', '#f87171', 'width:64px;height:64px;border-radius:50%;font-size:8px');
   const btnGas = makeBtn('GAS', 'HOLD', 'rgba(21,128,61,0.9)', '#4ade80', 'width:68px;height:68px;border-radius:50%;font-size:10px;display:none');
 
@@ -135,16 +156,6 @@ export function createTouchControls(
     autoGas = !autoGas;
     syncAutoGasUi();
   });
-
-  // Subtle portrait orientation hint
-  const rotateHint = document.createElement('div');
-  rotateHint.style.cssText = `
-    position:fixed;top:max(10px,env(safe-area-inset-top,10px));left:50%;transform:translateX(-50%);
-    background:rgba(5,8,20,0.86);border:1px solid #38bdf8;border-radius:8px;padding:6px 12px;
-    color:#facc15;font-family:'Press Start 2P',monospace;font-size:8px;display:none;z-index:60;
-    pointer-events:none;white-space:nowrap;
-  `;
-  rotateHint.textContent = '↻ ROTATE TO LANDSCAPE FOR BEST PLAY';
 
   const bindHold = (el: HTMLElement, key: keyof PadState) => {
     const activePointers = new Set<number>();
@@ -177,14 +188,35 @@ export function createTouchControls(
   bindHold(btnBrake, 'brake');
   bindHold(btnGas, 'gas');
 
-  const updateOrientationHint = () => {
+  const updateLayout = () => {
     const portrait = window.innerHeight > window.innerWidth;
-    rotateHint.style.display = portrait && root.style.display !== 'none' ? 'block' : 'none';
+    if (portrait) {
+      // Portrait: steer arrows at the very bottom, action row cleanly stacked ABOVE them with zero overlap
+      btnLeft.style.width = '120px';
+      btnLeft.style.height = '92px';
+      btnRight.style.width = '120px';
+      btnRight.style.height = '92px';
+      centerWrap.style.bottom = 'max(120px, calc(env(safe-area-inset-bottom, 14px) + 108px))';
+      actionRow.style.gap = '8px';
+    } else {
+      // Landscape: arrows on outer edges, action row centered between them
+      btnLeft.style.width = '104px';
+      btnLeft.style.height = '104px';
+      btnRight.style.width = '104px';
+      btnRight.style.height = '104px';
+      centerWrap.style.bottom = 'max(14px, env(safe-area-inset-bottom, 14px))';
+      actionRow.style.gap = '10px';
+    }
   };
-  window.addEventListener('resize', updateOrientationHint);
+  window.addEventListener('resize', updateLayout);
+  window.addEventListener('orientationchange', () => {
+    updateLayout();
+    setTimeout(updateLayout, 200);
+  });
 
   syncAutoGasUi();
-  root.append(btnLeft, centerWrap, btnRight, rotateHint);
+  updateLayout();
+  root.append(btnLeft, centerWrap, btnRight);
   parent.appendChild(root);
 
   return {
@@ -196,10 +228,19 @@ export function createTouchControls(
         state.left = state.right = state.gas = state.brake = state.fire = state.drop = state.boost = false;
       }
       emit();
-      updateOrientationHint();
+      updateLayout();
+    },
+    setVehicle(model?: CarModelType) {
+      const m = model ?? 'dirtDevil';
+      if (m === lastModel) return;
+      lastModel = m;
+      const spec = VEHICLE_LABELS[m] ?? VEHICLE_LABELS.dirtDevil;
+      setBtnText(btnFire, spec.fire[0], spec.fire[1]);
+      setBtnText(btnBoost, spec.boost[0], spec.boost[1]);
+      setBtnText(btnDrop, spec.drop[0], spec.drop[1]);
     },
     destroy() {
-      window.removeEventListener('resize', updateOrientationHint);
+      window.removeEventListener('resize', updateLayout);
       root.remove();
     },
   };
