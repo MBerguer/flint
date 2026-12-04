@@ -22,7 +22,7 @@ export function startPodiumCeremony(
   results: readonly RaceResultEntry[],
   driverNames: readonly string[],
   audio: AudioSystem,
-  onHighlightPlace?: (place: number) => void,
+  onHighlightPlace?: (place: number, phrase?: string) => void,
 ): void {
   cancelPodiumCeremony();
   if (typeof window === 'undefined') return;
@@ -40,7 +40,7 @@ export function startPodiumCeremony(
         driverName: name,
         place: entry.place,
       });
-      onHighlightPlace?.(entry.place);
+      onHighlightPlace?.(entry.place, phrase ?? undefined);
       if (phrase) audio.announcer.speak(phrase, true);
     }, delaysMs[idx]!);
     activeTimers.push(id);

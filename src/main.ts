@@ -286,7 +286,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
         planetLabel: `${champ.planet.toUpperCase()} DIV ${champ.division}`,
         killBonus: (player.kills ?? 0) * 1000,
       });
-      startPodiumCeremony(session.race.results, [champ.driver.name, 'Rip', 'Shred', boss.name], audio);
+      startPodiumCeremony(session.race.results, [champ.driver.name, 'Rip', 'Shred', boss.name], audio, (p, txt) => results.revealPlace(p, txt));
     }
   }
   const curPrograms = renderer.getProgramCount();

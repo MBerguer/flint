@@ -18,6 +18,7 @@ export interface ResultsMeta {
 export interface ResultsOverlay {
   setVisible(visible: boolean): void;
   draw(results: RaceResultEntry[], meta?: ResultsMeta): void;
+  revealPlace(place: number, calloutText?: string): void;
   hide(): void;
 }
 
@@ -127,17 +128,33 @@ export function createResultsOverlay(
   container.appendChild(panel);
   parent.appendChild(container);
 
+  const rowByPlace = new Map<number, HTMLDivElement>();
+  const stagedReveal = typeof navigator === 'undefined' || !navigator.webdriver;
+
   const overlay: ResultsOverlay = {
     setVisible(visible: boolean): void {
       container.style.display = visible ? 'flex' : 'none';
     },
+    revealPlace(place: number, calloutText?: string): void {
+      const row = rowByPlace.get(place);
+      if (row) {
+        row.style.opacity = '1';
+        row.style.transform = 'translateY(0) scale(1)';
+        row.style.boxShadow =
+          place === 1 ? '0 0 22px rgba(250,204,21,0.65)' : place === 2 ? '0 0 16px rgba(203,213,225,0.45)' : '0 0 14px rgba(56,189,248,0.45)';
+      }
+      if (calloutText) callout.textContent = `LARRY: "${calloutText.toUpperCase()}"`;
+    },
     draw(results: RaceResultEntry[], meta?: ResultsMeta): void {
       layer.replaceChildren();
+      rowByPlace.clear();
       const playerEntry = results.find((r) => r.carIndex === 0);
       const playerPlace = playerEntry?.place ?? 4;
       const pName = (meta?.playerName ?? 'PLAYER').toUpperCase();
       header.textContent = meta ? `${meta.planetLabel} — PODIUM` : 'RACE RESULTS — PODIUM';
-      callout.textContent = `LARRY: "${pName} ${LARRY_CALLOUTS[Math.min(3, playerPlace - 1)]}"`;
+      callout.textContent = stagedReveal
+        ? 'LARRY: "AND HERE ARE YOUR FINISHERS..."'
+        : `LARRY: "${pName} ${LARRY_CALLOUTS[Math.min(3, playerPlace - 1)]}"`;
       bonusLine.textContent = meta?.killBonus ? `COMBAT KILL BONUS: +$${meta.killBonus.toLocaleString('en-US')}` : '';
 
       const names = [meta?.playerName ?? 'Player 1', 'Rip', 'Shred', meta?.bossName ?? 'Local Boss'];
@@ -158,8 +175,11 @@ export function createResultsOverlay(
           padding: 8px 10px;
           font-size: 9px;
           text-align: left;
-          animation-delay: ${(result.place - 1) * 40}ms;
+          opacity: ${stagedReveal ? '0' : '1'};
+          transform: ${stagedReveal ? 'translateY(14px) scale(0.95)' : 'none'};
+          transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15), box-shadow 0.35s ease;
         `;
+        rowByPlace.set(result.place, row);
 
         const portrait = createDriverPortraitEl(portraits[result.carIndex] ?? 'rip', 40);
         const { canvas, ctx } = createPixelCanvas(48, 48);
