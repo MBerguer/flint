@@ -157,6 +157,9 @@ export function createTouchControls(
     syncAutoGasUi();
   });
 
+  const resetHandlers: Array<() => void> = [];
+  const allPointerSets: Array<{ pointers: Set<number>; clear: () => void }> = [];
+
   const bindHold = (el: HTMLElement, key: keyof PadState) => {
     const activePointers = new Set<number>();
     const setDown = (down: boolean) => {
@@ -165,10 +168,17 @@ export function createTouchControls(
       el.style.opacity = down ? '1' : '0.86';
       emit();
     };
+    const forceClear = () => {
+      activePointers.clear();
+      if (state[key] || el.style.transform !== 'scale(1)') setDown(false);
+    };
+    resetHandlers.push(forceClear);
+    allPointerSets.push({ pointers: activePointers, clear: forceClear });
+
     el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      el.setPointerCapture?.(e.pointerId);
+      try { el.setPointerCapture?.(e.pointerId); } catch { /* ignore capture error */ }
       activePointers.add(e.pointerId);
       setDown(true);
     });
@@ -178,7 +188,29 @@ export function createTouchControls(
     };
     el.addEventListener('pointerup', release);
     el.addEventListener('pointercancel', release);
+    el.addEventListener('lostpointercapture', release);
   };
+
+  const resetAllInputs = () => {
+    for (const fn of resetHandlers) fn();
+    state.left = state.right = state.gas = state.brake = state.fire = state.drop = state.boost = false;
+    emit();
+  };
+
+  // Global iOS safety nets: if a pointer ends anywhere or 0 fingers remain on screen, never leave a button stuck
+  const onGlobalPointerEnd = (e: PointerEvent) => {
+    for (const entry of allPointerSets) {
+      if (entry.pointers.delete(e.pointerId) && entry.pointers.size === 0) entry.clear();
+    }
+  };
+  const onGlobalTouchEnd = (e: TouchEvent) => {
+    if (e.touches.length === 0) resetAllInputs();
+  };
+  window.addEventListener('pointerup', onGlobalPointerEnd, { passive: true });
+  window.addEventListener('pointercancel', onGlobalPointerEnd, { passive: true });
+  window.addEventListener('touchend', onGlobalTouchEnd, { passive: true });
+  window.addEventListener('touchcancel', onGlobalTouchEnd, { passive: true });
+  window.addEventListener('blur', resetAllInputs);
 
   bindHold(btnLeft, 'left');
   bindHold(btnRight, 'right');
@@ -225,9 +257,10 @@ export function createTouchControls(
       visibleNow = visible;
       root.style.display = visible ? 'block' : 'none';
       if (!visible) {
-        state.left = state.right = state.gas = state.brake = state.fire = state.drop = state.boost = false;
+        resetAllInputs();
+      } else {
+        emit();
       }
-      emit();
       updateLayout();
     },
     setVehicle(model?: CarModelType) {
@@ -241,6 +274,11 @@ export function createTouchControls(
     },
     destroy() {
       window.removeEventListener('resize', updateLayout);
+      window.removeEventListener('pointerup', onGlobalPointerEnd);
+      window.removeEventListener('pointercancel', onGlobalPointerEnd);
+      window.removeEventListener('touchend', onGlobalTouchEnd);
+      window.removeEventListener('touchcancel', onGlobalTouchEnd);
+      window.removeEventListener('blur', resetAllInputs);
       root.remove();
     },
   };

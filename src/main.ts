@@ -224,7 +224,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
     return;
   }
   const isRacing = screenManager.getScreen() === 'race';
-  mobile.setRacing(isRacing && !isShowroom, session.cars[0]?.model);
+  mobile.setRacing(isRacing && !isShowroom && session.race.phase !== 'finished', session.cars[0]?.model);
   if (!isRacing && !isShowroom) {
     audio.stopEngine();
     renderer.setCanvasVisible(false);
