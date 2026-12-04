@@ -99,28 +99,43 @@ export function createTouchControls(
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   `;
 
-  // Outer-left & outer-right big steering buttons
+  // Full-half-screen invisible touch zones so tapping ANYWHERE on the left/right half steers smoothly!
+  // Action buttons (z-index: 48) and ⏸ MENU (z-index: 420) sit above and call stopPropagation().
+  const leftHalfZone = document.createElement('div');
+  leftHalfZone.id = 'touch-steer-left-zone';
+  leftHalfZone.style.cssText = `
+    position:absolute;left:0;top:max(112px,calc(env(safe-area-inset-top,10px) + 104px));bottom:0;width:50%;
+    pointer-events:auto;touch-action:none;z-index:44;
+  `;
+  const rightHalfZone = document.createElement('div');
+  rightHalfZone.id = 'touch-steer-right-zone';
+  rightHalfZone.style.cssText = `
+    position:absolute;right:0;top:max(112px,calc(env(safe-area-inset-top,10px) + 104px));bottom:0;width:50%;
+    pointer-events:auto;touch-action:none;z-index:44;
+  `;
+
+  // Outer-left & outer-right big steering visual indicators (pointers handled by full-half zones!)
   const btnLeft = makeBtn(
     '◀',
     '',
-    'rgba(15,23,42,0.78)',
-    'rgba(56,189,248,0.9)',
-    `position:absolute;left:max(14px,env(safe-area-inset-left,14px));bottom:max(14px,env(safe-area-inset-bottom,14px));width:104px;height:104px;border-radius:22px;font-size:28px`,
+    'rgba(15,23,42,0.72)',
+    'rgba(56,189,248,0.88)',
+    `position:absolute;left:max(14px,env(safe-area-inset-left,14px));bottom:max(14px,env(safe-area-inset-bottom,14px));width:104px;height:104px;border-radius:22px;font-size:28px;pointer-events:none;z-index:45`,
   );
   const btnRight = makeBtn(
     '▶',
     '',
-    'rgba(15,23,42,0.78)',
-    'rgba(56,189,248,0.9)',
-    `position:absolute;right:max(14px,env(safe-area-inset-right,14px));bottom:max(14px,env(safe-area-inset-bottom,14px));width:104px;height:104px;border-radius:22px;font-size:28px`,
+    'rgba(15,23,42,0.72)',
+    'rgba(56,189,248,0.88)',
+    `position:absolute;right:max(14px,env(safe-area-inset-right,14px));bottom:max(14px,env(safe-area-inset-bottom,14px));width:104px;height:104px;border-radius:22px;font-size:28px;pointer-events:none;z-index:45`,
   );
 
-  // Action bar container (moves above arrows in portrait, sits between arrows in landscape)
+  // Action bar container (z-index: 48 so action buttons ALWAYS take priority over the half-screen steer zones)
   const centerWrap = document.createElement('div');
   centerWrap.style.cssText = `
     position:absolute;left:50%;transform:translateX(-50%);
     bottom:max(14px,env(safe-area-inset-bottom,14px));
-    display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;touch-action:none;
+    display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;touch-action:none;z-index:48;
   `;
 
   const autoGasPill = document.createElement('div');
@@ -150,9 +165,10 @@ export function createTouchControls(
     btnGas.style.display = autoGas ? 'none' : 'flex';
     emit();
   };
-  autoGasPill.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+  autoGasPill.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
   autoGasPill.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    e.stopPropagation();
     autoGas = !autoGas;
     syncAutoGasUi();
   });
@@ -160,25 +176,26 @@ export function createTouchControls(
   const resetHandlers: Array<() => void> = [];
   const allPointerSets: Array<{ pointers: Set<number>; clear: () => void }> = [];
 
-  const bindHold = (el: HTMLElement, key: keyof PadState) => {
+  const bindHold = (hitEl: HTMLElement, key: keyof PadState, visualEl: HTMLElement = hitEl) => {
     const activePointers = new Set<number>();
     const setDown = (down: boolean) => {
       state[key] = down;
-      el.style.transform = down ? 'scale(0.92)' : 'scale(1)';
-      el.style.opacity = down ? '1' : '0.86';
+      visualEl.style.transform = down ? 'scale(0.92)' : 'scale(1)';
+      visualEl.style.opacity = down ? '1' : '0.86';
       emit();
     };
     const forceClear = () => {
       activePointers.clear();
-      if (state[key] || el.style.transform !== 'scale(1)') setDown(false);
+      if (state[key] || visualEl.style.transform !== 'scale(1)') setDown(false);
     };
     resetHandlers.push(forceClear);
     allPointerSets.push({ pointers: activePointers, clear: forceClear });
 
-    el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
-    el.addEventListener('pointerdown', (e) => {
+    hitEl.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    hitEl.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      try { el.setPointerCapture?.(e.pointerId); } catch { /* ignore capture error */ }
+      e.stopPropagation();
+      try { hitEl.setPointerCapture?.(e.pointerId); } catch { /* ignore capture error */ }
       activePointers.add(e.pointerId);
       setDown(true);
     });
@@ -186,9 +203,9 @@ export function createTouchControls(
       if (!activePointers.delete(e.pointerId)) return;
       if (activePointers.size === 0) setDown(false);
     };
-    el.addEventListener('pointerup', release);
-    el.addEventListener('pointercancel', release);
-    el.addEventListener('lostpointercapture', release);
+    hitEl.addEventListener('pointerup', release);
+    hitEl.addEventListener('pointercancel', release);
+    hitEl.addEventListener('lostpointercapture', release);
   };
 
   const resetAllInputs = () => {
@@ -212,8 +229,8 @@ export function createTouchControls(
   window.addEventListener('touchcancel', onGlobalTouchEnd, { passive: true });
   window.addEventListener('blur', resetAllInputs);
 
-  bindHold(btnLeft, 'left');
-  bindHold(btnRight, 'right');
+  bindHold(leftHalfZone, 'left', btnLeft);
+  bindHold(rightHalfZone, 'right', btnRight);
   bindHold(btnFire, 'fire');
   bindHold(btnBoost, 'boost');
   bindHold(btnDrop, 'drop');
@@ -248,7 +265,7 @@ export function createTouchControls(
 
   syncAutoGasUi();
   updateLayout();
-  root.append(btnLeft, centerWrap, btnRight);
+  root.append(leftHalfZone, rightHalfZone, btnLeft, centerWrap, btnRight);
   parent.appendChild(root);
 
   return {

@@ -36,13 +36,14 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
   const container = document.createElement('div');
   container.id = playerId === 0 ? 'snes-hud' : `snes-hud-p${playerId}`;
   container.classList.add('snes-hud', `snes-hud-p${playerId}`);
-  const topPos = playerId === 1 ? 'calc(50% + 10px)' : '12px';
+  const isMobile = isTouchDevice();
+  const topPos = playerId === 1 ? 'calc(50% + 10px)' : (isMobile ? 'max(10px, env(safe-area-inset-top, 10px))' : '12px');
   container.style.cssText = `
     position: absolute; top: ${topPos}; left: 0; right: 0;
     display: flex; justify-content: space-between; align-items: flex-start;
     padding: 0 22px 0 190px;
     font-family: ${FONT}; color: #fff; text-shadow: ${SHADOW};
-    user-select: none; pointer-events: none;
+    user-select: none; pointer-events: none; box-sizing: border-box;
   `;
 
   const charges = document.createElement('div');
@@ -53,10 +54,10 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
 
   const status = document.createElement('div');
   status.id = 'hud-status';
-  status.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:10px;';
+  status.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;';
   const laps = document.createElement('div');
   laps.id = 'hud-laps';
-  laps.style.cssText = 'font-size:26px;letter-spacing:2px;';
+  laps.style.cssText = 'font-size:26px;letter-spacing:2px;white-space:nowrap;';
   laps.textContent = 'LAPS 1';
   status.appendChild(laps);
 
@@ -88,12 +89,11 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
   let lastSpeed = -1;
   let lastMeta = '';
 
-  // 2027 Tactical telemetry dock (top-center on mobile so it never hides behind bottom touch controls)
+  // 2027 Tactical telemetry dock (positioned cleanly without colliding with Dynamic Island, banner or touch buttons)
   const dock = document.createElement('div');
   dock.id = playerId === 0 ? 'hud-tactical-dock' : `hud-tactical-dock-p${playerId}`;
-  const isMobile = isTouchDevice();
   dock.style.cssText = `
-    position: fixed; ${isMobile ? 'top: max(56px, calc(env(safe-area-inset-top, 8px) + 46px));' : 'bottom: 14px;'}
+    position: fixed; ${isMobile ? 'top: max(56px, calc(env(safe-area-inset-top, 10px) + 46px));' : 'bottom: 14px;'}
     left: 50%; transform: translateX(-50%);
     display: none; align-items: center; gap: ${isMobile ? '8px' : '16px'}; max-width: 92vw;
     background: rgba(6, 12, 26, 0.78); backdrop-filter: blur(8px);
@@ -101,6 +101,37 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
     padding: ${isMobile ? '5px 10px' : '8px 16px'}; font-family: ${FONT}; color: #e2e8f0; font-size: ${isMobile ? '7px' : '9px'};
     box-shadow: 0 0 22px rgba(14, 165, 233, 0.35); pointer-events: none; z-index: 40;
   `;
+
+  if (isMobile && playerId === 0) {
+    const syncMobileHudLayout = () => {
+      const portrait = window.innerHeight > window.innerWidth;
+      const mm = document.getElementById('minimap');
+      if (portrait) {
+        if (mm) { mm.style.width = '92px'; mm.style.height = '92px'; }
+        container.style.padding = '0 max(12px, env(safe-area-inset-right, 12px)) 0 max(106px, calc(env(safe-area-inset-left, 10px) + 98px))';
+        charges.style.gap = '8px';
+        charges.style.flexWrap = 'wrap';
+        charges.style.marginTop = '2px';
+        laps.style.fontSize = '16px';
+        laps.style.letterSpacing = '1px';
+        dock.style.top = 'auto';
+        dock.style.bottom = 'max(222px, calc(env(safe-area-inset-bottom, 14px) + 210px))';
+      } else {
+        if (mm) { mm.style.width = '128px'; mm.style.height = '128px'; }
+        container.style.padding = '0 max(18px, env(safe-area-inset-right, 18px)) 0 max(150px, calc(env(safe-area-inset-left, 12px) + 140px))';
+        charges.style.gap = '18px';
+        charges.style.flexWrap = 'nowrap';
+        charges.style.marginTop = '4px';
+        laps.style.fontSize = '22px';
+        laps.style.letterSpacing = '2px';
+        dock.style.top = 'auto';
+        dock.style.bottom = 'max(118px, calc(env(safe-area-inset-bottom, 14px) + 106px))';
+      }
+    };
+    window.addEventListener('resize', syncMobileHudLayout);
+    window.addEventListener('orientationchange', () => { syncMobileHudLayout(); setTimeout(syncMobileHudLayout, 200); });
+    setTimeout(syncMobileHudLayout, 0);
+  }
   const speedEl = document.createElement('span');
   speedEl.style.cssText = `color:#38bdf8;font-size:${isMobile ? '9px' : '12px'};min-width:${isMobile ? '66px' : '92px'};`;
   const barWrap = document.createElement('div');

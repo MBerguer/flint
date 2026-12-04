@@ -122,6 +122,32 @@ export function createRaceBanner(parent: HTMLElement, cb: RaceBannerCallbacks): 
   controlsNote.style.cssText = 'font-size:7px;color:#94a3b8;background:#090e1a;border:1px solid #1e293b;border-radius:3px;padding:8px;line-height:1.6;margin-top:4px;';
 
   const isMobile = isTouchDevice();
+  const syncBannerLayout = () => {
+    if (!isMobile) return;
+    const portrait = window.innerHeight > window.innerWidth;
+    if (portrait) {
+      // Clear Dynamic Island + minimap + LAPS/armor + ⏸ MENU completely in portrait
+      banner.style.top = 'max(118px, calc(env(safe-area-inset-top, 12px) + 108px))';
+      banner.style.fontSize = '11px';
+      banner.style.padding = '6px 12px';
+      banner.style.maxWidth = '88vw';
+      mobilePauseBtn.style.top = 'max(60px, calc(env(safe-area-inset-top, 10px) + 50px))';
+      mobilePauseBtn.style.right = 'max(10px, env(safe-area-inset-right, 10px))';
+    } else {
+      // Clear the top weapon charges row in mobile landscape
+      banner.style.top = 'max(54px, calc(env(safe-area-inset-top, 10px) + 46px))';
+      banner.style.fontSize = '12px';
+      banner.style.padding = '5px 14px';
+      banner.style.maxWidth = '58vw';
+      mobilePauseBtn.style.top = 'max(66px, calc(env(safe-area-inset-top, 10px) + 56px))';
+      mobilePauseBtn.style.right = 'max(14px, env(safe-area-inset-right, 14px))';
+    }
+  };
+  if (isMobile) {
+    syncBannerLayout();
+    window.addEventListener('resize', syncBannerLayout);
+    window.addEventListener('orientationchange', () => { syncBannerLayout(); setTimeout(syncBannerLayout, 200); });
+  }
   const setPaused = (v: boolean) => {
     paused = v;
     if (paused) {
