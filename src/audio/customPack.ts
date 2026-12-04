@@ -1,4 +1,5 @@
 // src/audio/customPack.ts - Royalty-free CC0 + custom playlist with anti-repeat deck shuffle & smooth fade transitions
+import { playChainedCustomVoice } from './customVoice';
 
 export interface CustomAudioManifest {
   music: Record<string, string>;
@@ -38,7 +39,6 @@ let runtimeCustomTracks: PlaylistTrack[] = [];
 let cachedPlaylist: PlaylistTrack[] | null = null;
 let loaded = false;
 let musicEl: HTMLAudioElement | null = null;
-let voiceEl: HTMLAudioElement | null = null;
 let currentMusicUrl: string | null = null;
 let currentSlot: string | null = null;
 let wantMusicPlaying = false;
@@ -315,41 +315,6 @@ export function stopCustomMusic(): void {
   if (musicEl && !musicEl.paused) musicEl.pause();
 }
 
-function slugify(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-}
-
-function inferEventKey(phrase: string): string | undefined {
-  const p = phrase.toLowerCase();
-  if (p.includes('green flag') || p.includes('carnage')) return 'race_start';
-  if (p.includes('last lap')) return 'last_lap';
-  if (p.includes('first place') || p.includes('knock-out')) return 'finished';
-  if (p.includes('second')) return 'second_place';
-  if (p.includes('third')) return 'third_place';
-  if (p.includes('hammered') || p.includes('wiped out')) return 'player_destroyed';
-  if (p.includes('lights him up')) return 'rival_destroyed';
-  if (p.includes('about to blow')) return 'about_to_blow';
-  if (p.includes('wrong way')) return 'wrong_way';
-  if (p.includes('jams into first')) return 'lap_lead';
-  if (p.includes('spin out')) return 'spin_out';
-  if (p.includes('launches')) return 'jump';
-  if (p.includes('warp')) return 'nitro_boost';
-  return undefined;
-}
-
 export function playCustomVoice(phrase: string, muted: boolean, volume = 0.9): boolean {
-  if (muted || typeof Audio === 'undefined') return false;
-  const inferred = inferEventKey(phrase);
-  const url = manifest.voice[slugify(phrase)] ?? (inferred ? manifest.voice[inferred] : undefined);
-  if (!url) return false;
-  try {
-    if (!voiceEl) voiceEl = new Audio();
-    voiceEl.src = url;
-    voiceEl.volume = Math.max(0, Math.min(1, volume));
-    voiceEl.currentTime = 0;
-    voiceEl.play().catch(() => {});
-    return true;
-  } catch {
-    return false;
-  }
+  return playChainedCustomVoice(manifest.voice, phrase, muted, volume);
 }

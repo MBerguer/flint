@@ -48,6 +48,8 @@ export interface CombatState {
   explosions: ExplosionEvent[];
   events: SimEvent[];
   nextId: number;
+  rapidFireCounts?: number[];
+  rapidFireTimers?: number[];
 }
 
 export function createCombatState(track: TrackGeometry): CombatState {
@@ -122,6 +124,19 @@ export function stepCombat(
         life: 1.2,
       });
       combat.events.push({ type: 'weapon_fire', carIndex: i });
+      // Track rapid barrage (3+ shots within 2.4s -> "unleashes hot fury!")
+      if (!combat.rapidFireCounts) combat.rapidFireCounts = [];
+      if (!combat.rapidFireTimers) combat.rapidFireTimers = [];
+      const prevT = combat.rapidFireTimers[i] ?? 0;
+      const count = prevT > 0 ? (combat.rapidFireCounts[i] ?? 0) + 1 : 1;
+      combat.rapidFireCounts[i] = count;
+      combat.rapidFireTimers[i] = 2.4;
+      if (count === 3) {
+        combat.events.push({ type: 'hot_fury', carIndex: i });
+      }
+    }
+    if (combat.rapidFireTimers?.[i] && combat.rapidFireTimers[i]! > 0) {
+      combat.rapidFireTimers[i] = Math.max(0, combat.rapidFireTimers[i]! - dt);
     }
 
     // Drop weapon (Bear Claw Mine)
@@ -236,7 +251,7 @@ export function stepCombat(
           }
           combat.events.push({ type: 'explosion', carIndex: cIdx });
           combat.events.push({
-            type: cIdx === 0 ? 'player_destroyed' : 'rival_destroyed',
+            type: 'mine_destroyed',
             carIndex: cIdx,
             sourceIndex: m.ownerIndex,
           });
@@ -270,6 +285,7 @@ export function stepCombat(
         } else {
           car.armor = Math.min(car.maxArmor ?? 300, car.armor + 100);
           combat.events.push({ type: 'pickup_armor', carIndex: i });
+          combat.events.push({ type: 'powers_up', carIndex: i });
         }
         break;
       }

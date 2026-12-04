@@ -100,6 +100,7 @@ export function buildRaceSession(
 
   const carMeshes = cars.map((_, i) => buildCar(colors[i] ?? CAR_COLORS[0]!, models[i] ?? 'dirtDevil'));
   const race = createRace();
+  race.startVariant = champ.raceNumber % 2 === 1 ? 0 : 1;
   const combat = createCombatState(track);
   const hazardsFx = buildHazardsFx(hazards);
   const combatFx = buildCombatFx();

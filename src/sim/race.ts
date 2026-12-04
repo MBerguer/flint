@@ -159,6 +159,12 @@ export interface RaceState {
   /** Placing results in finishing order once the race is over. */
   results: RaceResultEntry[];
   events: SimEvent[];
+  /** Internal latches to avoid spamming commentary events every tick. */
+  wasWrongWay?: boolean;
+  announcedDominating?: boolean;
+  announcedTimeZone?: boolean;
+  announcedLooksLost?: boolean;
+  startVariant?: number;
 }
 
 export function createRace(): RaceState {
@@ -219,8 +225,8 @@ export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeo
       race.laps = 0;
       race.position = 0;
       race.results = [];
-      // Race start event; announcer phrases handled in soundMap.ts
-      race.events.push({ type: 'race_start' });
+      // Alternate between "The stage is set, the green flag drops!" (0) and "Let the carnage begin!" (1)
+      race.events.push(race.startVariant !== undefined ? { type: 'race_start', variant: race.startVariant } : { type: 'race_start' });
     }
     return;
   }
@@ -230,6 +236,7 @@ export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeo
   stepCars(cars, inputs, track, dt);
   stepLaps(cars, track, dt);
   const player = cars[0]!;
+  const order = finishingOrder(cars);
   const place = placeOf(cars, 0);
   race.laps = player.lap.lap;
   race.lap = player.lap.lap + 1;
@@ -238,14 +245,42 @@ export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeo
   if (place === 1 && prevPosition > 1) {
     race.events.push({ type: 'lap_lead', carIndex: 0 });
   }
+  if (place === cars.length && prevPosition > 0 && prevPosition < cars.length) {
+    race.events.push({ type: 'fades_last', carIndex: 0 });
+  }
+
+  // Lead / lag commentary triggers ("is dominating the race", "is in another time zone", "looks lost out there")
+  if (order.length >= 2) {
+    const p1 = order[0]!;
+    const p2 = order[1]!;
+    const last = order[order.length - 1]!;
+    const dist1 = p1.laps * track.length + p1.progress;
+    const dist2 = p2.laps * track.length + p2.progress;
+    const distLast = last.laps * track.length + last.progress;
+    const leadGap = dist1 - dist2;
+    const lagGap = dist1 - distLast;
+    if (!race.announcedTimeZone && leadGap > track.length * 0.65) {
+      race.announcedTimeZone = true;
+      race.events.push({ type: 'time_zone', carIndex: p1.carIndex });
+    } else if (!race.announcedDominating && leadGap > track.length * 0.32) {
+      race.announcedDominating = true;
+      race.events.push({ type: 'dominating', carIndex: p1.carIndex });
+    }
+    if (!race.announcedLooksLost && lagGap > track.length * 0.55) {
+      race.announcedLooksLost = true;
+      race.events.push({ type: 'looks_lost', carIndex: last.carIndex });
+    }
+  }
 
   if (race.lap === 4 && prevLap === 3) {
     race.events.push({ type: 'last_lap', carIndex: 0 });
   }
 
-  if (player.lap.wrongWay && !player.grounded) {
+  // Trigger "is headed the wrong way!" on rising edge (on ground OR in air — fixes previous !grounded bug)
+  if (player.lap.wrongWay && !race.wasWrongWay) {
     race.events.push({ type: 'wrong_way', carIndex: 0 });
   }
+  race.wasWrongWay = player.lap.wrongWay;
 
   if (player.lap.lap >= RACE.LAPS) {
     race.phase = 'finished';

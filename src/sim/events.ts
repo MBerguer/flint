@@ -15,7 +15,15 @@ export type SimEventType =
   | 'jump'
   | 'about_to_blow'
   | 'race_start'
-  | 'spin_out';
+  | 'spin_out'
+  | 'mine_destroyed'
+  | 'fades_last'
+  | 'dominating'
+  | 'time_zone'
+  | 'looks_lost'
+  | 'hot_fury'
+  | 'powers_up'
+  | 'wiped_out';
 
 export interface SimEvent {
   type: SimEventType;

@@ -52,6 +52,33 @@ describe('audio sound mapping', () => {
     expect(mapEventToLarryPhrase({ type: 'finished', carIndex: 2, driverName: 'Shred', place: 3 })).toBe(
       'Shred takes a weak third!',
     );
+    expect(mapEventToLarryPhrase({ type: 'mine_destroyed', carIndex: 0, driverName: 'Snake' })).toBe(
+      'Snake should avoid mines!',
+    );
+    expect(mapEventToLarryPhrase({ type: 'fades_last', carIndex: 0, driverName: 'Snake' })).toBe(
+      'Snake fades into last!',
+    );
+    expect(mapEventToLarryPhrase({ type: 'dominating', carIndex: 0, driverName: 'Snake' })).toBe(
+      'Snake is dominating the race!',
+    );
+    expect(mapEventToLarryPhrase({ type: 'time_zone', carIndex: 0, driverName: 'Snake' })).toBe(
+      'Snake is in another time zone!',
+    );
+    expect(mapEventToLarryPhrase({ type: 'looks_lost', carIndex: 1, driverName: 'Rip' })).toBe(
+      'Rip looks lost out there!',
+    );
+    expect(mapEventToLarryPhrase({ type: 'hot_fury', carIndex: 0, driverName: 'Snake' })).toBe(
+      'Snake unleashes hot fury!',
+    );
+    expect(mapEventToLarryPhrase({ type: 'powers_up', carIndex: 0, driverName: 'Snake' })).toBe(
+      'Snake powers up!',
+    );
+    expect(mapEventToLarryPhrase({ type: 'spin_out', carIndex: 1, driverName: 'Rip' })).toBe(
+      'Rip spins out!',
+    );
+    expect(mapEventToLarryPhrase({ type: 'wiped_out', carIndex: 2, driverName: 'Shred' })).toBe(
+      'Shred wiped out!',
+    );
   });
 
   it('calculates engine frequency dynamically from car speed', () => {

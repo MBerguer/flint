@@ -21,6 +21,8 @@ export function mapEventToSfx(event: SimEvent): SfxId | null {
     case 'explosion':
     case 'player_destroyed':
     case 'rival_destroyed':
+    case 'mine_destroyed':
+    case 'wiped_out':
       return 'sfx_explosion';
     case 'pickup_money':
       return 'sfx_pickup_money';
@@ -49,12 +51,30 @@ export function mapEventToLarryPhrase(event: SimEvent): string | null {
   switch (event.type) {
     case 'lap_lead':
       return `${name} jams into first!`;
+    case 'fades_last':
+      return `${name} fades into last!`;
+    case 'dominating':
+      return `${name} is dominating the race!`;
+    case 'time_zone':
+      return `${name} is in another time zone!`;
+    case 'looks_lost':
+      return `${name} looks lost out there!`;
     case 'last_lap':
       return 'Last lap!';
     case 'player_destroyed':
       return `${name} gets hammered!`;
+    case 'mine_destroyed':
+      return `${name} should avoid mines!`;
+    case 'wiped_out':
+      return `${name} wiped out!`;
     case 'rival_destroyed':
       return `${name} lights him up!`;
+    case 'hot_fury':
+      return `${name} unleashes hot fury!`;
+    case 'powers_up':
+      return `${name} powers up!`;
+    case 'spin_out':
+      return `${name} spins out!`;
     case 'about_to_blow':
       return `${name} is about to blow!`;
     case 'wrong_way':
@@ -69,7 +89,6 @@ export function mapEventToLarryPhrase(event: SimEvent): string | null {
       if (event.place === 3) return `${name} takes a weak third!`;
       return 'The race is over!';
     case 'race_start':
-      // docs/RESEARCH.md line 574: "The stage is set, the green flag drops!" or "Let the carnage begin!"
       return (event.variant ?? 0) === 0
         ? 'The stage is set, the green flag drops!'
         : 'Let the carnage begin!';
