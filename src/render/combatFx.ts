@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CombatState } from '../sim/combat';
 import { toThree } from './coords';
 import { getFireSpriteTexture, getShockwaveSpriteTexture, getSmokeSpriteTexture } from './fxTextures';
+import { getOilTexture } from './hazardTextures';
 
 export interface CombatFxHandle {
   group: THREE.Group;
@@ -22,30 +23,38 @@ export function buildCombatFx(): CombatFxHandle {
     color: 0x38bdf8, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false,
   });
 
-  const missileBodyGeo = new THREE.CylinderGeometry(0.2, 0.22, 1.4, 8);
+  const missileBodyGeo = new THREE.CylinderGeometry(0.18, 0.21, 1.45, 10);
   missileBodyGeo.rotateZ(Math.PI / 2);
-  const missileBodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.25 });
-  const missileNoseGeo = new THREE.ConeGeometry(0.22, 0.55, 8);
+  const missileBodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.78, roughness: 0.22 });
+  const missileBandGeo = new THREE.CylinderGeometry(0.215, 0.215, 0.28, 10);
+  missileBandGeo.rotateZ(Math.PI / 2);
+  const missileBandMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x854d0e, roughness: 0.3 });
+  const missileNoseGeo = new THREE.ConeGeometry(0.21, 0.6, 10);
   missileNoseGeo.rotateZ(-Math.PI / 2);
-  const missileNoseMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.3 });
-  const missileFlameGeo = new THREE.ConeGeometry(0.26, 0.9, 8);
+  const missileNoseMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, roughness: 0.25 });
+  const missileFinGeo = new THREE.BoxGeometry(0.45, 0.56, 0.06);
+  const missileFlameGeo = new THREE.ConeGeometry(0.28, 1.1, 8);
   missileFlameGeo.rotateZ(Math.PI / 2);
-  const missileFlameMat = new THREE.MeshBasicMaterial({ color: 0xff8800, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const missileFlameMat = new THREE.MeshBasicMaterial({ color: 0xff6b00, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false });
+  const missileCoreFlameGeo = new THREE.ConeGeometry(0.14, 0.65, 8);
+  missileCoreFlameGeo.rotateZ(Math.PI / 2);
+  const missileCoreFlameMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
 
-  const beamCoreGeo = new THREE.CylinderGeometry(0.16, 0.16, 3.8, 8);
+  const beamCoreGeo = new THREE.CylinderGeometry(0.14, 0.14, 4.2, 8);
   beamCoreGeo.rotateZ(Math.PI / 2);
-  const beamCoreMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-  const beamAuraGeo = new THREE.CylinderGeometry(0.36, 0.36, 4.2, 8);
+  const beamCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const beamMidGeo = new THREE.CylinderGeometry(0.26, 0.26, 4.4, 8);
+  beamMidGeo.rotateZ(Math.PI / 2);
+  const beamMidMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  const beamAuraGeo = new THREE.CylinderGeometry(0.48, 0.48, 4.7, 8);
   beamAuraGeo.rotateZ(Math.PI / 2);
-  const beamAuraMat = new THREE.MeshBasicMaterial({
-    color: 0xf43f5e, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false,
-  });
+  const beamAuraMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false });
 
-  // BF's Slip Sauce oil puddle drop materials
-  const oilBaseGeo = new THREE.CircleGeometry(1.85, 18);
-  const oilBaseMat = new THREE.MeshStandardMaterial({ color: 0x090912, roughness: 0.06, metalness: 0.92, polygonOffset: true, polygonOffsetFactor: -1 });
-  const oilSheenGeo = new THREE.RingGeometry(1.1, 1.82, 18);
-  const oilSheenMat = new THREE.MeshBasicMaterial({ color: 0x6d28d9, transparent: true, opacity: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
+  // BF's Slip Sauce organic textured oil puddle drop
+  const oilPlaneGeo = new THREE.PlaneGeometry(4.8, 4.8);
+  const oilPlaneMat = new THREE.MeshStandardMaterial({
+    map: getOilTexture(), transparent: true, alphaTest: 0.04, roughness: 0.05, metalness: 0.92, polygonOffset: true, polygonOffsetFactor: -1,
+  });
 
   // Spiked floating disk mine parts
   const mineBaseGeo = new THREE.CylinderGeometry(0.85, 0.95, 0.22, 16);
@@ -117,17 +126,9 @@ export function buildCombatFx(): CombatFxHandle {
     minePart.add(beacon);
     g.add(minePart);
 
-    const oilPart = new THREE.Group();
+    const oilPart = new THREE.Mesh(oilPlaneGeo, oilPlaneMat);
     oilPart.name = 'oilPart';
-    const oilBase = new THREE.Mesh(oilBaseGeo, oilBaseMat);
-    oilBase.rotation.x = -Math.PI / 2;
-    const oilSheen = new THREE.Mesh(oilSheenGeo, oilSheenMat);
-    oilSheen.rotation.x = -Math.PI / 2;
-    const oilLobe = new THREE.Mesh(oilBaseGeo, oilBaseMat);
-    oilLobe.rotation.x = -Math.PI / 2;
-    oilLobe.scale.setScalar(0.45);
-    oilLobe.position.set(1.1, 0, 0.55);
-    oilPart.add(oilBase, oilSheen, oilLobe);
+    oilPart.rotation.x = -Math.PI / 2;
     oilPart.visible = false;
     g.add(oilPart);
     return g;
@@ -135,64 +136,29 @@ export function buildCombatFx(): CombatFxHandle {
 
   function createExplosionMesh(): THREE.Group {
     const g = new THREE.Group();
+    const addSprite = (name: string, map: THREE.Texture | null, color: number, opacity: number, order: number, additive: boolean) => {
+      const mat = new THREE.SpriteMaterial({
+        map, color, transparent: true, opacity, depthWrite: false,
+        blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.name = name;
+      sp.renderOrder = order;
+      g.add(sp);
+    };
+    addSprite('core', fireSpriteTex, 0xfff3b0, 0.95, 8, true);
+    addSprite('flame', fireSpriteTex, 0xff5a12, 0.9, 7, true);
+    addSprite('smoke', smokeSpriteTex, 0x1c1d22, 0.82, 6, false);
 
-    // 1. Incandescent textured FBM fire core sprite
-    const coreMat = new THREE.SpriteMaterial({
-      map: fireSpriteTex,
-      color: 0xfff3b0,
-      transparent: true,
-      opacity: 0.95,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const core = new THREE.Sprite(coreMat);
-    core.name = 'core';
-    core.renderOrder = 8;
-    g.add(core);
-
-    // 2. Fiery orange/red turbulent flame sprite
-    const flameMat = new THREE.SpriteMaterial({
-      map: fireSpriteTex,
-      color: 0xff5a12,
-      transparent: true,
-      opacity: 0.9,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const flame = new THREE.Sprite(flameMat);
-    flame.name = 'flame';
-    flame.renderOrder = 7;
-    g.add(flame);
-
-    // 3. Billowing dark-charcoal FBM smoke plume sprite
-    const smokeMat = new THREE.SpriteMaterial({
-      map: smokeSpriteTex,
-      color: 0x1c1d22,
-      transparent: true,
-      opacity: 0.82,
-      depthWrite: false,
-    });
-    const smoke = new THREE.Sprite(smokeMat);
-    smoke.name = 'smoke';
-    smoke.renderOrder = 6;
-    g.add(smoke);
-
-    // 4. Expanding textured additive ground heat-wave blast
     const ringMat = new THREE.MeshBasicMaterial({
-      map: waveSpriteTex,
-      color: 0xff9922,
-      transparent: true,
-      opacity: 0.85,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      depthWrite: false,
+      map: waveSpriteTex, color: 0xff9922, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
     });
     const ring = new THREE.Mesh(explosionWaveGeo, ringMat);
     ring.name = 'ring';
     ring.rotation.x = -Math.PI / 2;
     ring.renderOrder = 5;
     g.add(ring);
-
     return g;
   }
 
@@ -211,16 +177,25 @@ export function buildCombatFx(): CombatFxHandle {
     const missileG = new THREE.Group();
     missileG.name = 'missile';
     const mBody = new THREE.Mesh(missileBodyGeo, missileBodyMat);
+    const mBand = new THREE.Mesh(missileBandGeo, missileBandMat);
+    mBand.position.x = 0.25;
     const mNose = new THREE.Mesh(missileNoseGeo, missileNoseMat);
-    mNose.position.x = 0.95;
+    mNose.position.x = 1.02;
+    const mFinV = new THREE.Mesh(missileFinGeo, missileNoseMat);
+    mFinV.position.x = -0.55;
+    const mFinH = new THREE.Mesh(missileFinGeo, missileNoseMat);
+    mFinH.position.x = -0.55;
+    mFinH.rotation.x = Math.PI / 2;
     const mFlame = new THREE.Mesh(missileFlameGeo, missileFlameMat);
-    mFlame.position.x = -1.1;
-    missileG.add(mBody, mNose, mFlame);
+    mFlame.position.x = -1.2;
+    const mCore = new THREE.Mesh(missileCoreFlameGeo, missileCoreFlameMat);
+    mCore.position.x = -0.98;
+    missileG.add(mBody, mBand, mNose, mFinV, mFinH, mFlame, mCore);
     missileG.visible = false;
 
     const beamG = new THREE.Group();
     beamG.name = 'beam';
-    beamG.add(new THREE.Mesh(beamCoreGeo, beamCoreMat), new THREE.Mesh(beamAuraGeo, beamAuraMat));
+    beamG.add(new THREE.Mesh(beamCoreGeo, beamCoreMat), new THREE.Mesh(beamMidGeo, beamMidMat), new THREE.Mesh(beamAuraGeo, beamAuraMat));
     beamG.visible = false;
 
     pg.add(plasmaG, missileG, beamG);

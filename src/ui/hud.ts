@@ -124,7 +124,7 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
         laps.style.fontSize = '16px';
         laps.style.letterSpacing = '1px';
         dock.style.top = 'auto';
-        dock.style.bottom = 'max(222px, calc(env(safe-area-inset-bottom, 14px) + 210px))';
+        dock.style.bottom = 'max(118px, calc(env(safe-area-inset-bottom, 14px) + 106px))';
       } else {
         if (mm) { mm.style.width = '128px'; mm.style.height = '128px'; }
         container.style.padding = '0 max(18px, env(safe-area-inset-right, 18px)) 0 max(150px, calc(env(safe-area-inset-left, 12px) + 140px))';

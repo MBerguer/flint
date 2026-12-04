@@ -114,21 +114,11 @@ export function createTouchControls(
     pointer-events:auto;touch-action:none;z-index:44;
   `;
 
-  // Outer-left & outer-right big steering visual indicators (pointers handled by full-half zones!)
-  const btnLeft = makeBtn(
-    '◀',
-    '',
-    'rgba(15,23,42,0.72)',
-    'rgba(56,189,248,0.88)',
-    `position:absolute;left:max(14px,env(safe-area-inset-left,14px));bottom:max(14px,env(safe-area-inset-bottom,14px));width:104px;height:104px;border-radius:22px;font-size:28px;pointer-events:none;z-index:45`,
-  );
-  const btnRight = makeBtn(
-    '▶',
-    '',
-    'rgba(15,23,42,0.72)',
-    'rgba(56,189,248,0.88)',
-    `position:absolute;right:max(14px,env(safe-area-inset-right,14px));bottom:max(14px,env(safe-area-inset-bottom,14px));width:104px;height:104px;border-radius:22px;font-size:28px;pointer-events:none;z-index:45`,
-  );
+  // Subtle edge glow feedback when steering (no bulky arrow buttons cluttering the screen)
+  const leftEdgeGlow = document.createElement('div');
+  leftEdgeGlow.style.cssText = 'position:absolute;left:0;top:25%;bottom:18%;width:6px;border-radius:0 6px 6px 0;background:#38bdf8;opacity:0;pointer-events:none;transition:opacity 0.08s;z-index:45;';
+  const rightEdgeGlow = document.createElement('div');
+  rightEdgeGlow.style.cssText = 'position:absolute;right:0;top:25%;bottom:18%;width:6px;border-radius:6px 0 0 6px;background:#38bdf8;opacity:0;pointer-events:none;transition:opacity 0.08s;z-index:45;';
 
   // Action bar container (z-index: 48 so action buttons ALWAYS take priority over the half-screen steer zones)
   const centerWrap = document.createElement('div');
@@ -176,17 +166,23 @@ export function createTouchControls(
   const resetHandlers: Array<() => void> = [];
   const allPointerSets: Array<{ pointers: Set<number>; clear: () => void }> = [];
 
-  const bindHold = (hitEl: HTMLElement, key: keyof PadState, visualEl: HTMLElement = hitEl) => {
+  const bindHold = (hitEl: HTMLElement, key: keyof PadState, visualEl: HTMLElement = hitEl, isEdgeGlow = false) => {
     const activePointers = new Set<number>();
     const setDown = (down: boolean) => {
       state[key] = down;
-      visualEl.style.transform = down ? 'scale(0.92)' : 'scale(1)';
-      visualEl.style.opacity = down ? '1' : '0.86';
+      if (isEdgeGlow) {
+        visualEl.style.opacity = down ? '0.65' : '0';
+      } else {
+        visualEl.style.transform = down ? 'scale(0.92)' : 'scale(1)';
+        visualEl.style.opacity = down ? '1' : '0.86';
+      }
       emit();
     };
     const forceClear = () => {
       activePointers.clear();
-      if (state[key] || visualEl.style.transform !== 'scale(1)') setDown(false);
+      if (state[key] || (!isEdgeGlow && visualEl.style.transform !== 'scale(1)') || (isEdgeGlow && visualEl.style.opacity !== '0')) {
+        setDown(false);
+      }
     };
     resetHandlers.push(forceClear);
     allPointerSets.push({ pointers: activePointers, clear: forceClear });
@@ -229,8 +225,8 @@ export function createTouchControls(
   window.addEventListener('touchcancel', onGlobalTouchEnd, { passive: true });
   window.addEventListener('blur', resetAllInputs);
 
-  bindHold(leftHalfZone, 'left', btnLeft);
-  bindHold(rightHalfZone, 'right', btnRight);
+  bindHold(leftHalfZone, 'left', leftEdgeGlow, true);
+  bindHold(rightHalfZone, 'right', rightEdgeGlow, true);
   bindHold(btnFire, 'fire');
   bindHold(btnBoost, 'boost');
   bindHold(btnDrop, 'drop');
@@ -239,23 +235,9 @@ export function createTouchControls(
 
   const updateLayout = () => {
     const portrait = window.innerHeight > window.innerWidth;
-    if (portrait) {
-      // Portrait: steer arrows at the very bottom, action row cleanly stacked ABOVE them with zero overlap
-      btnLeft.style.width = '120px';
-      btnLeft.style.height = '92px';
-      btnRight.style.width = '120px';
-      btnRight.style.height = '92px';
-      centerWrap.style.bottom = 'max(120px, calc(env(safe-area-inset-bottom, 14px) + 108px))';
-      actionRow.style.gap = '8px';
-    } else {
-      // Landscape: arrows on outer edges, action row centered between them
-      btnLeft.style.width = '104px';
-      btnLeft.style.height = '104px';
-      btnRight.style.width = '104px';
-      btnRight.style.height = '104px';
-      centerWrap.style.bottom = 'max(14px, env(safe-area-inset-bottom, 14px))';
-      actionRow.style.gap = '10px';
-    }
+    // With steering handled by full screen halves, the action bar sits cleanly at the bottom in both orientations
+    centerWrap.style.bottom = 'max(14px, env(safe-area-inset-bottom, 14px))';
+    actionRow.style.gap = portrait ? '8px' : '12px';
   };
   window.addEventListener('resize', updateLayout);
   window.addEventListener('orientationchange', () => {
@@ -265,7 +247,7 @@ export function createTouchControls(
 
   syncAutoGasUi();
   updateLayout();
-  root.append(leftHalfZone, rightHalfZone, btnLeft, centerWrap, btnRight);
+  root.append(leftHalfZone, rightHalfZone, leftEdgeGlow, rightEdgeGlow, centerWrap);
   parent.appendChild(root);
 
   return {

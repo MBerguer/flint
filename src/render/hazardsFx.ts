@@ -1,10 +1,27 @@
+// src/render/hazardsFx.ts - High-detail textured 3D track hazards (slime, water, oil, snow, lava, metallic turbo pads)
 import * as THREE from 'three';
 import type { SurfaceHazard } from '../sim/hazards';
 import { toThree } from './coords';
+import {
+  getLavaTexture,
+  getOilTexture,
+  getSlimeTexture,
+  getSnowTexture,
+  getTurboPadTexture,
+  getWaterTexture,
+} from './hazardTextures';
 
 export interface HazardsFxHandle {
   group: THREE.Group;
   update(time: number): void;
+}
+
+interface RisingBubble {
+  mesh: THREE.Mesh;
+  baseY: number;
+  phase: number;
+  speed: number;
+  maxScale: number;
 }
 
 export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
@@ -12,241 +29,208 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
   group.name = 'hazards-fx';
 
   const turboMaterials: THREE.MeshBasicMaterial[] = [];
-  const oilSheenMaterials: THREE.MeshStandardMaterial[] = [];
+  const revTurboMaterials: THREE.MeshBasicMaterial[] = [];
   const slimeMaterials: THREE.MeshStandardMaterial[] = [];
-  const waterRipples: THREE.Mesh[] = [];
   const lavaMaterials: THREE.MeshStandardMaterial[] = [];
+  const bubbles: RisingBubble[] = [];
+
+  const slimeTex = getSlimeTexture();
+  const waterTex = getWaterTexture();
+  const oilTex = getOilTexture();
+  const lavaTex = getLavaTexture();
+  const snowTex = getSnowTexture();
+  const turboTex = getTurboPadTexture(false);
+  const revTurboTex = getTurboPadTexture(true);
+
+  const bubbleGeo = new THREE.SphereGeometry(0.28, 10, 8);
+  const slimeBubbleMat = new THREE.MeshStandardMaterial({
+    color: 0x86efac,
+    emissive: 0x22c55e,
+    emissiveIntensity: 0.7,
+    roughness: 0.1,
+    transparent: true,
+    opacity: 0.88,
+  });
+  const lavaBubbleMat = new THREE.MeshBasicMaterial({
+    color: 0xfef08a,
+    transparent: true,
+    opacity: 0.9,
+  });
+
+  const makeDecalPlane = (radius: number, mat: THREE.Material, yLift = 0.06): THREE.Mesh => {
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2.55, radius * 2.55), mat);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = yLift;
+    return plane;
+  };
 
   for (const h of hazards) {
+    const tPos = toThree(h.pos.x, h.pos.y, h.z);
+    const seedRot = (h.id * 1.618) % (Math.PI * 2);
+
     if (h.kind === 'slime') {
-      // Radioactive Drakonis green acid/slime pool with organic lobes and bubbling core
-      const slimeGroup = new THREE.Group();
+      const g = new THREE.Group();
       const mat = new THREE.MeshStandardMaterial({
-        color: 0x22c55e,
-        emissive: 0x15803d,
-        emissiveIntensity: 0.75,
-        roughness: 0.12,
+        map: slimeTex,
+        emissiveMap: slimeTex,
+        emissive: new THREE.Color(0x22c55e),
+        emissiveIntensity: 0.55,
+        transparent: true,
+        alphaTest: 0.05,
+        roughness: 0.14,
         metalness: 0.15,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       });
       slimeMaterials.push(mat);
-      const base = new THREE.Mesh(new THREE.CircleGeometry(h.radius, 20), mat);
-      base.rotation.x = -Math.PI / 2;
-      slimeGroup.add(base);
-      const rim = new THREE.Mesh(
-        new THREE.RingGeometry(h.radius * 0.72, h.radius * 1.04, 20),
-        new THREE.MeshBasicMaterial({ color: 0x86efac, transparent: true, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2 }),
-      );
-      rim.rotation.x = -Math.PI / 2;
-      slimeGroup.add(rim);
-      for (const [ox, oz, rad] of [[0.62, 0.28, 0.42], [-0.58, -0.34, 0.34]] as const) {
-        const lobe = new THREE.Mesh(new THREE.CircleGeometry(h.radius * rad, 14), mat);
-        lobe.rotation.x = -Math.PI / 2;
-        lobe.position.set(h.radius * ox, 0, h.radius * oz);
-        slimeGroup.add(lobe);
+      const decal = makeDecalPlane(h.radius, mat, 0.07);
+      decal.rotation.z = seedRot;
+      g.add(decal);
+
+      // 3 animated bubbling acid blisters rising out of the slime pool
+      for (let b = 0; b < 3; b++) {
+        const bm = new THREE.Mesh(bubbleGeo, slimeBubbleMat);
+        const ang = seedRot + b * 2.1;
+        const dist = h.radius * (0.25 + b * 0.18);
+        bm.position.set(Math.cos(ang) * dist, 0.1, Math.sin(ang) * dist);
+        g.add(bm);
+        bubbles.push({ mesh: bm, baseY: 0.08, phase: b * 0.33 + h.id * 0.17, speed: 0.9 + b * 0.15, maxScale: 1.05 });
       }
-      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.06);
-      slimeGroup.position.set(tPos.x, tPos.y, tPos.z);
-      group.add(slimeGroup);
+      g.position.set(tPos.x, tPos.y, tPos.z);
+      group.add(g);
     } else if (h.kind === 'water') {
-      // Bogmire swamp water puddle with glossy sheen & animated ripple ring
-      const waterGroup = new THREE.Group();
+      const g = new THREE.Group();
       const mat = new THREE.MeshStandardMaterial({
-        color: 0x0ea5e9,
-        emissive: 0x0369a1,
-        emissiveIntensity: 0.35,
+        map: waterTex,
+        emissive: new THREE.Color(0x0369a1),
+        emissiveIntensity: 0.25,
+        transparent: true,
+        alphaTest: 0.04,
         roughness: 0.06,
-        metalness: 0.75,
-        transparent: true,
-        opacity: 0.88,
+        metalness: 0.72,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       });
-      const base = new THREE.Mesh(new THREE.CircleGeometry(h.radius, 20), mat);
-      base.rotation.x = -Math.PI / 2;
-      waterGroup.add(base);
-      const lobe = new THREE.Mesh(new THREE.CircleGeometry(h.radius * 0.46, 14), mat);
-      lobe.rotation.x = -Math.PI / 2;
-      lobe.position.set(h.radius * 0.6, 0, -h.radius * 0.3);
-      waterGroup.add(lobe);
-      const ripple = new THREE.Mesh(
-        new THREE.RingGeometry(h.radius * 0.45, h.radius * 0.6, 20),
-        new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.65, polygonOffset: true, polygonOffsetFactor: -2 }),
-      );
-      ripple.rotation.x = -Math.PI / 2;
-      waterGroup.add(ripple);
-      waterRipples.push(ripple);
-      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.06);
-      waterGroup.position.set(tPos.x, tPos.y, tPos.z);
-      group.add(waterGroup);
+      const decal = makeDecalPlane(h.radius * 1.08, mat, 0.07);
+      decal.rotation.z = seedRot;
+      g.add(decal);
+      g.position.set(tPos.x, tPos.y, tPos.z);
+      group.add(g);
     } else if (h.kind === 'oil') {
-      // Viscous black oil slick puddle with dark iridescent petrol sheen
-      const oilGroup = new THREE.Group();
-
-      // Deep petroleum black base puddle
-      const geom = new THREE.CircleGeometry(h.radius, 24);
-      const baseMat = new THREE.MeshStandardMaterial({
-        color: 0x090912,
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({
+        map: oilTex,
+        transparent: true,
+        alphaTest: 0.04,
         roughness: 0.05,
-        metalness: 0.94,
+        metalness: 0.92,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       });
-      const baseMesh = new THREE.Mesh(geom, baseMat);
-      baseMesh.rotation.x = -Math.PI / 2;
-      oilGroup.add(baseMesh);
-
-      // Iridescent petrol sheen ring with subtle violet/cyan/magenta iridescence
-      const sheenGeom = new THREE.RingGeometry(h.radius * 0.58, h.radius * 0.98, 24);
-      const sheenMat = new THREE.MeshStandardMaterial({
-        color: 0x2e1848,
-        emissive: 0x180b2a,
-        emissiveIntensity: 0.35,
-        roughness: 0.08,
-        metalness: 0.88,
-        transparent: true,
-        opacity: 0.8,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-      });
-      oilSheenMaterials.push(sheenMat);
-      const sheenMesh = new THREE.Mesh(sheenGeom, sheenMat);
-      sheenMesh.rotation.x = -Math.PI / 2;
-      oilGroup.add(sheenMesh);
-
-      // Two organic secondary spill lobes for realistic viscous fluid contour
-      const lobe1 = new THREE.Mesh(new THREE.CircleGeometry(h.radius * 0.38, 14), baseMat);
-      lobe1.rotation.x = -Math.PI / 2;
-      lobe1.position.set(h.radius * 0.65, 0, h.radius * 0.28);
-      oilGroup.add(lobe1);
-
-      const lobe2 = new THREE.Mesh(new THREE.CircleGeometry(h.radius * 0.28, 12), baseMat);
-      lobe2.rotation.x = -Math.PI / 2;
-      lobe2.position.set(-h.radius * 0.6, 0, -h.radius * 0.32);
-      oilGroup.add(lobe2);
-
-      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.04);
-      oilGroup.position.set(tPos.x, tPos.y, tPos.z);
-      group.add(oilGroup);
+      const decal = makeDecalPlane(h.radius * 1.05, mat, 0.07);
+      decal.rotation.z = seedRot;
+      g.add(decal);
+      g.position.set(tPos.x, tPos.y, tPos.z);
+      group.add(g);
     } else if (h.kind === 'snow') {
-      const geom = new THREE.DodecahedronGeometry(h.radius * 0.9, 1);
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0xf8fafc,
-        roughness: 0.95,
+      const g = new THREE.Group();
+      const decalMat = new THREE.MeshStandardMaterial({
+        map: snowTex,
+        transparent: true,
+        alphaTest: 0.05,
+        roughness: 0.85,
         metalness: 0.05,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
       });
-      const mesh = new THREE.Mesh(geom, mat);
-      mesh.scale.set(1.1, 0.28, 1.1);
-      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.12);
-      mesh.position.set(tPos.x, tPos.y, tPos.z);
-      group.add(mesh);
+      const decal = makeDecalPlane(h.radius * 1.15, decalMat, 0.07);
+      decal.rotation.z = seedRot;
+      g.add(decal);
+
+      // Sculpted 3D snowdrift mound on top of the frosty base
+      const moundMat = new THREE.MeshStandardMaterial({ color: 0xf0f9ff, roughness: 0.88, metalness: 0.05 });
+      const mound1 = new THREE.Mesh(new THREE.SphereGeometry(h.radius * 0.58, 12, 8), moundMat);
+      mound1.scale.set(1.25, 0.28, 0.95);
+      mound1.position.set(0, 0.14, 0);
+      const mound2 = new THREE.Mesh(new THREE.SphereGeometry(h.radius * 0.36, 10, 8), moundMat);
+      mound2.scale.set(1.1, 0.25, 1.0);
+      mound2.position.set(h.radius * 0.38, 0.1, h.radius * 0.2);
+      g.add(mound1, mound2);
+      g.position.set(tPos.x, tPos.y, tPos.z);
+      group.add(g);
     } else if (h.kind === 'lava') {
-      const lavaGroup = new THREE.Group();
+      const g = new THREE.Group();
       const mat = new THREE.MeshStandardMaterial({
-        color: 0xf97316,
-        emissive: 0xea580c,
-        emissiveIntensity: 1.2,
-        roughness: 0.2,
+        map: lavaTex,
+        emissiveMap: lavaTex,
+        emissive: new THREE.Color(0xff5500),
+        emissiveIntensity: 1.15,
+        transparent: true,
+        alphaTest: 0.05,
+        roughness: 0.35,
         metalness: 0.1,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       });
       lavaMaterials.push(mat);
-      const base = new THREE.Mesh(new THREE.CircleGeometry(h.radius, 20), mat);
-      base.rotation.x = -Math.PI / 2;
-      lavaGroup.add(base);
-      const core = new THREE.Mesh(
-        new THREE.CircleGeometry(h.radius * 0.58, 16),
-        new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.72, polygonOffset: true, polygonOffsetFactor: -2 }),
-      );
-      core.rotation.x = -Math.PI / 2;
-      lavaGroup.add(core);
-      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.06);
-      lavaGroup.position.set(tPos.x, tPos.y, tPos.z);
-      group.add(lavaGroup);
-    } else if (h.kind === 'reverse_turbo') {
-      const shape = new THREE.Shape();
-      shape.moveTo(0, 1.8);
-      shape.lineTo(1.2, -0.6);
-      shape.lineTo(0.5, -0.4);
-      shape.lineTo(0, -0.1);
-      shape.lineTo(-0.5, -0.4);
-      shape.lineTo(-1.2, -0.6);
-      shape.closePath();
+      const decal = makeDecalPlane(h.radius * 1.12, mat, 0.07);
+      decal.rotation.z = seedRot;
+      g.add(decal);
 
-      const geom = new THREE.ShapeGeometry(shape);
+      // Bubbling magma blisters
+      for (let b = 0; b < 2; b++) {
+        const bm = new THREE.Mesh(bubbleGeo, lavaBubbleMat);
+        const ang = seedRot + b * 2.8;
+        bm.position.set(Math.cos(ang) * h.radius * 0.35, 0.1, Math.sin(ang) * h.radius * 0.35);
+        g.add(bm);
+        bubbles.push({ mesh: bm, baseY: 0.08, phase: b * 0.5 + h.id * 0.23, speed: 1.25, maxScale: 0.9 });
+      }
+      g.position.set(tPos.x, tPos.y, tPos.z);
+      group.add(g);
+    } else if (h.kind === 'turbo' || h.kind === 'reverse_turbo') {
+      const isRev = h.kind === 'reverse_turbo';
       const mat = new THREE.MeshBasicMaterial({
-        color: 0xf59e0b,
-        side: THREE.DoubleSide,
+        map: isRev ? revTurboTex : turboTex,
+        transparent: true,
         polygonOffset: true,
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,
       });
-      turboMaterials.push(mat);
+      if (isRev) revTurboMaterials.push(mat);
+      else turboMaterials.push(mat);
 
-      const mesh = new THREE.Mesh(geom, mat);
-      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.05);
-      mesh.position.set(tPos.x, tPos.y, tPos.z);
-      mesh.rotation.x = -Math.PI / 2;
-      mesh.rotation.z = (h.heading ?? 0) + Math.PI / 2;
-      group.add(mesh);
-    } else if (h.kind === 'turbo') {
-      const shape = new THREE.Shape();
-      shape.moveTo(0, 1.8);
-      shape.lineTo(1.2, -0.6);
-      shape.lineTo(0.5, -0.4);
-      shape.lineTo(0, -0.1);
-      shape.lineTo(-0.5, -0.4);
-      shape.lineTo(-1.2, -0.6);
-      shape.closePath();
-
-      const geom = new THREE.ShapeGeometry(shape);
-      const mat = new THREE.MeshBasicMaterial({
-        color: 0xff2222,
-        side: THREE.DoubleSide,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-      });
-      turboMaterials.push(mat);
-
-      const mesh = new THREE.Mesh(geom, mat);
-      const tPos = toThree(h.pos.x, h.pos.y, h.z + 0.05);
-      mesh.position.set(tPos.x, tPos.y, tPos.z);
-      mesh.rotation.x = -Math.PI / 2;
-      mesh.rotation.z = (h.heading ?? 0) - Math.PI / 2;
-      group.add(mesh);
+      const pad = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 4.4), mat);
+      pad.position.set(tPos.x, tPos.y + 0.08, tPos.z);
+      pad.rotation.x = -Math.PI / 2;
+      pad.rotation.z = (h.heading ?? 0) + (isRev ? Math.PI / 2 : -Math.PI / 2);
+      group.add(pad);
     }
   }
 
   return {
     group,
     update(time: number) {
-      const pulse = 0.7 + 0.3 * Math.sin(time * 8);
-      for (const mat of turboMaterials) {
-        mat.color.setRGB(pulse, 0.1 * pulse, 0.1 * pulse);
-      }
+      const turboPulse = 0.78 + 0.22 * Math.sin(time * 9);
+      for (const mat of turboMaterials) mat.color.setRGB(turboPulse, 1.0, turboPulse);
+      const revPulse = 0.72 + 0.28 * Math.sin(time * 11);
+      for (const mat of revTurboMaterials) mat.color.setRGB(1.0, revPulse, 0.55);
 
-      // Iridescent petrol sheen subtle shimmer
-      const sheenPulse = 0.3 + 0.15 * Math.sin(time * 3);
-      for (const mat of oilSheenMaterials) {
-        mat.emissiveIntensity = sheenPulse;
-      }
-      // Radioactive slime & molten lava pulse
-      const slimePulse = 0.65 + 0.35 * Math.sin(time * 4.5);
+      const slimePulse = 0.45 + 0.3 * Math.sin(time * 4.2);
       for (const mat of slimeMaterials) mat.emissiveIntensity = slimePulse;
-      const lavaPulse = 1.0 + 0.55 * Math.sin(time * 6.0);
+
+      const lavaPulse = 0.95 + 0.45 * Math.sin(time * 5.8);
       for (const mat of lavaMaterials) mat.emissiveIntensity = lavaPulse;
-      // Expanding water ripple ring
-      for (let i = 0; i < waterRipples.length; i++) {
-        const phase = (time * 0.9 + i * 0.37) % 1;
-        waterRipples[i]!.scale.setScalar(0.6 + phase * 0.85);
+
+      for (const b of bubbles) {
+        const p = (time * b.speed + b.phase) % 1;
+        // Swell smoothly then pop at the top
+        const s = p < 0.82 ? (0.3 + (p / 0.82) * b.maxScale) : ((1 - p) / 0.18) * b.maxScale * 1.2;
+        b.mesh.scale.set(s, s * 0.72, s);
+        b.mesh.position.y = b.baseY + p * 0.28;
       }
     },
   };
