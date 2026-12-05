@@ -121,45 +121,53 @@ export function createPlanetRoadPbr(planet: OtherPlanet): PlanetPbrSet {
   aog.fillStyle = '#efefef'; aog.fillRect(0, 0, size, size);
 
   if (planet === 'drakonis') {
-    ag.fillStyle = '#201336'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#8e8e8e'; rg.fillRect(0, 0, size, size);
-    mg.fillStyle = '#383838'; mg.fillRect(0, 0, size, size);
+    // SNES Drakonis biomechanical ribbed purple alien roadway (matching drakonis_2.png)
+    ag.fillStyle = '#180c2c'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#686868'; rg.fillRect(0, 0, size, size);
+    mg.fillStyle = '#484848'; mg.fillRect(0, 0, size, size);
     [emiC, eg] = mkCanvas(size);
     eg.fillStyle = '#000000'; eg.fillRect(0, 0, size, size);
 
-    for (let i = 0; i < 650; i++) {
-      const x = rng() * size, y = rng() * size, r = (2 + rng() * 8) * s;
-      ag.fillStyle = rng() > 0.5 ? 'rgba(62,38,98,0.22)' : 'rgba(14,8,28,0.28)';
-      ag.fillRect(x, y, r, r);
-      hg.fillStyle = rng() > 0.5 ? 'rgba(165,165,165,0.24)' : 'rgba(85,85,85,0.24)';
-      hg.fillRect(x, y, r, r);
+    const ribs = 8;
+    const ribH = size / ribs;
+    for (let k = 0; k < ribs; k++) {
+      const y = k * ribH;
+      const g = ag.createLinearGradient(0, y, 0, y + ribH);
+      g.addColorStop(0, '#0f071d');
+      g.addColorStop(0.28, '#4c1d7a');
+      g.addColorStop(0.5, '#7e22ce');
+      g.addColorStop(0.74, '#3b1560');
+      g.addColorStop(1, '#0c0618');
+      ag.fillStyle = g;
+      ag.fillRect(0, y, size, ribH);
+      // Organic specular ridge highlight
+      ag.fillStyle = 'rgba(192, 132, 252, 0.32)';
+      ag.fillRect(0, y + ribH * 0.42, size, ribH * 0.14);
+      hg.fillStyle = '#d0d0d0';
+      hg.fillRect(0, y + ribH * 0.28, size, ribH * 0.44);
+      hg.fillStyle = '#282828';
+      hg.fillRect(0, y, size, ribH * 0.22);
+      aog.fillStyle = '#646464';
+      aog.fillRect(0, y, size, ribH * 0.2);
+      eg.fillStyle = 'rgba(126, 34, 206, 0.22)';
+      eg.fillRect(0, y + ribH * 0.42, size, ribH * 0.14);
     }
-    const step = size / 4;
-    for (let k = 0; k < 4; k++) {
-      const p = k * step;
-      ag.fillStyle = 'rgba(139, 58, 208, 0.42)';
-      ag.fillRect(p, 0, 2.5 * s, size); ag.fillRect(0, p, size, 2.5 * s);
-      hg.fillStyle = '#363636';
-      hg.fillRect(p, 0, 3 * s, size); hg.fillRect(0, p, size, 3 * s);
-      aog.fillStyle = '#747474';
-      aog.fillRect(p, 0, 3 * s, size); aog.fillRect(0, p, size, 3 * s);
-    }
-    // Subtle glossy wet sheen patches (actual green slime pools come from hazardsFx.ts without grid repetition)
-    for (let i = 0; i < 3; i++) {
-      const cx = (0.2 + rng() * 0.6) * size, cy = (0.2 + rng() * 0.6) * size;
-      const rx = (34 + rng() * 38) * s, ry = (24 + rng() * 28) * s;
-      rg.fillStyle = '#181818'; rg.beginPath(); rg.ellipse(cx, cy, rx, ry, rng() * 3, 0, Math.PI * 2); rg.fill();
-      mg.fillStyle = '#787878'; mg.beginPath(); mg.ellipse(cx, cy, rx * 0.85, ry * 0.85, 0, 0, Math.PI * 2); mg.fill();
-      eg.fillStyle = 'rgba(34, 197, 94, 0.14)'; eg.beginPath(); eg.ellipse(cx, cy, rx * 0.6, ry * 0.6, 0, 0, Math.PI * 2); eg.fill();
+    // Subtle cross-tendons
+    const cols = 4;
+    for (let c = 0; c < cols; c++) {
+      const x = c * (size / cols);
+      ag.fillStyle = 'rgba(20, 10, 38, 0.45)';
+      ag.fillRect(x, 0, 6 * s, size);
     }
   } else if (planet === 'bogmire') {
-    ag.fillStyle = '#3c2517'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#b4b4b4'; rg.fillRect(0, 0, size, size);
+    // Warmer SNES Bogmire brown mud roadway (matching bogmire_2.png)
+    ag.fillStyle = '#5c3618'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#a8a8a8'; rg.fillRect(0, 0, size, size);
     mg.fillStyle = '#141414'; mg.fillRect(0, 0, size, size);
 
     for (let i = 0; i < 800; i++) {
       const x = rng() * size, y = rng() * size, w = (4 + rng() * 14) * s, h = (4 + rng() * 14) * s;
-      ag.fillStyle = rng() > 0.45 ? 'rgba(92, 60, 38, 0.26)' : 'rgba(32, 19, 11, 0.30)';
+      ag.fillStyle = rng() > 0.45 ? 'rgba(126, 78, 38, 0.28)' : 'rgba(54, 30, 12, 0.30)';
       ag.fillRect(x, y, w, h);
       hg.fillStyle = rng() > 0.5 ? 'rgba(175,175,175,0.28)' : 'rgba(65,65,65,0.28)';
       hg.fillRect(x, y, w, h);
@@ -233,23 +241,38 @@ export function createPlanetRoadPbr(planet: OtherPlanet): PlanetPbrSet {
       ag.stroke(); hg.stroke();
     }
   } else {
-    ag.fillStyle = '#171214'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#787878'; rg.fillRect(0, 0, size, size);
-    mg.fillStyle = '#484848'; mg.fillRect(0, 0, size, size);
-    [emiC, eg] = mkCanvas(size);
-    eg.fillStyle = '#000000'; eg.fillRect(0, 0, size, size);
+    // SNES Inferno dark metallic/stone checkered slabs (matching inferno_2.png so red arrows, Havac & lava pop!)
+    ag.fillStyle = '#2c2e34'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#626262'; rg.fillRect(0, 0, size, size);
+    mg.fillStyle = '#585858'; mg.fillRect(0, 0, size, size);
 
-    for (let i = 0; i < 600; i++) {
-      const x = rng() * size, y = rng() * size, r = (2 + rng() * 10) * s;
-      ag.fillStyle = rng() > 0.5 ? 'rgba(42, 30, 30, 0.28)' : 'rgba(10, 8, 9, 0.35)';
-      ag.fillRect(x, y, r, r);
-      hg.fillStyle = rng() > 0.5 ? 'rgba(175,175,175,0.28)' : 'rgba(65,65,65,0.28)';
-      hg.fillRect(x, y, r, r);
+    const tiles = 4;
+    const tw = size / tiles;
+    const seam = 5 * s;
+    for (let r = 0; r < tiles; r++) {
+      for (let c = 0; c < tiles; c++) {
+        const x = c * tw, y = r * tw;
+        const g = ag.createLinearGradient(x, y, x + tw, y + tw);
+        g.addColorStop(0, '#464952');
+        g.addColorStop(0.5, '#33363d');
+        g.addColorStop(1, '#22242a');
+        ag.fillStyle = g;
+        ag.fillRect(x + seam, y + seam, tw - seam * 2, tw - seam * 2);
+        // Subtle metallic specular bevel highlight
+        ag.fillStyle = 'rgba(200, 205, 215, 0.18)';
+        ag.fillRect(x + seam, y + seam, tw - seam * 2, 4 * s);
+        ag.fillRect(x + seam, y + seam, 4 * s, tw - seam * 2);
+        // Dark iron seam grooves
+        ag.strokeStyle = '#111216'; ag.lineWidth = seam;
+        ag.strokeRect(x + seam * 0.5, y + seam * 0.5, tw - seam, tw - seam);
+        hg.fillStyle = '#c4c4c4';
+        hg.fillRect(x + seam, y + seam, tw - seam * 2, tw - seam * 2);
+        hg.strokeStyle = '#1c1c1c'; hg.lineWidth = seam * 1.2;
+        hg.strokeRect(x + seam * 0.5, y + seam * 0.5, tw - seam, tw - seam);
+        aog.strokeStyle = '#484848'; aog.lineWidth = seam * 1.4;
+        aog.strokeRect(x + seam * 0.5, y + seam * 0.5, tw - seam, tw - seam);
+      }
     }
-    drawHexGrid(ag, size, 48 * s, '#991b1b', 2.4 * s);
-    drawHexGrid(hg, size, 48 * s, '#222222', 3.4 * s);
-    drawHexGrid(aog, size, 48 * s, '#4a4a4a', 3.4 * s);
-    drawHexGrid(eg, size, 48 * s, 'rgba(255, 68, 16, 0.72)', 1.8 * s);
   }
 
   const normalC = heightToNormal(hgtC, planet === 'nho' ? 2.0 : 2.8);

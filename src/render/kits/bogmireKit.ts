@@ -85,29 +85,35 @@ export function buildBogmireTrackKit(track: TrackGeometry): THREE.Group {
         rootMats.push(dummy.matrix.clone());
       }
 
-      // Rotten timber log / wooden curb edging along the mud track rim
-      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.06, p);
+      // SNES Bogmire black iron pipe rail + silver spiked metal clamps (matching bogmire_2.png!)
+      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.16, p);
       dummy.position.set(p.x, p.y, p.z);
       dummy.rotation.set(0, f.s.heading, Math.PI / 2);
-      dummy.scale.set(0.26, 2.7, 0.26);
+      dummy.scale.set(0.3, 3.1, 0.3);
       dummy.updateMatrix();
       logMats.push(dummy.matrix.clone());
+
+      // Silver spiked collar clamp every rail segment
+      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.24, p);
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.rotation.set(0, f.s.heading, 0);
+      dummy.scale.set(0.62, 0.52, 0.62);
+      dummy.updateMatrix();
+      rootMats.push(dummy.matrix.clone());
     }
   }
 
   const mudMat = new THREE.MeshStandardMaterial({
-    color: 0x3b2618, map: wallPbr.map, normalMap: wallPbr.normalMap, roughness: 0.92, metalness: 0.06, flatShading: true,
+    color: 0x4e321c, map: wallPbr.map, normalMap: wallPbr.normalMap, roughness: 0.9, metalness: 0.06, flatShading: true,
   });
   const mossMat = new THREE.MeshStandardMaterial({ color: 0x355c22, roughness: 0.88, metalness: 0.05, flatShading: true });
-  const rootMat = new THREE.MeshStandardMaterial({ color: 0x2c1b10, roughness: 0.94, metalness: 0.04 });
-  const logMat = new THREE.MeshStandardMaterial({
-    color: 0x4b3220, map: wallPbr.map, normalMap: wallPbr.normalMap, roughness: 0.9, metalness: 0.05,
-  });
+  const clampMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.85, flatShading: true });
+  const pipeMat = new THREE.MeshStandardMaterial({ color: 0x181b20, roughness: 0.35, metalness: 0.82 });
 
   kitAddInstanced(g, new THREE.DodecahedronGeometry(1.1, 0), mudMat, mudMats);
   kitAddInstanced(g, new THREE.DodecahedronGeometry(1.0, 0), mossMat, mossRockMats);
-  kitAddInstanced(g, new THREE.CylinderGeometry(0.5, 1.0, 1.0, 6), rootMat, rootMats);
-  kitAddInstanced(g, new THREE.CylinderGeometry(1.0, 1.0, 1.0, 7), logMat, logMats);
+  kitAddInstanced(g, new THREE.OctahedronGeometry(0.68, 0), clampMat, rootMats);
+  kitAddInstanced(g, new THREE.CylinderGeometry(1.0, 1.0, 1.0, 8), pipeMat, logMats);
 
   g.add(kitBuildStartLine(track, CURB_WIDTH));
   return g;

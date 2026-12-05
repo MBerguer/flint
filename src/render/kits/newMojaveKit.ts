@@ -125,11 +125,11 @@ export function buildNewMojaveTrackKit(track: TrackGeometry): THREE.Group {
       dummy.updateMatrix();
       ledgeMats.push(dummy.matrix.clone());
 
-      // Rustic weathered desert canyon guardrail post along the rim (subtle ochre-rust metal)
-      kitAt(f, edge - side * (CURB_WIDTH * 0.4), f.z + CURB_HEIGHT + 0.25, p);
+      // SNES New Mojave bright yellow armored guardrail clamps along the rim (matching mojave_1.png!)
+      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.2, p);
       dummy.position.set(p.x, p.y, p.z);
       dummy.rotation.set(0, f.s.heading, 0);
-      dummy.scale.set(0.32, 0.52, 0.32);
+      dummy.scale.set(1.25, 0.42, 0.72);
       dummy.updateMatrix();
       postMats.push(dummy.matrix.clone());
     }
@@ -141,11 +141,13 @@ export function buildNewMojaveTrackKit(track: TrackGeometry): THREE.Group {
   const ledgeMat = new THREE.MeshStandardMaterial({
     color: 0xb85e24, normalMap: strataPbr.normalMap, roughness: 0.95, metalness: 0.04, flatShading: true,
   });
-  const rustPostMat = new THREE.MeshStandardMaterial({ color: 0x7c4a20, roughness: 0.72, metalness: 0.55 });
+  const yellowClampMat = new THREE.MeshStandardMaterial({
+    color: 0xfacc15, emissive: 0x713f12, emissiveIntensity: 0.32, roughness: 0.38, metalness: 0.65,
+  });
 
   kitAddInstanced(g, new THREE.DodecahedronGeometry(1.1, 0), cliffMat, cliffMats);
   kitAddInstanced(g, new THREE.DodecahedronGeometry(1.0, 0), ledgeMat, ledgeMats);
-  kitAddInstanced(g, new THREE.BoxGeometry(1, 1, 1), rustPostMat, postMats);
+  kitAddInstanced(g, new THREE.BoxGeometry(1, 1, 1), yellowClampMat, postMats);
 
   g.add(kitBuildStartLine(track, CURB_WIDTH));
   return g;

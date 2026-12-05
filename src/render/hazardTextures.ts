@@ -44,17 +44,12 @@ function traceOrganicBlob(
   ctx.closePath();
 }
 
-let cachedSlime: THREE.CanvasTexture | null = null;
-let cachedWater: THREE.CanvasTexture | null = null;
-let cachedOil: THREE.CanvasTexture | null = null;
-let cachedLava: THREE.CanvasTexture | null = null;
-let cachedSnow: THREE.CanvasTexture | null = null;
-let cachedTurbo: THREE.CanvasTexture | null = null;
-let cachedRevTurbo: THREE.CanvasTexture | null = null;
+const texCache = new Map<string, THREE.CanvasTexture>();
 
 /** Drakonis radioactive green slime/acid pool: thick organic splat, dark rim, glowing neon core, specular bubbles. */
 export function getSlimeTexture(): THREE.CanvasTexture {
-  if (cachedSlime) return cachedSlime;
+  const cached = texCache.get('slime');
+  if (cached) return cached;
   const [c, ctx] = makeCanvas(256);
   // Outer wet shadow / stain
   traceOrganicBlob(ctx, 128, 128, 96, 1.2, 6, 0.24);
@@ -103,13 +98,15 @@ export function getSlimeTexture(): THREE.CanvasTexture {
     ctx.fill();
   }
 
-  cachedSlime = toTex(c);
-  return cachedSlime;
+  const tex = toTex(c);
+  texCache.set('slime', tex);
+  return tex;
 }
 
 /** Bogmire deep swamp water puddle: wet dark mud rim, murky teal-blue depth, subtle caustics & specular ripples. */
 export function getWaterTexture(): THREE.CanvasTexture {
-  if (cachedWater) return cachedWater;
+  const cached = texCache.get('water');
+  if (cached) return cached;
   const [c, ctx] = makeCanvas(256);
 
   // Damp dark mud bank around puddle
@@ -160,13 +157,15 @@ export function getWaterTexture(): THREE.CanvasTexture {
   ctx.fillStyle = '#0369a1';
   ctx.fill();
 
-  cachedWater = toTex(c);
-  return cachedWater;
+  const tex = toTex(c);
+  texCache.set('water', tex);
+  return tex;
 }
 
 /** New Mojave / BF's Slip Sauce oil slick: glossy obsidian petroleum spill with iridescent rainbow petrol swirls. */
 export function getOilTexture(): THREE.CanvasTexture {
-  if (cachedOil) return cachedOil;
+  const cached = texCache.get('oil');
+  if (cached) return cached;
   const [c, ctx] = makeCanvas(256);
 
   // Deep glossy black oil body
@@ -218,13 +217,15 @@ export function getOilTexture(): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  cachedOil = toTex(c);
-  return cachedOil;
+  const tex = toTex(c);
+  texCache.set('oil', tex);
+  return tex;
 }
 
 /** Inferno molten lava pit: charred volcanic basalt rim, incandescent yellow-orange magma, dark floating crust plates. */
 export function getLavaTexture(): THREE.CanvasTexture {
-  if (cachedLava) return cachedLava;
+  const cached = texCache.get('lava');
+  if (cached) return cached;
   const [c, ctx] = makeCanvas(256);
 
   // Scorched basalt outer crust
@@ -273,13 +274,15 @@ export function getLavaTexture(): THREE.CanvasTexture {
     ctx.fill();
   }
 
-  cachedLava = toTex(c);
-  return cachedLava;
+  const tex = toTex(c);
+  texCache.set('lava', tex);
+  return tex;
 }
 
 /** Nho snowdrift patch: sculpted frosty white drift with icy blue shadow contours & sparkle highlights. */
 export function getSnowTexture(): THREE.CanvasTexture {
-  if (cachedSnow) return cachedSnow;
+  const cached = texCache.get('snow');
+  if (cached) return cached;
   const [c, ctx] = makeCanvas(256);
 
   traceOrganicBlob(ctx, 128, 128, 98, 6.2, 6, 0.22);
@@ -308,69 +311,9 @@ export function getSnowTexture(): THREE.CanvasTexture {
   ctx.quadraticCurveTo(132, 130, 168, 142);
   ctx.stroke();
 
-  cachedSnow = toTex(c);
-  return cachedSnow;
-}
-
-/** SNES-authentic banded red boost arrow (direct on road, matching mojave_1 / inferno_2 references). */
-export function getTurboPadTexture(reverse = false): THREE.CanvasTexture {
-  if (!reverse && cachedTurbo) return cachedTurbo;
-  if (reverse && cachedRevTurbo) return cachedRevTurbo;
-
-  const [c, ctx] = makeCanvas(256);
-
-  // Classic SNES bold arrow silhouette pointing UP (+Y in texture = forward along heading)
-  const traceArrow = () => {
-    ctx.beginPath();
-    ctx.moveTo(128, 12);   // sharp tip
-    ctx.lineTo(232, 114);  // right barb
-    ctx.lineTo(176, 114);  // right shaft top
-    ctx.lineTo(176, 244);  // right shaft base
-    ctx.lineTo(80, 244);   // left shaft base
-    ctx.lineTo(80, 114);   // left shaft top
-    ctx.lineTo(24, 114);   // left barb
-    ctx.closePath();
-  };
-
-  // Subtle dark contact outline so arrow pops cleanly on every road surface
-  ctx.save();
-  traceArrow();
-  ctx.shadowColor = reverse ? 'rgba(245, 158, 11, 0.85)' : 'rgba(239, 68, 68, 0.85)';
-  ctx.shadowBlur = 16;
-  ctx.fillStyle = reverse ? '#92400e' : '#7f1d1d';
-  ctx.fill();
-  ctx.restore();
-
-  // Clip inside arrow and paint the iconic SNES 4-band animated red/crimson gradient stripes
-  ctx.save();
-  traceArrow();
-  ctx.clip();
-  const bands = reverse
-    ? ['#fef08a', '#f59e0b', '#ea580c', '#9a3412', '#f59e0b']
-    : ['#ff2a2a', '#dc1414', '#990a0a', '#ef2323', '#b91c1c'];
-  const bandH = 256 / bands.length;
-  for (let i = 0; i < bands.length; i++) {
-    ctx.fillStyle = bands[i]!;
-    ctx.fillRect(0, i * bandH, 256, bandH + 1);
-  }
-  // Crisp highlight along leading edges of arrowhead
-  ctx.strokeStyle = reverse ? 'rgba(254, 249, 195, 0.85)' : 'rgba(255, 180, 180, 0.72)';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(32, 112);
-  ctx.lineTo(128, 18);
-  ctx.lineTo(224, 112);
-  ctx.stroke();
-  ctx.restore();
-
-  // Thin crisp dark outline
-  traceArrow();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = reverse ? '#451a03' : '#450a0a';
-  ctx.stroke();
-
   const tex = toTex(c);
-  if (reverse) cachedRevTurbo = tex;
-  else cachedTurbo = tex;
+  texCache.set('snow', tex);
   return tex;
 }
+
+export { getTurboPadTexture, getWarpPadTexture } from './padTextures';

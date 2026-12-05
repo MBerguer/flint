@@ -54,11 +54,11 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
     for (const side of [1, -1]) {
       const edge = side * (f.s.width / 2);
 
-      // Sculpted bright purple-magenta organic edge bumps along the rail (1:1 RESEARCH.md 2.4!)
-      kitAt(f, edge - side * (CURB_WIDTH * 0.45), f.z + CURB_HEIGHT + 0.14, p);
+      // SNES Drakonis purple biomechanical fangs/tubes along the rail (matching drakonis_2.png!)
+      kitAt(f, edge - side * (CURB_WIDTH * 0.42), f.z + CURB_HEIGHT + 0.26, p);
       dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, f.s.heading, 0);
-      dummy.scale.set(0.62, 0.36 + (idx % 2) * 0.12, 0.44);
+      dummy.rotation.set(0.38 * side, f.s.heading, -0.25 * side);
+      dummy.scale.set(0.52, 0.82 + (idx % 2) * 0.2, 0.52);
       dummy.updateMatrix();
       bumpMats.push(dummy.matrix.clone());
 
@@ -105,7 +105,7 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
   });
 
   kitAddInstanced(g, new THREE.DodecahedronGeometry(1.05, 0), ribMat, ribMats);
-  kitAddInstanced(g, new THREE.SphereGeometry(0.65, 10, 7), bumpMat, bumpMats);
+  kitAddInstanced(g, new THREE.ConeGeometry(0.62, 1.05, 6), bumpMat, bumpMats);
   kitAddInstanced(g, new THREE.SphereGeometry(0.65, 8, 6), cyanNodeMat, cyanNodeMats);
   kitAddInstanced(g, new THREE.SphereGeometry(0.65, 8, 6), redNodeMat, redNodeMats);
 

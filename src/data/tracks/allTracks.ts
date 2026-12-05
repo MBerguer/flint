@@ -8,6 +8,7 @@ import {
   createSlimePuddle,
   createSnowBank,
   createTurboArrow,
+  createWarpPad,
   createWaterPuddle,
   type SurfaceHazard,
 } from '../../sim/hazards';
@@ -194,6 +195,20 @@ export function getHazardsForTrack(planet: PlanetType, trackIndex: number, track
       const smp = track.samples[Math.floor(track.samples.length * 0.52)];
       if (smp && !smp.gap) {
         list.push(createReverseTurboArrow(nextId++, { x: smp.pos.x, y: smp.pos.y }, PLATEAU_BASE + smp.z, smp.heading));
+      }
+    }
+    // Nho & Inferno feature iconic SNES Warp / Teleporter shortcut pads (entry -> exit 8% ahead)
+    if ((planet === 'nho' || planet === 'inferno') && !list.some((h) => h.kind === 'warp')) {
+      const entrySmp = track.samples[Math.floor(track.samples.length * 0.45)];
+      const exitSmp = track.samples[Math.floor(track.samples.length * 0.53)];
+      if (entrySmp && exitSmp && !entrySmp.gap && !exitSmp.gap) {
+        const enx = -Math.sin(entrySmp.heading);
+        const eny = Math.cos(entrySmp.heading);
+        const entryPos = { x: entrySmp.pos.x + enx * 2.2, y: entrySmp.pos.y + eny * 2.2 };
+        const exitPos = { x: exitSmp.pos.x, y: exitSmp.pos.y };
+        const exitZ = PLATEAU_BASE + exitSmp.z;
+        list.push(createWarpPad(nextId++, entryPos, PLATEAU_BASE + entrySmp.z, exitPos, exitZ, exitSmp.heading));
+        list.push(createWarpPad(nextId++, exitPos, exitZ));
       }
     }
   }

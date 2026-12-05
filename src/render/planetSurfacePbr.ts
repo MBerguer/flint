@@ -36,12 +36,13 @@ export function createPlanetGroundPbr(planet: OtherPlanet): PlanetPbrSet {
       hg.beginPath(); hg.arc(cx, cy, r, 0, Math.PI * 2); hg.fill();
     }
   } else if (planet === 'bogmire') {
-    ag.fillStyle = '#113344'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#282828'; rg.fillRect(0, 0, size, size);
-    mg.fillStyle = '#484848'; mg.fillRect(0, 0, size, size);
-    for (let i = 0; i < 110; i++) {
+    // Rich deep SNES Bogmire swamp blue water background (matching bogmire_2.png)
+    ag.fillStyle = '#0a2472'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#242424'; rg.fillRect(0, 0, size, size);
+    mg.fillStyle = '#525252'; mg.fillRect(0, 0, size, size);
+    for (let i = 0; i < 120; i++) {
       const cx = rng() * size, cy = rng() * size, rx = (10 + rng() * 30) * s, ry = (4 + rng() * 10) * s;
-      ag.fillStyle = rng() > 0.35 ? 'rgba(22, 68, 88, 0.34)' : 'rgba(34, 58, 32, 0.28)';
+      ag.fillStyle = rng() > 0.35 ? 'rgba(29, 78, 216, 0.38)' : 'rgba(12, 42, 110, 0.42)';
       ag.beginPath(); ag.ellipse(cx, cy, rx, ry, rng() * 0.4, 0, Math.PI * 2); ag.fill();
       hg.fillStyle = rng() > 0.5 ? 'rgba(155,155,155,0.24)' : 'rgba(95,95,95,0.24)';
       hg.beginPath(); hg.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); hg.fill();

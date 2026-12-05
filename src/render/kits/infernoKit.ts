@@ -54,11 +54,11 @@ export function buildInfernoTrackKit(track: TrackGeometry): THREE.Group {
     for (const side of [1, -1]) {
       const edge = side * (f.s.width / 2);
 
-      // Jagged dark volcanic rock battlements along the curb rim with inner ember glow
-      kitAt(f, edge - side * (CURB_WIDTH * 0.42), f.z + CURB_HEIGHT + 0.16, p);
+      // SNES Inferno curved demonic iron horns/claws along the curb rim with red ember glow
+      kitAt(f, edge - side * (CURB_WIDTH * 0.4), f.z + CURB_HEIGHT + 0.36, p);
       dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set((rng() - 0.5) * 0.3, f.s.heading + (rng() - 0.5) * 0.4, (rng() - 0.5) * 0.3);
-      dummy.scale.set(0.42 + rng() * 0.18, 0.38 + rng() * 0.28, 0.36 + rng() * 0.16);
+      dummy.rotation.set(0.32 * side, f.s.heading, -0.22 * side);
+      dummy.scale.set(0.5, 0.95, 0.5);
       dummy.updateMatrix();
       toothMats.push(dummy.matrix.clone());
 
@@ -95,14 +95,14 @@ export function buildInfernoTrackKit(track: TrackGeometry): THREE.Group {
     roughness: 0.88, metalness: 0.24, flatShading: true,
   });
   const toothMat = new THREE.MeshStandardMaterial({
-    color: 0x261715, emissive: 0x991b1b, emissiveIntensity: 0.65, roughness: 0.84, metalness: 0.2, flatShading: true,
+    color: 0x1c1414, emissive: 0xdc2626, emissiveIntensity: 0.72, roughness: 0.38, metalness: 0.75, flatShading: true,
   });
   const magmaMat = new THREE.MeshStandardMaterial({
     color: 0xff5a00, emissive: 0xff3b00, emissiveIntensity: 2.6, roughness: 0.2,
   });
 
   kitAddInstanced(g, new THREE.CylinderGeometry(0.95, 1.15, 1.0, 6), basaltMat, basaltMats);
-  kitAddInstanced(g, new THREE.DodecahedronGeometry(0.75, 0), toothMat, toothMats);
+  kitAddInstanced(g, new THREE.ConeGeometry(0.68, 1.15, 5), toothMat, toothMats);
   kitAddInstanced(g, new THREE.BoxGeometry(1, 1, 1), magmaMat, magmaCrackMats);
 
   g.add(kitBuildStartLine(track, CURB_WIDTH));

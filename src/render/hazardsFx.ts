@@ -8,6 +8,7 @@ import {
   getSlimeTexture,
   getSnowTexture,
   getTurboPadTexture,
+  getWarpPadTexture,
   getWaterTexture,
 } from './hazardTextures';
 
@@ -32,6 +33,7 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
   const revTurboMaterials: THREE.MeshBasicMaterial[] = [];
   const slimeMaterials: THREE.MeshStandardMaterial[] = [];
   const lavaMaterials: THREE.MeshStandardMaterial[] = [];
+  const warpDiscs: THREE.Mesh[] = [];
   const bubbles: RisingBubble[] = [];
 
   const slimeTex = getSlimeTexture();
@@ -41,6 +43,8 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
   const snowTex = getSnowTexture();
   const turboTex = getTurboPadTexture(false);
   const revTurboTex = getTurboPadTexture(true);
+  const warpInTex = getWarpPadTexture(false);
+  const warpOutTex = getWarpPadTexture(true);
 
   const bubbleGeo = new THREE.SphereGeometry(0.28, 10, 8);
   const slimeBubbleMat = new THREE.MeshStandardMaterial({
@@ -208,12 +212,37 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
       pad.rotation.x = -Math.PI / 2;
       pad.rotation.z = (h.heading ?? 0) + (isRev ? Math.PI / 2 : -Math.PI / 2);
       group.add(pad);
+    } else if (h.kind === 'warp') {
+      const isExit = !h.targetPos;
+      const wg = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({
+        map: isExit ? warpOutTex : warpInTex,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      });
+      const disc = new THREE.Mesh(new THREE.PlaneGeometry(h.radius * 2.3, h.radius * 2.3), mat);
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.y = 0.09;
+      warpDiscs.push(disc);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(h.radius * 0.95, 0.14, 10, 24),
+        new THREE.MeshBasicMaterial({ color: isExit ? 0x34d399 : 0x38bdf8 }),
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.28;
+      wg.add(disc, ring);
+      wg.position.set(tPos.x, tPos.y, tPos.z);
+      group.add(wg);
     }
   }
 
   return {
     group,
     update(time: number) {
+      for (const wd of warpDiscs) wd.rotation.z = time * 2.6;
       const turboPulse = 0.82 + 0.18 * Math.sin(time * 10);
       for (const mat of turboMaterials) mat.color.setRGB(1.0, turboPulse * 0.88, turboPulse * 0.88);
       const revPulse = 0.78 + 0.22 * Math.sin(time * 11);

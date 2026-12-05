@@ -27,7 +27,7 @@ export function createRaceBanner(parent: HTMLElement, cb: RaceBannerCallbacks): 
   banner.style.cssText = `
     display: none;
     position: fixed;
-    top: 14px;
+    top: 52px;
     left: 50%;
     transform: translateX(-50%);
     padding: 7px 16px;

@@ -4,11 +4,15 @@ import type { SimEvent } from './events';
 
 export interface SurfaceHazard {
   id: number;
-  kind: 'slime' | 'turbo' | 'water' | 'oil' | 'snow' | 'lava' | 'reverse_turbo';
+  kind: 'slime' | 'turbo' | 'water' | 'oil' | 'snow' | 'lava' | 'reverse_turbo' | 'warp';
   pos: Vec2;
   z: number;
   heading?: number;
   radius: number;
+  /** Destination for 'warp' entry teleporters (undefined on exit-only markers). */
+  targetPos?: Vec2;
+  targetZ?: number;
+  targetHeading?: number;
 }
 
 export interface HazardCooldown {
@@ -43,6 +47,17 @@ export function createReverseTurboArrow(id: number, pos: Vec2, z: number, headin
 
 export function createTurboArrow(id: number, pos: Vec2, z: number, heading: number): SurfaceHazard {
   return { id, kind: 'turbo', pos, z, heading, radius: 2.4 };
+}
+
+export function createWarpPad(
+  id: number,
+  pos: Vec2,
+  z: number,
+  targetPos?: Vec2,
+  targetZ?: number,
+  targetHeading?: number,
+): SurfaceHazard {
+  return { id, kind: 'warp', pos, z, radius: 2.3, targetPos, targetZ, targetHeading };
 }
 
 export function stepHazards(
@@ -131,6 +146,22 @@ export function stepHazards(
           car.vel.x += Math.cos(boostHeading) * boostMag;
           car.vel.y += Math.sin(boostHeading) * boostMag;
           car.boostTimer = Math.max(car.boostTimer, 0.45);
+          events.push({ type: 'nitro_boost', carIndex: cIdx });
+        }
+      } else if (h.kind === 'warp' && h.targetPos) {
+        const cdKey = `warp-${cIdx}`;
+        if (!cooldowns.has(cdKey)) {
+          cooldowns.set(cdKey, 2.2);
+          const speed = Math.max(22, Math.hypot(car.vel.x, car.vel.y));
+          const outHeading = h.targetHeading ?? car.heading;
+          car.pos.x = h.targetPos.x;
+          car.pos.y = h.targetPos.y;
+          car.z = h.targetZ ?? car.z;
+          car.heading = outHeading;
+          car.vel.x = Math.cos(outHeading) * speed;
+          car.vel.y = Math.sin(outHeading) * speed;
+          car.trackIndex = undefined;
+          car.boostTimer = Math.max(car.boostTimer, 0.35);
           events.push({ type: 'nitro_boost', carIndex: cIdx });
         }
       }

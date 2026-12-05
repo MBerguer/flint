@@ -94,65 +94,58 @@ export function buildAirBlade(color: number): CarMeshHandle {
   splitter.position.set(0.05, 0.16, 0);
   body.add(splitter);
 
-  // Jet-fighter bubble canopy + roll frame
-  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.76, 18, 12), CABIN_MAT);
-  canopy.scale.set(1.75, 0.58, 0.84);
-  canopy.position.set(-0.08, 0.68, 0);
+  // Raised fighter-buggy cockpit canopy
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 12), CABIN_MAT);
+  canopy.scale.set(1.55, 0.56, 0.78);
+  canopy.position.set(0.05, 1.02, 0);
   body.add(canopy);
 
-  // Twin rear fins bridged by a high-downforce rear spoiler wing
-  const finGeo = new THREE.BoxGeometry(0.95, 0.52, 0.1);
-  for (const z of [-0.78, 0.78]) {
-    const fin = new THREE.Mesh(finGeo, paintMat);
-    fin.position.set(-1.18, 0.84, z);
-    fin.rotation.z = 0.22;
-    body.add(fin);
+  // Iconic SNES Air Blade tall swept shark-fin dorsal blade at the rear!
+  const dorsalFin = extrudeProfile(
+    [[-1.72, 0.78], [-0.15, 0.78], [-1.35, 1.92], [-1.85, 1.65]],
+    0.16,
+    paintMat,
+  );
+  body.add(dorsalFin);
 
-    // Side air intake ducts
-    const duct = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.28, 0.26), DARK_ARMOR);
-    duct.position.set(-0.25, 0.44, z * 1.18);
-    body.add(duct);
+  // Swept horizontal tail stabilizers + side missile pods + twin Nitro thrusters
+  const tailWing = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 1.85), paintMat);
+  tailWing.position.set(-1.38, 0.96, 0);
+  body.add(tailWing);
 
-    // Nose-mounted Rogue Missile pods
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.72, 10), CHROME_MAT);
+  for (const z of [-0.74, 0.74]) {
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.78, 10), CHROME_MAT);
     pod.rotation.z = Math.PI / 2;
-    pod.position.set(1.42, 0.44, z * 0.92);
+    pod.position.set(1.38, 0.76, z * 0.86);
     body.add(pod);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 8), GLOW_RED);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 8), GLOW_RED);
     tip.rotation.z = -Math.PI / 2;
-    tip.position.set(1.86, 0.44, z * 0.92);
+    tip.position.set(1.86, 0.76, z * 0.86);
     body.add(tip);
 
-    // Twin Lightning Nitro rear afterburners
-    const thruster = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.3, 12), DARK_ARMOR);
+    const thruster = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.36, 12), CHROME_MAT);
     thruster.rotation.z = Math.PI / 2;
-    thruster.position.set(-1.92, 0.38, z * 0.52);
+    thruster.position.set(-1.86, 0.82, z * 0.45);
     body.add(thruster);
-    const flame = new THREE.Mesh(new THREE.CircleGeometry(0.13, 12), GLOW_CYAN);
+    const flame = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), GLOW_CYAN);
     flame.rotation.y = -Math.PI / 2;
-    flame.position.set(-2.08, 0.38, z * 0.52);
+    flame.position.set(-2.06, 0.82, z * 0.45);
     body.add(flame);
   }
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.07, 1.72), DARK_ARMOR);
-  wing.position.set(-1.42, 1.08, 0);
-  wing.rotation.z = -0.14;
-  body.add(wing);
 
-  // Sleek front LED light bar
-  const lightBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.3), GLOW_AMBER);
-  lightBar.position.set(1.94, 0.3, 0);
-  body.add(lightBar);
+  // Lift body slightly onto tall off-road dragster buggy suspension (matching drakonis_2 / bogmire_2!)
+  body.position.y = 0.24;
 
-  // Low-profile race wheels with metallic rims
+  // Big chunky SNES Air Blade wheels with bright metallic rims
   const wheels: THREE.Object3D[] = [];
-  const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.34, 18);
+  const wheelGeo = new THREE.CylinderGeometry(0.54, 0.54, 0.42, 18);
   wheelGeo.rotateZ(Math.PI / 2);
-  const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.36, 12);
+  const rimGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.44, 12);
   rimGeo.rotateZ(Math.PI / 2);
-  for (const x of [-1.02, 1.02]) {
-    for (const z of [-0.94, 0.94]) {
+  for (const x of [-1.05, 1.05]) {
+    for (const z of [-0.98, 0.98]) {
       const wGroup = new THREE.Group();
-      wGroup.position.set(x, 0.36, z);
+      wGroup.position.set(x, 0.54, z);
       const tire = new THREE.Mesh(wheelGeo, TIRE_MAT);
       tire.castShadow = true;
       wGroup.add(tire, new THREE.Mesh(rimGeo, CHROME_MAT));
@@ -244,68 +237,67 @@ export function buildBattleTrak(color: number): CarMeshHandle {
   return handle;
 }
 
-/** 5. Havac: multi-layered futuristic combat saucer with Sundog Beam cannons and twin plasma nacelles. */
+/** 5. Havac: SNES-faithful compact hovercraft with black inflatable skirt, twin rear fans, white racing stripes & Sundog Beams. */
 export function buildHavac(color: number): CarMeshHandle {
   const group = new THREE.Group();
   group.name = 'car-havac';
   const body = new THREE.Group();
   group.add(body);
-  const hullMat = clearcoatPaint(color, 0.58, 0.2);
+  const hullMat = clearcoatPaint(color, 0.56, 0.22);
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.2 });
 
-  // Multi-tier chamfered saucer hull + dark armored outer bumper ring
-  const lowerDisc = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.48, 0.24, 28), DARK_ARMOR);
-  lowerDisc.position.y = 0.52;
-  lowerDisc.castShadow = true;
-  body.add(lowerDisc);
+  // Chunky black rubber hovercraft skirt floating above the track (matching nho_2 / inferno_2!)
+  const skirt = extrudeProfile(
+    [[-1.65, 0.28], [1.65, 0.28], [1.82, 0.58], [1.55, 0.72], [-1.58, 0.72], [-1.8, 0.54]],
+    2.18,
+    TIRE_MAT,
+  );
+  body.add(skirt);
 
-  const upperDisc = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.78, 0.3, 28), hullMat);
-  upperDisc.position.y = 0.78;
-  upperDisc.castShadow = true;
-  body.add(upperDisc);
+  // Sloped armored rectangular hovercraft deck in player color
+  const deck = extrudeProfile(
+    [[-1.35, 0.7], [1.45, 0.7], [1.1, 1.18], [-0.95, 1.24], [-1.42, 0.92]],
+    1.76,
+    hullMat,
+  );
+  body.add(deck);
 
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.08, 10, 24), CHROME_MAT);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.y = 0.92;
-  body.add(collar);
+  // Signature SNES 3 white racing stripes cleanly on top of the sloped deck
+  for (const zOff of [-0.36, 0.0, 0.36]) {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.06, 0.16), stripeMat);
+    stripe.position.set(-0.08, 1.26, zOff);
+    body.add(stripe);
+  }
 
-  // Armored bubble cockpit dome
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.86, 20, 14), CABIN_MAT);
-  dome.scale.set(1.12, 0.62, 0.96);
-  dome.position.set(0.08, 0.98, 0);
-  body.add(dome);
+  // Forward tinted cockpit windshield
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.32, 1.28), CABIN_MAT);
+  visor.position.set(0.88, 1.0, 0);
+  visor.rotation.z = -0.35;
+  body.add(visor);
 
   // Twin nose-mounted Sundog Beam emitter cannons
-  for (const z of [-0.52, 0.52]) {
-    const emitter = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.65, 10), CHROME_MAT);
+  for (const z of [-0.56, 0.56]) {
+    const emitter = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.58, 10), CHROME_MAT);
     emitter.rotation.z = Math.PI / 2;
-    emitter.position.set(1.62, 0.7, z);
+    emitter.position.set(1.66, 0.76, z);
     body.add(emitter);
     const orb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), GLOW_RED);
-    orb.position.set(1.96, 0.7, z);
+    orb.position.set(1.98, 0.76, z);
     body.add(orb);
   }
 
-  // Swept twin propulsion nacelles with intake cones and glowing plasma exhaust rings
-  const podGeo = new THREE.CylinderGeometry(0.24, 0.3, 1.56, 16);
-  podGeo.rotateZ(Math.PI / 2);
-  for (const z of [-1.52, 1.52]) {
-    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, 0.45), DARK_ARMOR);
-    strut.position.set(-0.15, 0.68, z * 0.85);
-    body.add(strut);
-
-    const pod = new THREE.Mesh(podGeo, CHROME_MAT);
-    pod.position.set(-0.22, 0.72, z);
-    body.add(pod);
-
-    const intake = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.34, 14), DARK_ARMOR);
-    intake.rotation.z = -Math.PI / 2;
-    intake.position.set(0.72, 0.72, z);
-    body.add(intake);
-
-    const thrusterGlow = new THREE.Mesh(new THREE.CircleGeometry(0.26, 16), GLOW_CYAN);
-    thrusterGlow.rotation.y = -Math.PI / 2;
-    thrusterGlow.position.set(-1.01, 0.72, z);
-    body.add(thrusterGlow);
+  // Signature twin large circular rear propulsion fan shrouds (matching nho_2 / inferno_2!)
+  const shroudGeo = new THREE.TorusGeometry(0.38, 0.09, 10, 18);
+  shroudGeo.rotateY(Math.PI / 2);
+  const fanGlowGeo = new THREE.CircleGeometry(0.34, 14);
+  fanGlowGeo.rotateY(-Math.PI / 2);
+  for (const z of [-0.58, 0.58]) {
+    const shroud = new THREE.Mesh(shroudGeo, DARK_ARMOR);
+    shroud.position.set(-1.46, 1.12, z);
+    body.add(shroud);
+    const fanGlow = new THREE.Mesh(fanGlowGeo, GLOW_CYAN);
+    fanGlow.position.set(-1.52, 1.12, z);
+    body.add(fanGlow);
   }
 
   // Underside levitation glow ring

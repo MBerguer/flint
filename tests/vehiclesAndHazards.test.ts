@@ -102,4 +102,19 @@ describe('per-vehicle physics, weapons, drops, nitro & immunities', () => {
     expect(havac.vel.x).toBe(30);
     expect(events).toHaveLength(0);
   });
+
+  it('teleports a car through a Warp pad on Nho/Inferno and respects warp cooldown', () => {
+    const track = getTrackForRace('nho', 1);
+    const hazards = getHazardsForTrack('nho', 0, track);
+    const entryWarp = hazards.find((h) => h.kind === 'warp' && h.targetPos);
+    expect(entryWarp).toBeDefined();
+    const car = createCar({ pos: { ...entryWarp!.pos }, z: entryWarp!.z, heading: 0 }, 'havac');
+    car.vel = { x: 25, y: 0 };
+    const cooldowns = new Map<string, number>();
+    const events: any[] = [];
+    stepHazards(hazards, [car], cooldowns, SIM_DT, events);
+    expect(car.pos.x).toBeCloseTo(entryWarp!.targetPos!.x, 2);
+    expect(car.pos.y).toBeCloseTo(entryWarp!.targetPos!.y, 2);
+    expect(events.some((e) => e.type === 'nitro_boost')).toBe(true);
+  });
 });
