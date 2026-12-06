@@ -5,6 +5,7 @@ import { PLATEAU_BASE } from '../../data/tuning';
 import { type TrackGeometry, type TrackSample } from '../../sim/track';
 import { toThree } from '../coords';
 import { heightToNormal, mkCanvas, mulberry32, toPbrTex, type PlanetPbrSet } from '../planetPbr';
+import { createNhoIceArchGeo } from './railMeshes';
 
 const CURB_WIDTH = 0.55;
 const CURB_HEIGHT = 0.45;
@@ -90,6 +91,14 @@ export function createNhoIceSlabRoadPbr(): PlanetPbrSet {
       ag.fillStyle = 'rgba(6, 36, 94, 0.75)';
       ag.fillRect(x + groove, y + bh - groove - bevel * 0.45, bw - groove * 2, bevel * 0.45);
       ag.fillRect(x + bw - groove - bevel * 0.45, y + groove, bevel * 0.45, bh - groove * 2);
+
+      // SNES Nho electric blue double-line glossy ice grid (zoom_snes_nho.png!)
+      ag.strokeStyle = 'rgba(110, 218, 255, 0.72)';
+      ag.lineWidth = 2.4 * s;
+      ag.strokeRect(x + groove + 7 * s, y + groove + 7 * s, bw - groove * 2 - 14 * s, bh - groove * 2 - 14 * s);
+      // Bright white corner specular glints
+      ag.fillStyle = 'rgba(235, 250, 255, 0.78)';
+      ag.fillRect(x + groove, y + groove, 6 * s, 6 * s);
 
       // Recessed dark blue mortar groove between slabs
       ag.strokeStyle = '#073178'; ag.lineWidth = groove;
@@ -284,6 +293,7 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
   // Irregular faceted blue glacial ice cliff blocks + sculpted white snowbanks (ZERO cylinders, ZERO lights, ZERO spikes!)
   const rng = mulberry32(0x901ce0);
   const iceMatrices: THREE.Matrix4[] = [];
+  const archMatrices: THREE.Matrix4[] = [];
   const crystalMatrices: THREE.Matrix4[] = [];
   const snowMatrices: THREE.Matrix4[] = [];
   const dummy = new THREE.Object3D();
@@ -292,12 +302,21 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
 
   let nextS = 0;
   for (const s of track.samples) {
-    if (s.s < nextS || s.gap || s.z > 2.5) continue;
-    nextS = s.s + 2.8;
+    if (s.s < nextS || s.gap) continue;
+    nextS = s.s + 2.3;
     const f = frameOf(s);
     for (const side of [1, -1]) {
-      const si = side === 1 ? 0 : 1;
       const edge = side * (f.s.width / 2);
+      // SNES Nho scalloped ice arch cornice with hanging curved icicle fangs (zoom_snes_nho.png!)
+      at(f, edge + side * 0.12, f.z + CURB_HEIGHT - 0.12, p);
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.rotation.set(0, side === -1 ? f.s.heading : f.s.heading + Math.PI, 0);
+      dummy.scale.set(1.0, 1.0, 1.0);
+      dummy.updateMatrix();
+      archMatrices.push(dummy.matrix.clone());
+
+      if (s.z > 2.5) continue;
+      const si = side === 1 ? 0 : 1;
       const top = f.z + CURB_HEIGHT - 0.1;
       at(f, edge + side * 1.1, top * 0.48, p);
       const prev = lastIcePos[si];
@@ -349,7 +368,12 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
     g.add(im);
   };
 
+  const archMat = new THREE.MeshPhysicalMaterial({
+    color: 0x38bdf8, emissive: 0x075985, emissiveIntensity: 0.42, roughness: 0.12, metalness: 0.15, clearcoat: 1.0,
+  });
+
   addInst(new THREE.DodecahedronGeometry(1.15, 0), iceBlockMat, iceMatrices);
+  addInst(createNhoIceArchGeo(), archMat, archMatrices);
   addInst(new THREE.CylinderGeometry(0.18, 0.82, 2.2, 6), crystalMat, crystalMatrices);
   addInst(new THREE.SphereGeometry(1.0, 10, 7), snowBankMat, snowMatrices);
 

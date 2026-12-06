@@ -5,6 +5,7 @@ import { type TrackGeometry } from '../../sim/track';
 import { createPlanetRoadPbr, mulberry32 } from '../planetPbr';
 import { createPlanetWallPbr } from '../planetSurfacePbr';
 import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitFrameOf } from './kitHelpers';
+import { createDrakonisRailGeo } from './railMeshes';
 
 const CURB_WIDTH = 0.6;
 const CURB_HEIGHT = 0.55;
@@ -34,10 +35,11 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
   const spine = kitBuildSpineMeshes(track, CURB_WIDTH, CURB_HEIGHT, 6, 5, roadMat, curbMat, wallMat);
   g.add(spine.road, spine.curb, spine.wall);
 
-  // RESEARCH.md 2.4: blue-grey ribbed organic alien cliff walls + bright purple organic edge bumps + subtle cyan/red bio nodes (ZERO metal cylinders/spikes!)
+  // Sculpted biomechanical purple vertebra spine + hanging curved dragon claws in organic pseudo-random pattern!
   const rng = mulberry32(0xd8a015);
   const ribMats: THREE.Matrix4[] = [];
-  const bumpMats: THREE.Matrix4[] = [];
+  const spineMats: THREE.Matrix4[] = [];
+  const clawMats: THREE.Matrix4[] = [];
   const cyanNodeMats: THREE.Matrix4[] = [];
   const redNodeMats: THREE.Matrix4[] = [];
   const dummy = new THREE.Object3D();
@@ -48,19 +50,23 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
   let idx = 0;
   for (const s of track.samples) {
     if (s.s < nextS || s.gap) continue;
-    nextS = s.s + 2.2;
+    nextS = s.s + 2.25;
     idx++;
     const f = kitFrameOf(s);
     for (const side of [1, -1]) {
       const edge = side * (f.s.width / 2);
 
-      // SNES Drakonis purple biomechanical fangs/tubes along the rail (matching drakonis_2.png!)
-      kitAt(f, edge - side * (CURB_WIDTH * 0.42), f.z + CURB_HEIGHT + 0.26, p);
+      // Biomechanical purple vertebra tube + organic hanging dragon claw (pointing outward over the cliff!)
+      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.12, p);
       dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0.38 * side, f.s.heading, -0.25 * side);
-      dummy.scale.set(0.52, 0.82 + (idx % 2) * 0.2, 0.52);
+      // Align +X along track heading and +Z outward from road edge
+      const outYaw = side === -1 ? f.s.heading : f.s.heading + Math.PI;
+      dummy.rotation.set(0, outYaw, 0);
+      const scaleJit = 0.94 + rng() * 0.16;
+      dummy.scale.set(1.0, scaleJit, scaleJit);
       dummy.updateMatrix();
-      bumpMats.push(dummy.matrix.clone());
+      if (rng() > 0.42) clawMats.push(dummy.matrix.clone());
+      else spineMats.push(dummy.matrix.clone());
 
       if (s.z > 2.5) continue;
       const si = side === 1 ? 0 : 1;
@@ -95,7 +101,7 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
     roughness: 0.58, metalness: 0.42, flatShading: true,
   });
   const bumpMat = new THREE.MeshStandardMaterial({
-    color: 0x9333ea, emissive: 0x581c87, emissiveIntensity: 0.85, roughness: 0.32, metalness: 0.25,
+    color: 0x7e22ce, emissive: 0x3b0764, emissiveIntensity: 0.72, roughness: 0.26, metalness: 0.35,
   });
   const cyanNodeMat = new THREE.MeshStandardMaterial({
     color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 2.2, roughness: 0.18,
@@ -105,7 +111,8 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
   });
 
   kitAddInstanced(g, new THREE.DodecahedronGeometry(1.05, 0), ribMat, ribMats);
-  kitAddInstanced(g, new THREE.ConeGeometry(0.62, 1.05, 6), bumpMat, bumpMats);
+  kitAddInstanced(g, createDrakonisRailGeo(false), bumpMat, spineMats);
+  kitAddInstanced(g, createDrakonisRailGeo(true), bumpMat, clawMats);
   kitAddInstanced(g, new THREE.SphereGeometry(0.65, 8, 6), cyanNodeMat, cyanNodeMats);
   kitAddInstanced(g, new THREE.SphereGeometry(0.65, 8, 6), redNodeMat, redNodeMats);
 

@@ -5,6 +5,7 @@ import { type TrackGeometry } from '../../sim/track';
 import { createPlanetRoadPbr, mulberry32 } from '../planetPbr';
 import { createPlanetWallPbr } from '../planetSurfacePbr';
 import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitFrameOf } from './kitHelpers';
+import { createInfernoCurvedHornGeo } from './railMeshes';
 
 const CURB_WIDTH = 0.6;
 const CURB_HEIGHT = 0.55;
@@ -54,11 +55,12 @@ export function buildInfernoTrackKit(track: TrackGeometry): THREE.Group {
     for (const side of [1, -1]) {
       const edge = side * (f.s.width / 2);
 
-      // SNES Inferno curved demonic iron horns/claws along the curb rim with red ember glow
-      kitAt(f, edge - side * (CURB_WIDTH * 0.4), f.z + CURB_HEIGHT + 0.36, p);
+      // SNES Inferno curved forged-iron demonic claws/horns with blood-red lava under-glow & silver tips (zoom_snes_inferno.png!)
+      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.12, p);
       dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0.32 * side, f.s.heading, -0.22 * side);
-      dummy.scale.set(0.5, 0.95, 0.5);
+      // Curve horn slightly inward over the dark curb edge
+      dummy.rotation.set(0, side === 1 ? f.s.heading : f.s.heading + Math.PI, 0);
+      dummy.scale.set(1.0, 1.0, 1.0);
       dummy.updateMatrix();
       toothMats.push(dummy.matrix.clone());
 
@@ -95,14 +97,14 @@ export function buildInfernoTrackKit(track: TrackGeometry): THREE.Group {
     roughness: 0.88, metalness: 0.24, flatShading: true,
   });
   const toothMat = new THREE.MeshStandardMaterial({
-    color: 0x1c1414, emissive: 0xdc2626, emissiveIntensity: 0.72, roughness: 0.38, metalness: 0.75, flatShading: true,
+    vertexColors: true, roughness: 0.32, metalness: 0.78,
   });
   const magmaMat = new THREE.MeshStandardMaterial({
     color: 0xff5a00, emissive: 0xff3b00, emissiveIntensity: 2.6, roughness: 0.2,
   });
 
   kitAddInstanced(g, new THREE.CylinderGeometry(0.95, 1.15, 1.0, 6), basaltMat, basaltMats);
-  kitAddInstanced(g, new THREE.ConeGeometry(0.68, 1.15, 5), toothMat, toothMats);
+  kitAddInstanced(g, createInfernoCurvedHornGeo(), toothMat, toothMats);
   kitAddInstanced(g, new THREE.BoxGeometry(1, 1, 1), magmaMat, magmaCrackMats);
 
   g.add(kitBuildStartLine(track, CURB_WIDTH));

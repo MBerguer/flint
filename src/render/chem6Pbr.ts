@@ -85,8 +85,8 @@ export function createChem6RoadPbr2K(): FullPbrSet {
   const [metC, mg] = mkCanvas(size);
   const [aoC, aog] = mkCanvas(size);
 
-  // Deep obsidian-charcoal asphalt/steel deck (matches snes-start-grid.png dark road)
-  ag.fillStyle = '#0c0d11';
+  // Deep pitch-black SNES Chem VI steel deck (zoom_snes_chem6.png, clean without grey blotches)
+  ag.fillStyle = '#070304';
   ag.fillRect(0, 0, size, size);
   hg.fillStyle = '#808080';
   hg.fillRect(0, 0, size, size);
@@ -135,8 +135,8 @@ export function createChem6RoadPbr2K(): FullPbrSet {
     mg.beginPath(); mg.moveTo(x1, y1); mg.lineTo(x2, y2); mg.stroke();
     rg.strokeStyle = '#404040'; rg.lineWidth = w * 1.8;
     rg.beginPath(); rg.moveTo(x1, y1); rg.lineTo(x2, y2); rg.stroke();
-    // Subtle dark crimson-red recessed line (faithful to SNES without being loud neon)
-    ag.strokeStyle = 'rgba(165, 22, 26, 0.72)'; ag.lineWidth = w;
+    // Crisp SNES crimson-red geometric grid inlaid into pitch-black steel deck (zoom_snes_chem6.png!)
+    ag.strokeStyle = 'rgba(195, 20, 28, 0.88)'; ag.lineWidth = w * 1.15;
     ag.beginPath(); ag.moveTo(x1, y1); ag.lineTo(x2, y2); ag.stroke();
   };
   drawInlaidRedJoint(0, 0, size, 0, 2.2 * s);

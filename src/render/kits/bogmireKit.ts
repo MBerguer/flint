@@ -5,6 +5,7 @@ import { type TrackGeometry } from '../../sim/track';
 import { createPlanetRoadPbr, mulberry32 } from '../planetPbr';
 import { createPlanetWallPbr } from '../planetSurfacePbr';
 import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitFrameOf } from './kitHelpers';
+import { createBogmireSpikedClampGeo } from './railMeshes';
 
 const CURB_WIDTH = 0.62;
 const CURB_HEIGHT = 0.5;
@@ -75,29 +76,19 @@ export function buildBogmireTrackKit(track: TrackGeometry): THREE.Group {
         mossRockMats.push(dummy.matrix.clone());
       }
 
-      // Tangled dark timber root plunging from the mud wall into the swamp
-      if (rng() > 0.4) {
-        kitAt(f, edge + side * 1.55, top * 0.55, p);
-        dummy.position.set(p.x, p.y, p.z);
-        dummy.rotation.set(0.32 * side, f.s.heading + (rng() - 0.5) * 0.6, 0.25 * (rng() - 0.5));
-        dummy.scale.set(0.36 + rng() * 0.2, top * 0.72, 0.36 + rng() * 0.2);
-        dummy.updateMatrix();
-        rootMats.push(dummy.matrix.clone());
-      }
-
-      // SNES Bogmire black iron pipe rail + silver spiked metal clamps (matching bogmire_2.png!)
-      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.16, p);
+      // SNES Bogmire continuous thick black iron rail pipe + barbed silver spiked clamps (zoom_snes_bogmire.png!)
+      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.22, p);
       dummy.position.set(p.x, p.y, p.z);
       dummy.rotation.set(0, f.s.heading, Math.PI / 2);
-      dummy.scale.set(0.3, 3.1, 0.3);
+      dummy.scale.set(0.36, 3.25, 0.36);
       dummy.updateMatrix();
       logMats.push(dummy.matrix.clone());
 
-      // Silver spiked collar clamp every rail segment
-      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.24, p);
+      // Silver cylindrical barbed-wire collar clamp with 4 sharp radial spikes
+      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.22, p);
       dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, f.s.heading, 0);
-      dummy.scale.set(0.62, 0.52, 0.62);
+      dummy.rotation.set(0, side === -1 ? f.s.heading : f.s.heading + Math.PI, 0);
+      dummy.scale.set(1.0, 1.0, 1.0);
       dummy.updateMatrix();
       rootMats.push(dummy.matrix.clone());
     }
@@ -107,13 +98,13 @@ export function buildBogmireTrackKit(track: TrackGeometry): THREE.Group {
     color: 0x4e321c, map: wallPbr.map, normalMap: wallPbr.normalMap, roughness: 0.9, metalness: 0.06, flatShading: true,
   });
   const mossMat = new THREE.MeshStandardMaterial({ color: 0x355c22, roughness: 0.88, metalness: 0.05, flatShading: true });
-  const clampMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.85, flatShading: true });
-  const pipeMat = new THREE.MeshStandardMaterial({ color: 0x181b20, roughness: 0.35, metalness: 0.82 });
+  const clampMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.24, metalness: 0.9 });
+  const pipeMat = new THREE.MeshStandardMaterial({ color: 0x16191e, roughness: 0.32, metalness: 0.84 });
 
   kitAddInstanced(g, new THREE.DodecahedronGeometry(1.1, 0), mudMat, mudMats);
   kitAddInstanced(g, new THREE.DodecahedronGeometry(1.0, 0), mossMat, mossRockMats);
-  kitAddInstanced(g, new THREE.OctahedronGeometry(0.68, 0), clampMat, rootMats);
-  kitAddInstanced(g, new THREE.CylinderGeometry(1.0, 1.0, 1.0, 8), pipeMat, logMats);
+  kitAddInstanced(g, createBogmireSpikedClampGeo(), clampMat, rootMats);
+  kitAddInstanced(g, new THREE.CylinderGeometry(1.0, 1.0, 1.0, 10), pipeMat, logMats);
 
   g.add(kitBuildStartLine(track, CURB_WIDTH));
   return g;

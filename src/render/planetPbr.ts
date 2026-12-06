@@ -121,92 +121,87 @@ export function createPlanetRoadPbr(planet: OtherPlanet): PlanetPbrSet {
   aog.fillStyle = '#efefef'; aog.fillRect(0, 0, size, size);
 
   if (planet === 'drakonis') {
-    // SNES Drakonis biomechanical ribbed purple alien roadway (matching drakonis_2.png)
-    ag.fillStyle = '#180c2c'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#686868'; rg.fillRect(0, 0, size, size);
+    // SNES Drakonis braided/ribbed thick biomechanical purple cables with deep black troughs (zoom_snes_drakonis.png)
+    ag.fillStyle = '#07030f'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#5c5c5c'; rg.fillRect(0, 0, size, size);
     mg.fillStyle = '#484848'; mg.fillRect(0, 0, size, size);
-    [emiC, eg] = mkCanvas(size);
-    eg.fillStyle = '#000000'; eg.fillRect(0, 0, size, size);
 
-    const ribs = 8;
-    const ribH = size / ribs;
-    for (let k = 0; k < ribs; k++) {
-      const y = k * ribH;
-      const g = ag.createLinearGradient(0, y, 0, y + ribH);
-      g.addColorStop(0, '#0f071d');
-      g.addColorStop(0.28, '#4c1d7a');
-      g.addColorStop(0.5, '#7e22ce');
-      g.addColorStop(0.74, '#3b1560');
-      g.addColorStop(1, '#0c0618');
+    const tubes = 4;
+    const pitch = size / tubes;
+    for (let k = 0; k < tubes; k++) {
+      const y = k * pitch;
+      const bodyY = y + pitch * 0.14;
+      const bodyH = pitch * 0.72;
+      // Thick rounded tubular cable body with deep black gap between cables
+      const g = ag.createLinearGradient(0, bodyY, 0, bodyY + bodyH);
+      g.addColorStop(0, '#140624');
+      g.addColorStop(0.22, '#3b1266');
+      g.addColorStop(0.48, '#6b21a8');
+      g.addColorStop(0.62, '#4c147c');
+      g.addColorStop(1, '#0e041a');
       ag.fillStyle = g;
-      ag.fillRect(0, y, size, ribH);
-      // Organic specular ridge highlight
-      ag.fillStyle = 'rgba(192, 132, 252, 0.32)';
-      ag.fillRect(0, y + ribH * 0.42, size, ribH * 0.14);
-      hg.fillStyle = '#d0d0d0';
-      hg.fillRect(0, y + ribH * 0.28, size, ribH * 0.44);
-      hg.fillStyle = '#282828';
-      hg.fillRect(0, y, size, ribH * 0.22);
-      aog.fillStyle = '#646464';
-      aog.fillRect(0, y, size, ribH * 0.2);
-      eg.fillStyle = 'rgba(126, 34, 206, 0.22)';
-      eg.fillRect(0, y + ribH * 0.42, size, ribH * 0.14);
-    }
-    // Subtle cross-tendons
-    const cols = 4;
-    for (let c = 0; c < cols; c++) {
-      const x = c * (size / cols);
-      ag.fillStyle = 'rgba(20, 10, 38, 0.45)';
-      ag.fillRect(x, 0, 6 * s, size);
+      ag.fillRect(0, bodyY, size, bodyH);
+
+      // Diagonal organic braided segments along each cable
+      const segs = 16;
+      const segW = size / segs;
+      for (let m = 0; m < segs; m++) {
+        const sx = m * segW;
+        ag.strokeStyle = 'rgba(10, 4, 20, 0.55)';
+        ag.lineWidth = 3 * s;
+        ag.beginPath();
+        ag.moveTo(sx, bodyY);
+        ag.lineTo(sx + segW * 0.45, bodyY + bodyH);
+        ag.stroke();
+        ag.fillStyle = 'rgba(192, 132, 252, 0.28)';
+        ag.fillRect(sx + segW * 0.25, bodyY + bodyH * 0.32, segW * 0.38, bodyH * 0.16);
+      }
+
+      // Deep 3D height & AO profile so cables catch specular light like real 3D hoses
+      hg.fillStyle = '#181818'; hg.fillRect(0, y, size, pitch);
+      hg.fillStyle = '#d8d8d8'; hg.fillRect(0, bodyY + bodyH * 0.15, size, bodyH * 0.7);
+      aog.fillStyle = '#383838'; aog.fillRect(0, y, size, pitch * 0.18);
     }
   } else if (planet === 'bogmire') {
-    // Warmer SNES Bogmire brown mud roadway (matching bogmire_2.png)
-    ag.fillStyle = '#5c3618'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#a8a8a8'; rg.fillRect(0, 0, size, size);
-    mg.fillStyle = '#141414'; mg.fillRect(0, 0, size, size);
+    // Clean warm SNES Bogmire brown mud roadway with fine organic cracks (zoom_snes_bogmire.png, no grid spots!)
+    ag.fillStyle = '#68380e'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#b4b4b4'; rg.fillRect(0, 0, size, size);
+    mg.fillStyle = '#101010'; mg.fillRect(0, 0, size, size);
 
-    for (let i = 0; i < 800; i++) {
-      const x = rng() * size, y = rng() * size, w = (4 + rng() * 14) * s, h = (4 + rng() * 14) * s;
-      ag.fillStyle = rng() > 0.45 ? 'rgba(126, 78, 38, 0.28)' : 'rgba(54, 30, 12, 0.30)';
+    for (let i = 0; i < 600; i++) {
+      const x = rng() * size, y = rng() * size, w = (3 + rng() * 10) * s, h = (2 + rng() * 6) * s;
+      ag.fillStyle = rng() > 0.5 ? 'rgba(128, 74, 24, 0.22)' : 'rgba(68, 34, 8, 0.24)';
       ag.fillRect(x, y, w, h);
-      hg.fillStyle = rng() > 0.5 ? 'rgba(175,175,175,0.28)' : 'rgba(65,65,65,0.28)';
+      hg.fillStyle = rng() > 0.5 ? 'rgba(155,155,155,0.2)' : 'rgba(95,95,95,0.2)';
       hg.fillRect(x, y, w, h);
     }
-    for (let i = 0; i < 6; i++) {
-      const cx = rng() * size, cy = rng() * size, rx = (28 + rng() * 38) * s, ry = (18 + rng() * 26) * s;
-      const g = ag.createRadialGradient(cx, cy, 2, cx, cy, rx);
-      g.addColorStop(0, 'rgba(26, 38, 42, 0.55)');
-      g.addColorStop(0.7, 'rgba(42, 34, 26, 0.25)');
-      g.addColorStop(1, 'rgba(42, 34, 26, 0)');
-      ag.fillStyle = g; ag.beginPath(); ag.ellipse(cx, cy, rx, ry, rng() * 3, 0, Math.PI * 2); ag.fill();
-      rg.fillStyle = '#101010'; rg.beginPath(); rg.ellipse(cx, cy, rx * 0.75, ry * 0.75, 0, 0, Math.PI * 2); rg.fill();
-      mg.fillStyle = '#707070'; mg.beginPath(); mg.ellipse(cx, cy, rx * 0.65, ry * 0.65, 0, 0, Math.PI * 2); mg.fill();
-      hg.fillStyle = '#565656'; hg.beginPath(); hg.ellipse(cx, cy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2); hg.fill();
+    // Subtle dried-mud hairline creases
+    for (let i = 0; i < 18; i++) {
+      let x = rng() * size, y = rng() * size;
+      ag.strokeStyle = 'rgba(42, 20, 4, 0.42)';
+      ag.lineWidth = 1.6 * s;
+      ag.beginPath(); ag.moveTo(x, y);
+      for (let seg = 0; seg < 3; seg++) { x += (rng() - 0.5) * 32 * s; y += (rng() - 0.5) * 18 * s; ag.lineTo(x, y); }
+      ag.stroke();
     }
   } else if (planet === 'newMojave') {
-    ag.fillStyle = '#1b291d'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#b0b0b0'; rg.fillRect(0, 0, size, size);
-    mg.fillStyle = '#222222'; mg.fillRect(0, 0, size, size);
+    // Clean dark military olive-green SNES New Mojave road with crisp olive grid (zoom_snes_mojave.png)
+    ag.fillStyle = '#111e0a'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#9c9c9c'; rg.fillRect(0, 0, size, size);
+    mg.fillStyle = '#242424'; mg.fillRect(0, 0, size, size);
 
-    for (let i = 0; i < 700; i++) {
-      const x = rng() * size, y = rng() * size, w = (3 + rng() * 16) * s, h = (2 + rng() * 5) * s;
-      ag.fillStyle = rng() > 0.72 ? 'rgba(138, 92, 46, 0.16)' : 'rgba(18, 30, 20, 0.30)';
+    for (let i = 0; i < 450; i++) {
+      const x = rng() * size, y = rng() * size, w = (3 + rng() * 10) * s, h = (2 + rng() * 4) * s;
+      ag.fillStyle = rng() > 0.5 ? 'rgba(34, 56, 18, 0.22)' : 'rgba(10, 18, 6, 0.28)';
       ag.fillRect(x, y, w, h);
-      hg.fillStyle = rng() > 0.5 ? 'rgba(165,165,165,0.22)' : 'rgba(80,80,80,0.22)';
-      hg.fillRect(x, y, w, h);
     }
     const step = size / 4;
     for (let k = 0; k < 4; k++) {
       const p = k * step;
-      ag.fillStyle = 'rgba(72, 108, 42, 0.45)';
+      ag.fillStyle = 'rgba(46, 74, 24, 0.65)';
       ag.fillRect(p, 0, 2.5 * s, size); ag.fillRect(0, p, size, 2.5 * s);
-      hg.fillStyle = '#404040';
+      hg.fillStyle = '#3c3c3c';
       hg.fillRect(p, 0, 3 * s, size); hg.fillRect(0, p, size, 3 * s);
-    }
-    for (let i = 0; i < 4; i++) {
-      const cx = rng() * size, cy = rng() * size, rx = (22 + rng() * 24) * s;
-      rg.fillStyle = '#1e1e1e'; rg.beginPath(); rg.arc(cx, cy, rx, 0, Math.PI * 2); rg.fill();
-      mg.fillStyle = '#626262'; mg.beginPath(); mg.arc(cx, cy, rx * 0.8, 0, Math.PI * 2); mg.fill();
     }
   } else if (planet === 'nho') {
     const grad = ag.createLinearGradient(0, 0, size, size);
@@ -253,15 +248,22 @@ export function createPlanetRoadPbr(planet: OtherPlanet): PlanetPbrSet {
       for (let c = 0; c < tiles; c++) {
         const x = c * tw, y = r * tw;
         const g = ag.createLinearGradient(x, y, x + tw, y + tw);
-        g.addColorStop(0, '#464952');
-        g.addColorStop(0.5, '#33363d');
-        g.addColorStop(1, '#22242a');
+        g.addColorStop(0, '#565a64');
+        g.addColorStop(0.5, '#3e4149');
+        g.addColorStop(1, '#2a2c32');
         ag.fillStyle = g;
         ag.fillRect(x + seam, y + seam, tw - seam * 2, tw - seam * 2);
         // Subtle metallic specular bevel highlight
-        ag.fillStyle = 'rgba(200, 205, 215, 0.18)';
+        ag.fillStyle = 'rgba(218, 224, 236, 0.24)';
         ag.fillRect(x + seam, y + seam, tw - seam * 2, 4 * s);
         ag.fillRect(x + seam, y + seam, 4 * s, tw - seam * 2);
+        // SNES Inferno white rivet/bolt glints along slab edges + bright corner glint (zoom_snes_inferno.png!)
+        ag.fillStyle = 'rgba(235, 240, 248, 0.62)';
+        for (const rx of [0.22, 0.42, 0.62, 0.8]) {
+          ag.fillRect(x + tw * rx, y + tw * 0.78, 3.2 * s, 5.5 * s);
+        }
+        ag.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ag.fillRect(x + seam + 2 * s, y + seam + 2 * s, 4 * s, 4 * s);
         // Dark iron seam grooves
         ag.strokeStyle = '#111216'; ag.lineWidth = seam;
         ag.strokeRect(x + seam * 0.5, y + seam * 0.5, tw - seam, tw - seam);

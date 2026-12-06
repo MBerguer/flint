@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { type TrackGeometry } from '../../sim/track';
 import { createPlanetRoadPbr, heightToNormal, mkCanvas, mulberry32, toPbrTex, type PlanetPbrSet } from '../planetPbr';
 import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitFrameOf } from './kitHelpers';
+import { createMojaveArmoredClampGeo } from './railMeshes';
 
 const CURB_WIDTH = 0.6;
 const CURB_HEIGHT = 0.55;
@@ -75,8 +76,7 @@ export function buildNewMojaveTrackKit(track: TrackGeometry): THREE.Group {
     roughness: 0.94, metalness: 0.18, envMapIntensity: 0.85,
   });
   const curbMat = new THREE.MeshStandardMaterial({
-    color: 0x6b3a22, map: strataPbr.map, normalMap: strataPbr.normalMap,
-    roughness: 0.86, metalness: 0.25, side: THREE.DoubleSide,
+    color: 0x2b3a12, roughness: 0.72, metalness: 0.35, side: THREE.DoubleSide,
   });
   const wallMat = new THREE.MeshStandardMaterial({
     map: strataPbr.map, normalMap: strataPbr.normalMap, normalScale: new THREE.Vector2(1.4, 1.4),
@@ -125,11 +125,12 @@ export function buildNewMojaveTrackKit(track: TrackGeometry): THREE.Group {
       dummy.updateMatrix();
       ledgeMats.push(dummy.matrix.clone());
 
-      // SNES New Mojave bright yellow armored guardrail clamps along the rim (matching mojave_1.png!)
-      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.2, p);
+      // SNES New Mojave lime-yellow/olive beveled "U" pincer armor clamps (zoom_snes_mojave.png!)
+      kitAt(f, edge - side * (CURB_WIDTH * 0.32), f.z + CURB_HEIGHT + 0.14, p);
       dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, f.s.heading, 0);
-      dummy.scale.set(1.25, 0.42, 0.72);
+      // Point the inward-facing pincer teeth toward the track centerline
+      dummy.rotation.set(0, side === 1 ? f.s.heading : f.s.heading + Math.PI, 0);
+      dummy.scale.set(1.05, 1.0, 1.05);
       dummy.updateMatrix();
       postMats.push(dummy.matrix.clone());
     }
@@ -141,13 +142,13 @@ export function buildNewMojaveTrackKit(track: TrackGeometry): THREE.Group {
   const ledgeMat = new THREE.MeshStandardMaterial({
     color: 0xb85e24, normalMap: strataPbr.normalMap, roughness: 0.95, metalness: 0.04, flatShading: true,
   });
-  const yellowClampMat = new THREE.MeshStandardMaterial({
-    color: 0xfacc15, emissive: 0x713f12, emissiveIntensity: 0.32, roughness: 0.38, metalness: 0.65,
+  const limeClampMat = new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.36, metalness: 0.55,
   });
 
   kitAddInstanced(g, new THREE.DodecahedronGeometry(1.1, 0), cliffMat, cliffMats);
   kitAddInstanced(g, new THREE.DodecahedronGeometry(1.0, 0), ledgeMat, ledgeMats);
-  kitAddInstanced(g, new THREE.BoxGeometry(1, 1, 1), yellowClampMat, postMats);
+  kitAddInstanced(g, createMojaveArmoredClampGeo(), limeClampMat, postMats);
 
   g.add(kitBuildStartLine(track, CURB_WIDTH));
   return g;
