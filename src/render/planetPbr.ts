@@ -156,19 +156,19 @@ export function createPlanetRoadPbr(planet: OtherPlanet): PlanetPbrSet {
         const cx = baseX + wobble;
 
         const g = ag.createLinearGradient(cx - halfW, 0, cx + halfW, 0);
-        g.addColorStop(0, '#0d041a');
-        g.addColorStop(0.24, '#2d0d54');
-        g.addColorStop(0.5, '#581c87');
-        g.addColorStop(0.68, '#3b1066');
-        g.addColorStop(1, '#090312');
+        g.addColorStop(0, '#07020e');
+        g.addColorStop(0.26, '#1c0836');
+        g.addColorStop(0.5, '#3b1263');
+        g.addColorStop(0.7, '#220a3d');
+        g.addColorStop(1, '#05010a');
         ag.fillStyle = g;
         ag.fillRect(cx - halfW, y0, halfW * 2, y1 - y0 + 1);
 
-        // Organic knuckle/braid crease + specular highlight ridge
+        // Subtle organic knuckle/braid crease + muted lilac highlight ridge (closer to dark SNES Drakonis)
         if (m % 2 === 0) {
-          ag.fillStyle = 'rgba(180, 120, 248, 0.22)';
-          ag.fillRect(cx - halfW * 0.22, y0, halfW * 0.45, (y1 - y0) * 0.55);
-          ag.fillStyle = 'rgba(8, 2, 16, 0.52)';
+          ag.fillStyle = 'rgba(138, 88, 204, 0.18)';
+          ag.fillRect(cx - halfW * 0.2, y0, halfW * 0.4, (y1 - y0) * 0.5);
+          ag.fillStyle = 'rgba(5, 1, 10, 0.6)';
           ag.fillRect(cx - halfW, y1 - 2 * s, halfW * 2, 2.2 * s);
         }
         hg.fillStyle = '#cfcfcf';

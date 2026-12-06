@@ -7,8 +7,9 @@ import { createPlanetWallPbr } from '../planetSurfacePbr';
 import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitFrameOf } from './kitHelpers';
 import { createDrakonisRailGeo } from './railMeshes';
 
-const CURB_WIDTH = 0.6;
-const CURB_HEIGHT = 0.55;
+const CURB_WIDTH = 0.55;
+// Keep the rectangular curb flat/hidden under the organic sinuous vertebra rail so the border is NEVER a straight ruler line!
+const CURB_HEIGHT = 0.06;
 
 export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
   const g = new THREE.Group();
@@ -56,16 +57,17 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
     for (const side of [1, -1]) {
       const edge = side * (f.s.width / 2);
 
-      // Irregular organic clusters of thicker dragon claws & segmented vertebrae with natural gaps (like SNES Drakonis!)
+      // Irregular sinuous organic border (strong lateral wave + real gaps + giant clustered claws — NEVER a straight line!)
       const roll = rng();
-      if (roll > 0.14) {
-        kitAt(f, edge - side * (CURB_WIDTH * 0.3) + (rng() - 0.5) * 0.18, f.z + CURB_HEIGHT + 0.1 + (rng() - 0.5) * 0.12, p);
+      if (roll > 0.18) {
+        const wave = Math.sin(s.s * 0.24 + side * 1.7) * 0.55 + Math.cos(s.s * 0.63) * 0.28 + (rng() - 0.5) * 0.32;
+        kitAt(f, edge - side * 0.18 + wave, f.z + 0.34 + (rng() - 0.5) * 0.18, p);
         dummy.position.set(p.x, p.y, p.z);
-        const outYaw = (side === -1 ? f.s.heading : f.s.heading + Math.PI) + (rng() - 0.5) * 0.24;
-        dummy.rotation.set((rng() - 0.5) * 0.16, outYaw, (rng() - 0.5) * 0.14);
-        const isClaw = roll > 0.38;
-        const sc = isClaw ? (1.15 + rng() * 0.38) : (0.95 + rng() * 0.22);
-        dummy.scale.set(0.95 + rng() * 0.2, sc, sc);
+        const outYaw = (side === -1 ? f.s.heading : f.s.heading + Math.PI) + Math.cos(s.s * 0.24) * 0.22 + (rng() - 0.5) * 0.28;
+        dummy.rotation.set((rng() - 0.5) * 0.2, outYaw, (rng() - 0.5) * 0.18);
+        const isClaw = roll > 0.34;
+        const sc = isClaw ? (1.05 + rng() * 0.38) : (0.9 + rng() * 0.24);
+        dummy.scale.set(0.95 + rng() * 0.25, sc, sc);
         dummy.updateMatrix();
         if (isClaw) clawMats.push(dummy.matrix.clone());
         else spineMats.push(dummy.matrix.clone());
@@ -100,11 +102,11 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
   }
 
   const ribMat = new THREE.MeshStandardMaterial({
-    color: 0x3b4a6b, map: wallPbr.map, normalMap: wallPbr.normalMap,
-    roughness: 0.58, metalness: 0.42, flatShading: true,
+    color: 0x265884, map: wallPbr.map, normalMap: wallPbr.normalMap,
+    roughness: 0.48, metalness: 0.45, flatShading: true,
   });
   const bumpMat = new THREE.MeshStandardMaterial({
-    color: 0x581c87, emissive: 0x24073d, emissiveIntensity: 0.45, roughness: 0.22, metalness: 0.38,
+    vertexColors: true, roughness: 0.24, metalness: 0.32,
   });
   const cyanNodeMat = new THREE.MeshStandardMaterial({
     color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 2.2, roughness: 0.18,

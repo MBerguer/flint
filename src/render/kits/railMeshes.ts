@@ -83,35 +83,39 @@ function buildTaperedCurvedHorn(
   return geo;
 }
 
-/** 1. Drakonis: segmented biomechanical vertebra tube + hanging curved dragon claw/fang (zoom_snes_drakonis.png). */
+/** 1. Drakonis: chunky segmented biomechanical vertebra tube + GIANT hanging curved dragon claw (zoom_snes_drakonis.png). */
 export function createDrakonisRailGeo(withClaw: boolean): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  // Horizontal biomechanical vertebra spine tube aligned along +X (track heading)
-  const spine = new THREE.CylinderGeometry(0.36, 0.36, 2.35, 10);
+  // Thick chunky organic spine tube (aligned along +X) with dark base & bright lavender-purple dorsal ridge
+  const spine = new THREE.CylinderGeometry(0.56, 0.52, 2.5, 10);
   spine.rotateZ(Math.PI / 2);
-  parts.push(prep(spine));
+  parts.push(prep(spine, 0x4c1d7a));
 
-  // 3 raised organic vertebra rings wrapping the tube
-  for (const x of [-0.72, 0, 0.72]) {
-    const ring = new THREE.TorusGeometry(0.38, 0.11, 7, 12);
+  // 3 bulky organic vertebra rings wrapping the spine
+  for (const x of [-0.78, 0, 0.78]) {
+    const ring = new THREE.TorusGeometry(0.58, 0.17, 7, 12);
     ring.rotateY(Math.PI / 2);
-    ring.translate(x, 0, 0);
-    parts.push(prep(ring));
+    ring.translate(x, 0.04, 0);
+    parts.push(prep(ring, 0x9333ea));
   }
 
-  // Curved dragon claw / fang hooking outward (+Z) and downward (-Y) off the vertebra
+  // GIANT curved dragon claw / fang hooking outward (+Z) & downward (-Y) with dramatic SNES specular gradient
   if (withClaw) {
+    const cRoot = new THREE.Color(0xc084fc); // bright lilac specular shoulder
+    const cMid = new THREE.Color(0x581c87);  // deep visceral purple body
+    const cTip = new THREE.Color(0x160728);  // dark shadowed claw tip
     const claw = buildTaperedCurvedHorn(
       [
-        new THREE.Vector3(0, 0.14, 0.18),
-        new THREE.Vector3(0.08, 0.36, 0.56),
-        new THREE.Vector3(0.14, 0.02, 0.96),
-        new THREE.Vector3(0.16, -0.78, 0.88),
+        new THREE.Vector3(0, 0.24, 0.16),
+        new THREE.Vector3(0.12, 0.58, 0.72),
+        new THREE.Vector3(0.22, -0.05, 1.38),
+        new THREE.Vector3(0.24, -1.25, 1.24),
       ],
-      0.34,
-      0.03,
+      0.56,
+      0.06,
+      10,
       9,
-      8,
+      (t) => (t < 0.35 ? cRoot.clone().lerp(cMid, t / 0.35) : cMid.clone().lerp(cTip, (t - 0.35) / 0.65)),
     );
     parts.push(prep(claw));
   }
