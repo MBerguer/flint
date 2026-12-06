@@ -56,17 +56,20 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
     for (const side of [1, -1]) {
       const edge = side * (f.s.width / 2);
 
-      // Biomechanical purple vertebra tube + organic hanging dragon claw (pointing outward over the cliff!)
-      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.12, p);
-      dummy.position.set(p.x, p.y, p.z);
-      // Align +X along track heading and +Z outward from road edge
-      const outYaw = side === -1 ? f.s.heading : f.s.heading + Math.PI;
-      dummy.rotation.set(0, outYaw, 0);
-      const scaleJit = 0.94 + rng() * 0.16;
-      dummy.scale.set(1.0, scaleJit, scaleJit);
-      dummy.updateMatrix();
-      if (rng() > 0.42) clawMats.push(dummy.matrix.clone());
-      else spineMats.push(dummy.matrix.clone());
+      // Irregular organic clusters of thicker dragon claws & segmented vertebrae with natural gaps (like SNES Drakonis!)
+      const roll = rng();
+      if (roll > 0.14) {
+        kitAt(f, edge - side * (CURB_WIDTH * 0.3) + (rng() - 0.5) * 0.18, f.z + CURB_HEIGHT + 0.1 + (rng() - 0.5) * 0.12, p);
+        dummy.position.set(p.x, p.y, p.z);
+        const outYaw = (side === -1 ? f.s.heading : f.s.heading + Math.PI) + (rng() - 0.5) * 0.24;
+        dummy.rotation.set((rng() - 0.5) * 0.16, outYaw, (rng() - 0.5) * 0.14);
+        const isClaw = roll > 0.38;
+        const sc = isClaw ? (1.15 + rng() * 0.38) : (0.95 + rng() * 0.22);
+        dummy.scale.set(0.95 + rng() * 0.2, sc, sc);
+        dummy.updateMatrix();
+        if (isClaw) clawMats.push(dummy.matrix.clone());
+        else spineMats.push(dummy.matrix.clone());
+      }
 
       if (s.z > 2.5) continue;
       const si = side === 1 ? 0 : 1;
@@ -101,7 +104,7 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
     roughness: 0.58, metalness: 0.42, flatShading: true,
   });
   const bumpMat = new THREE.MeshStandardMaterial({
-    color: 0x7e22ce, emissive: 0x3b0764, emissiveIntensity: 0.72, roughness: 0.26, metalness: 0.35,
+    color: 0x581c87, emissive: 0x24073d, emissiveIntensity: 0.45, roughness: 0.22, metalness: 0.38,
   });
   const cyanNodeMat = new THREE.MeshStandardMaterial({
     color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 2.2, roughness: 0.18,

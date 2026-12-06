@@ -121,46 +121,61 @@ export function createPlanetRoadPbr(planet: OtherPlanet): PlanetPbrSet {
   aog.fillStyle = '#efefef'; aog.fillRect(0, 0, size, size);
 
   if (planet === 'drakonis') {
-    // SNES Drakonis braided/ribbed thick biomechanical purple cables with deep black troughs (zoom_snes_drakonis.png)
-    ag.fillStyle = '#07030f'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#5c5c5c'; rg.fillRect(0, 0, size, size);
-    mg.fillStyle = '#484848'; mg.fillRect(0, 0, size, size);
+    // SNES Drakonis transverse organic biomechanical ribs crossing road side-to-side (irregular sinusoidal thickness + deep black voids)
+    ag.fillStyle = '#06020d'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#525252'; rg.fillRect(0, 0, size, size);
+    mg.fillStyle = '#424242'; mg.fillRect(0, 0, size, size);
+    hg.fillStyle = '#141414'; hg.fillRect(0, 0, size, size);
+    aog.fillStyle = '#404040'; aog.fillRect(0, 0, size, size);
 
-    const tubes = 4;
-    const pitch = size / tubes;
-    for (let k = 0; k < tubes; k++) {
-      const y = k * pitch;
-      const bodyY = y + pitch * 0.14;
-      const bodyH = pitch * 0.72;
-      // Thick rounded tubular cable body with deep black gap between cables
-      const g = ag.createLinearGradient(0, bodyY, 0, bodyY + bodyH);
-      g.addColorStop(0, '#140624');
-      g.addColorStop(0.22, '#3b1266');
-      g.addColorStop(0.48, '#6b21a8');
-      g.addColorStop(0.62, '#4c147c');
-      g.addColorStop(1, '#0e041a');
-      ag.fillStyle = g;
-      ag.fillRect(0, bodyY, size, bodyH);
-
-      // Diagonal organic braided segments along each cable
-      const segs = 16;
-      const segW = size / segs;
-      for (let m = 0; m < segs; m++) {
-        const sx = m * segW;
-        ag.strokeStyle = 'rgba(10, 4, 20, 0.55)';
-        ag.lineWidth = 3 * s;
-        ag.beginPath();
-        ag.moveTo(sx, bodyY);
-        ag.lineTo(sx + segW * 0.45, bodyY + bodyH);
-        ag.stroke();
-        ag.fillStyle = 'rgba(192, 132, 252, 0.28)';
-        ag.fillRect(sx + segW * 0.25, bodyY + bodyH * 0.32, segW * 0.38, bodyH * 0.16);
+    // Subtle deep horizontal dark-violet under-tendons visible in the black gaps
+    for (let t = 0; t < 6; t++) {
+      const ty = (t + 0.5) * (size / 6);
+      ag.strokeStyle = 'rgba(42, 14, 74, 0.45)';
+      ag.lineWidth = (5 + (t % 2) * 3) * s;
+      ag.beginPath();
+      for (let x = 0; x <= size; x += 16 * s) {
+        const yOff = Math.sin((x / size) * Math.PI * 2 + t * 1.4) * 5 * s;
+        if (x === 0) ag.moveTo(x, ty + yOff); else ag.lineTo(x, ty + yOff);
       }
+      ag.stroke();
+    }
 
-      // Deep 3D height & AO profile so cables catch specular light like real 3D hoses
-      hg.fillStyle = '#181818'; hg.fillRect(0, y, size, pitch);
-      hg.fillStyle = '#d8d8d8'; hg.fillRect(0, bodyY + bodyH * 0.15, size, bodyH * 0.7);
-      aog.fillStyle = '#383838'; aog.fillRect(0, y, size, pitch * 0.18);
+    // Thick transverse organic braided ribs crossing the road (vertical in UV = perpendicular to travel!)
+    const ribs = 4;
+    const pitch = size / ribs;
+    for (let k = 0; k < ribs; k++) {
+      const baseX = (k + 0.5) * pitch;
+      const steps = 32;
+      for (let m = 0; m < steps; m++) {
+        const y0 = (m / steps) * size;
+        const y1 = ((m + 1) / steps) * size;
+        const phase = (m / steps) * Math.PI * 2;
+        const wobble = Math.sin(phase * 2 + k * 1.9) * 7 * s + Math.cos(phase * 3 - k) * 3.5 * s;
+        const halfW = pitch * (0.28 + 0.07 * Math.sin(phase * 4 + k * 2.3));
+        const cx = baseX + wobble;
+
+        const g = ag.createLinearGradient(cx - halfW, 0, cx + halfW, 0);
+        g.addColorStop(0, '#0d041a');
+        g.addColorStop(0.24, '#2d0d54');
+        g.addColorStop(0.5, '#581c87');
+        g.addColorStop(0.68, '#3b1066');
+        g.addColorStop(1, '#090312');
+        ag.fillStyle = g;
+        ag.fillRect(cx - halfW, y0, halfW * 2, y1 - y0 + 1);
+
+        // Organic knuckle/braid crease + specular highlight ridge
+        if (m % 2 === 0) {
+          ag.fillStyle = 'rgba(180, 120, 248, 0.22)';
+          ag.fillRect(cx - halfW * 0.22, y0, halfW * 0.45, (y1 - y0) * 0.55);
+          ag.fillStyle = 'rgba(8, 2, 16, 0.52)';
+          ag.fillRect(cx - halfW, y1 - 2 * s, halfW * 2, 2.2 * s);
+        }
+        hg.fillStyle = '#cfcfcf';
+        hg.fillRect(cx - halfW * 0.72, y0, halfW * 1.44, y1 - y0 + 1);
+        aog.fillStyle = '#dcdcdc';
+        aog.fillRect(cx - halfW * 0.72, y0, halfW * 1.44, y1 - y0 + 1);
+      }
     }
   } else if (planet === 'bogmire') {
     // Clean warm SNES Bogmire brown mud roadway with fine organic cracks (zoom_snes_bogmire.png, no grid spots!)
