@@ -1,30 +1,19 @@
 import { buildTrack, type Piece, type TrackGeometry } from '../../sim/track';
 
 export const CHEM6_2_PIECES: Piece[] = [
-  { kind: 'straight', len: 5, width: 0.6 },
+  { kind: 'straight', len: 1.5, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 7, width: 0.6 },
+  { kind: 'straight', len: 7.0, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 3, width: 0.6 },
+  { kind: 'straight', len: 7.0, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 3, width: 0.6 },
+  { kind: 'straight', len: 3.0, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 3.0, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 3, width: 0.6 },
+  { kind: 'straight', len: 3.0, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 3, width: 0.6 },
-  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 2, width: 0.6 },
-];
-
-export const CHEM6_2_GRID: string[] = [
-  '...#####',
-  '...#...#',
-  '...#...#',
-  '####...#',
-  '#......#',
-  '#......#',
-  '#......#',
-  '########',
+  { kind: 'straight', len: 1.5, width: 0.6 },
 ];
 
 export function buildChem6Track2(): TrackGeometry {
@@ -33,7 +22,6 @@ export function buildChem6Track2(): TrackGeometry {
     name: 'Chem VI 2',
     width: 0.6,
     pieces: CHEM6_2_PIECES,
-    start: { row: 7, col: 2, heading: 0 },
-    grid: CHEM6_2_GRID,
+    start: { row: 6, col: 0, heading: 270 },
   });
 }
