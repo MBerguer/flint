@@ -2,11 +2,11 @@ import { buildTrack, type Piece, type TrackGeometry } from '../../sim/track';
 import { createLavaPool, createTurboArrow, type SurfaceHazard } from '../../sim/hazards';
 
 export const INFERNO_7_PIECES: Piece[] = [
-  { kind: 'straight', len: 3.0, width: 0.6 },
+  { kind: 'straight', len: 3.5, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 1.55, width: 0.6 },
-  { kind: 'gap', len: 0.9, width: 0.6 },
-  { kind: 'straight', len: 1.55, width: 0.6 },
+  { kind: 'straight', len: 1.08, width: 0.6 },
+  { kind: 'gap', len: 0.84, width: 0.6 },
+  { kind: 'straight', len: 2.08, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 3.0, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
@@ -20,13 +20,13 @@ export const INFERNO_7_PIECES: Piece[] = [
   { kind: 'slope', len: 0.65, rise: -0.35, width: 0.6 },
   { kind: 'straight', len: 0.6, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 1.55, width: 0.6 },
-  { kind: 'gap', len: 0.9, width: 0.6 },
-  { kind: 'straight', len: 1.55, width: 0.6 },
+  { kind: 'straight', len: 1.88, width: 0.6 },
+  { kind: 'gap', len: 0.84, width: 0.6 },
+  { kind: 'straight', len: 1.28, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 6.0, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 3.0, width: 0.6 },
+  { kind: 'straight', len: 2.5, width: 0.6 },
 ];
 
 export function buildInfernoTrack7(): TrackGeometry {
@@ -35,7 +35,7 @@ export function buildInfernoTrack7(): TrackGeometry {
     name: 'Inferno 7',
     width: 0.6,
     pieces: INFERNO_7_PIECES,
-    start: { row: 7, col: 4, heading: 0 },
+    start: { row: 7, col: 3, heading: 0 },
   });
 }
 
