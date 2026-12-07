@@ -2,7 +2,9 @@ import { buildTrack, type Piece, type TrackGeometry } from '../../sim/track';
 import { createOilPuddle, createTurboArrow, type SurfaceHazard } from '../../sim/hazards';
 
 export const NEWMOJAVE_7_PIECES: Piece[] = [
-  { kind: 'straight', len: 2.0, width: 0.6 },
+  { kind: 'straight', len: 1.0, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 4.0, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 1.0, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
@@ -12,15 +14,15 @@ export const NEWMOJAVE_7_PIECES: Piece[] = [
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 1.0, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 3.0, width: 0.6 },
+  { kind: 'straight', len: 2.0, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 4.0, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 3.0, width: 0.6 },
+  { kind: 'straight', len: 2.0, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 1.0, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 2.6, width: 0.6 },
+  { kind: 'straight', len: 1.6, width: 0.6 },
   { kind: 'slope', len: 0.65, rise: 0.35, width: 0.6 },
   { kind: 'straight', len: 0.5, width: 0.6 },
   { kind: 'slope', len: 0.65, rise: -0.35, width: 0.6 },
@@ -29,8 +31,6 @@ export const NEWMOJAVE_7_PIECES: Piece[] = [
   { kind: 'straight', len: 1.0, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 1.0, width: 0.6 },
-  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 2.0, width: 0.6 },
 ];
 
 export function buildNewMojaveTrack7(): TrackGeometry {
@@ -39,7 +39,7 @@ export function buildNewMojaveTrack7(): TrackGeometry {
     name: 'New Mojave 7',
     width: 0.6,
     pieces: NEWMOJAVE_7_PIECES,
-    start: { row: 4, col: 8, heading: 90 },
+    start: { row: 7, col: 6, heading: 0 },
   });
 }
 

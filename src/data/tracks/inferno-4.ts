@@ -2,30 +2,29 @@ import { buildTrack, type Piece, type TrackGeometry } from '../../sim/track';
 import { createLavaPool, createTurboArrow, type SurfaceHazard } from '../../sim/hazards';
 
 export const INFERNO_4_PIECES: Piece[] = [
-  { kind: 'straight', len: 3.0, width: 0.6 },
-  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 0.75, width: 0.6 },
+  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 6.0, width: 0.6 },
-  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 2.0, width: 0.6 },
-  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 1.0, width: 0.6 },
+  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 6.0, width: 0.6 },
+  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 6.0, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 1.0, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 1.0, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 1.0, width: 0.6 },
+  { kind: 'straight', len: 0.5, width: 0.6 },
+  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 1.5, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 2.0, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 2.5, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 3.0, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 3.0, width: 0.6 },
-  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 2.0, width: 0.6 },
-  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 3.0, width: 0.6 },
+  { kind: 'straight', len: 0.75, width: 0.6 },
 ];
 
 export function buildInfernoTrack4(): TrackGeometry {
@@ -34,7 +33,7 @@ export function buildInfernoTrack4(): TrackGeometry {
     name: 'Inferno 4',
     width: 0.6,
     pieces: INFERNO_4_PIECES,
-    start: { row: 7, col: 4, heading: 0 },
+    start: { row: 0, col: 6, heading: 0 },
   });
 }
 

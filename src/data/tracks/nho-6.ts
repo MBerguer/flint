@@ -2,13 +2,13 @@ import { buildTrack, type Piece, type TrackGeometry } from '../../sim/track';
 import { createSnowBank, createTurboArrow, type SurfaceHazard } from '../../sim/hazards';
 
 export const NHO_6_PIECES: Piece[] = [
-  { kind: 'straight', len: 2.5, width: 0.6 },
-  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 1.0, width: 0.6 },
+  { kind: 'straight', len: 0.75, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 2.0, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 2.5, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 3.0, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
@@ -16,7 +16,8 @@ export const NHO_6_PIECES: Piece[] = [
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'straight', len: 1.0, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 1.6, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 0.6, width: 0.6 },
   { kind: 'slope', len: 0.65, rise: 0.35, width: 0.6 },
   { kind: 'straight', len: 0.5, width: 0.6 },
   { kind: 'slope', len: 0.65, rise: -0.35, width: 0.6 },
@@ -28,7 +29,9 @@ export const NHO_6_PIECES: Piece[] = [
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'turn', dir: 'R', angle: 90, radius: 0.5, width: 0.6 },
   { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
-  { kind: 'straight', len: 2.5, width: 0.6 },
+  { kind: 'straight', len: 5.0, width: 0.6 },
+  { kind: 'turn', dir: 'L', angle: 90, radius: 0.5, width: 0.6 },
+  { kind: 'straight', len: 0.75, width: 0.6 },
 ];
 
 export function buildNhoTrack6(): TrackGeometry {
@@ -37,7 +40,7 @@ export function buildNhoTrack6(): TrackGeometry {
     name: 'Nho 6',
     width: 0.6,
     pieces: NHO_6_PIECES,
-    start: { row: 4, col: 0, heading: 270 },
+    start: { row: 7, col: 1, heading: 0 },
   });
 }
 
