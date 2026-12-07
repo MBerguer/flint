@@ -26,8 +26,8 @@ export {
 
 export const CURB_WIDTH = 0.6;
 export const CURB_HEIGHT = 0.7;
-const STUD_EVERY = 1.2;
-const SPIKE_EVERY = 2;
+const STUD_EVERY = 0.85;
+const SPIKE_EVERY = 1.65;
 const COLUMN_RADIUS = 0.95;
 const ROAD_LIFT = 0.02;
 
@@ -230,10 +230,10 @@ function buildStudsAndSpikes(track: TrackGeometry, style: TrackKitStyle): THREE.
     }
   });
   const g = new THREE.Group();
-  const studMat = new THREE.MeshStandardMaterial({ color: 0x660000, emissive: style.stud, emissiveIntensity: 1.1, roughness: 0.35 });
-  const spikeMat = new THREE.MeshStandardMaterial({ color: style.spike, roughness: 0.2, metalness: 1 });
-  g.add(instanced(new THREE.OctahedronGeometry(0.19, 1), studMat, studs));
-  g.add(instanced(new THREE.ConeGeometry(0.24, 1.0, 6), spikeMat, spikes));
+  const studMat = new THREE.MeshStandardMaterial({ color: 0xff1122, emissive: style.stud, emissiveIntensity: 1.85, roughness: 0.25 });
+  const spikeMat = new THREE.MeshStandardMaterial({ color: style.spike, roughness: 0.16, metalness: 0.96 });
+  g.add(instanced(new THREE.BoxGeometry(0.24, 0.34, 0.24), studMat, studs));
+  g.add(instanced(new THREE.ConeGeometry(0.32, 1.45, 6), spikeMat, spikes));
   return g;
 }
 

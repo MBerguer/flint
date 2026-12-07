@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { type TrackGeometry } from '../../sim/track';
 import { createPlanetRoadPbr, heightToNormal, mkCanvas, mulberry32, toPbrTex, type PlanetPbrSet } from '../planetPbr';
+import { createPlanetWallPbr } from '../planetSurfacePbr';
 import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitFrameOf } from './kitHelpers';
 import { createMojaveArmoredClampGeo } from './railMeshes';
 
@@ -69,19 +70,21 @@ export function buildNewMojaveTrackKit(track: TrackGeometry): THREE.Group {
 
   const roadPbr = createPlanetRoadPbr('newMojave');
   const strataPbr = createSandstoneStrataPbr();
+  const camoWallPbr = createPlanetWallPbr('newMojave');
 
   const roadMat = new THREE.MeshStandardMaterial({
     map: roadPbr.map, normalMap: roadPbr.normalMap, normalScale: new THREE.Vector2(1.15, 1.15),
     roughnessMap: roadPbr.roughnessMap, metalnessMap: roadPbr.metalnessMap, aoMap: roadPbr.aoMap,
-    roughness: 0.94, metalness: 0.18, envMapIntensity: 0.85,
+    roughness: 0.9, metalness: 0.2, envMapIntensity: 0.85,
   });
   const curbMat = new THREE.MeshStandardMaterial({
-    color: 0x2b3a12, roughness: 0.72, metalness: 0.35, side: THREE.DoubleSide,
+    color: 0x24360e, roughness: 0.65, metalness: 0.4, side: THREE.DoubleSide,
   });
+  // SNES New Mojave uses military olive-camo armored side walls (NOT orange sandstone — only the desert outside is orange!)
   const wallMat = new THREE.MeshStandardMaterial({
-    map: strataPbr.map, normalMap: strataPbr.normalMap, normalScale: new THREE.Vector2(1.4, 1.4),
-    roughnessMap: strataPbr.roughnessMap, aoMap: strataPbr.aoMap,
-    roughness: 0.94, metalness: 0.06, side: THREE.DoubleSide,
+    map: camoWallPbr.map, normalMap: camoWallPbr.normalMap, normalScale: new THREE.Vector2(1.3, 1.3),
+    roughnessMap: camoWallPbr.roughnessMap, metalnessMap: camoWallPbr.metalnessMap, aoMap: camoWallPbr.aoMap,
+    roughness: 0.72, metalness: 0.42, side: THREE.DoubleSide,
   });
 
   const spine = kitBuildSpineMeshes(track, CURB_WIDTH, CURB_HEIGHT, 6, 6, roadMat, curbMat, wallMat);
@@ -98,55 +101,56 @@ export function buildNewMojaveTrackKit(track: TrackGeometry): THREE.Group {
 
   let nextS = 0;
   for (const s of track.samples) {
-    if (s.s < nextS || s.gap || s.z > 2.5) continue;
-    nextS = s.s + 3.2;
+    if (s.s < nextS || s.gap) continue;
+    nextS = s.s + 2.95;
     const f = kitFrameOf(s);
     for (const side of [1, -1]) {
-      const si = side === 1 ? 0 : 1;
       const edge = side * (f.s.width / 2);
+
+      // Bold SNES New Mojave lime-yellow/olive armored "U" pincer clamps tightly spacing the entire rim (mojave_1.png!)
+      kitAt(f, edge - side * (CURB_WIDTH * 0.25), f.z + CURB_HEIGHT + 0.16, p);
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.rotation.set(0, side === 1 ? f.s.heading : f.s.heading + Math.PI, 0);
+      dummy.scale.set(1.08, 1.08, 1.08);
+      dummy.updateMatrix();
+      postMats.push(dummy.matrix.clone());
+
+      if (s.z > 2.5) continue;
+      const si = side === 1 ? 0 : 1;
       const top = f.z + CURB_HEIGHT - 0.2;
       kitAt(f, edge + side * 1.15, top * 0.44, p);
       const prev = lastPos[si];
-      if (prev && Math.hypot(p.x - prev.x, p.z - prev.z) < 2.4) continue;
+      if (prev && Math.hypot(p.x - prev.x, p.z - prev.z) < 2.6) continue;
       lastPos[si] = p.clone();
 
-      // Stratified canyon rock buttress hugging the cliff wall
+      // Armored camo military buttress hugging the outer wall
       dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, f.s.heading + (rng() - 0.5) * 0.35, 0);
-      dummy.scale.set(2.2 + rng() * 1.0, top * (0.44 + rng() * 0.05), 1.6 + rng() * 0.7);
+      dummy.rotation.set(0, f.s.heading, 0);
+      dummy.scale.set(1.45, top * 0.45, 0.75);
       dummy.updateMatrix();
       cliffMats.push(dummy.matrix.clone());
 
-      // Stepped lower sandstone rock ledge at the canyon floor
-      kitAt(f, edge + side * (2.3 + rng() * 0.9), 1.6 + rng() * 1.2, p);
+      // Desert sandstone rock ledge down at the canyon floor
+      kitAt(f, edge + side * (2.6 + rng() * 0.9), 1.6 + rng() * 1.2, p);
       dummy.position.set(p.x, p.y, p.z);
       dummy.rotation.set(0, rng() * Math.PI * 2, 0);
-      dummy.scale.set(2.4 + rng() * 1.1, 1.7 + rng() * 1.0, 1.9 + rng() * 0.8);
+      dummy.scale.set(2.2 + rng() * 1.0, 1.5 + rng() * 0.9, 1.8 + rng() * 0.8);
       dummy.updateMatrix();
       ledgeMats.push(dummy.matrix.clone());
-
-      // SNES New Mojave lime-yellow/olive beveled "U" pincer armor clamps (zoom_snes_mojave.png!)
-      kitAt(f, edge - side * (CURB_WIDTH * 0.32), f.z + CURB_HEIGHT + 0.14, p);
-      dummy.position.set(p.x, p.y, p.z);
-      // Point the inward-facing pincer teeth toward the track centerline
-      dummy.rotation.set(0, side === 1 ? f.s.heading : f.s.heading + Math.PI, 0);
-      dummy.scale.set(1.05, 1.0, 1.05);
-      dummy.updateMatrix();
-      postMats.push(dummy.matrix.clone());
     }
   }
 
   const cliffMat = new THREE.MeshStandardMaterial({
-    map: strataPbr.map, normalMap: strataPbr.normalMap, roughness: 0.94, metalness: 0.05, flatShading: true,
+    map: camoWallPbr.map, normalMap: camoWallPbr.normalMap, roughness: 0.72, metalness: 0.42,
   });
   const ledgeMat = new THREE.MeshStandardMaterial({
     color: 0xb85e24, normalMap: strataPbr.normalMap, roughness: 0.95, metalness: 0.04, flatShading: true,
   });
   const limeClampMat = new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.36, metalness: 0.55,
+    vertexColors: true, emissive: 0x3f4c08, emissiveIntensity: 0.28, roughness: 0.34, metalness: 0.5,
   });
 
-  kitAddInstanced(g, new THREE.DodecahedronGeometry(1.1, 0), cliffMat, cliffMats);
+  kitAddInstanced(g, new THREE.BoxGeometry(1.1, 1.0, 1.0), cliffMat, cliffMats);
   kitAddInstanced(g, new THREE.DodecahedronGeometry(1.0, 0), ledgeMat, ledgeMats);
   kitAddInstanced(g, createMojaveArmoredClampGeo(), limeClampMat, postMats);
 

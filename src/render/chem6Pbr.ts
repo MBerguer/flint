@@ -135,14 +135,14 @@ export function createChem6RoadPbr2K(): FullPbrSet {
     mg.beginPath(); mg.moveTo(x1, y1); mg.lineTo(x2, y2); mg.stroke();
     rg.strokeStyle = '#404040'; rg.lineWidth = w * 1.8;
     rg.beginPath(); rg.moveTo(x1, y1); rg.lineTo(x2, y2); rg.stroke();
-    // Crisp SNES crimson-red geometric grid inlaid into pitch-black steel deck (zoom_snes_chem6.png!)
-    ag.strokeStyle = 'rgba(195, 20, 28, 0.88)'; ag.lineWidth = w * 1.15;
+    // Bold SNES crimson-red geometric grid inlaid into pitch-black steel deck (zoom_snes_chem6.png!)
+    ag.strokeStyle = 'rgba(224, 24, 34, 0.95)'; ag.lineWidth = w * 1.65;
     ag.beginPath(); ag.moveTo(x1, y1); ag.lineTo(x2, y2); ag.stroke();
   };
-  drawInlaidRedJoint(0, 0, size, 0, 2.2 * s);
-  drawInlaidRedJoint(0, 0, 0, size, 2.2 * s);
-  drawInlaidRedJoint(size / 2, 0, size / 2, size, 1.5 * s);
-  drawInlaidRedJoint(0, size / 2, size, size / 2, 1.5 * s);
+  drawInlaidRedJoint(0, 0, size, 0, 2.8 * s);
+  drawInlaidRedJoint(0, 0, 0, size, 2.8 * s);
+  drawInlaidRedJoint(size / 2, 0, size / 2, size, 2.2 * s);
+  drawInlaidRedJoint(0, size / 2, size, size / 2, 2.2 * s);
 
   // Subtle crimson node cross-diamonds at grid intersections (matching snes-start-grid.png!)
   ag.fillStyle = 'rgba(185, 26, 30, 0.55)';

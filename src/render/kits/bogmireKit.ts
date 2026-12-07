@@ -47,55 +47,54 @@ export function buildBogmireTrackKit(track: TrackGeometry): THREE.Group {
 
   let nextS = 0;
   for (const s of track.samples) {
-    if (s.s < nextS || s.gap || s.z > 2.5) continue;
-    nextS = s.s + 3.0;
+    if (s.s < nextS || s.gap) continue;
+    nextS = s.s + 2.4;
     const f = kitFrameOf(s);
     for (const side of [1, -1]) {
-      const si = side === 1 ? 0 : 1;
       const edge = side * (f.s.width / 2);
+      // SNES Bogmire thick continuous black iron pipe (dense overlap so tight curves have ZERO gaps!) + 5-spike silver clamps
+      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.28, p);
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.rotation.set(0, f.s.heading, Math.PI / 2);
+      dummy.scale.set(0.46, 2.95, 0.46);
+      dummy.updateMatrix();
+      logMats.push(dummy.matrix.clone());
+
+      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.28, p);
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.rotation.set(0, side === -1 ? f.s.heading : f.s.heading + Math.PI, 0);
+      dummy.scale.set(1.0, 1.0, 1.0);
+      dummy.updateMatrix();
+      rootMats.push(dummy.matrix.clone());
+
+      if (s.z > 2.5) continue;
+      const si = side === 1 ? 0 : 1;
       const top = f.z + CURB_HEIGHT - 0.25;
       kitAt(f, edge + side * 1.15, top * 0.42, p);
       const prev = lastPos[si];
       if (prev && Math.hypot(p.x - prev.x, p.z - prev.z) < 2.3) continue;
       lastPos[si] = p.clone();
 
-      // Sloped muddy earth embankment sinking into the swamp water
+      // Warm ochre-brown striated mud cliff buttress (matching bogmire_2.png!)
       dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set((rng() - 0.5) * 0.2, rng() * Math.PI * 2, (rng() - 0.5) * 0.2);
-      dummy.scale.set(2.0 + rng() * 0.9, top * (0.43 + rng() * 0.06), 1.8 + rng() * 0.8);
+      dummy.rotation.set((rng() - 0.5) * 0.16, rng() * Math.PI * 2, (rng() - 0.5) * 0.16);
+      dummy.scale.set(1.9 + rng() * 0.8, top * (0.43 + rng() * 0.06), 1.6 + rng() * 0.7);
       dummy.updateMatrix();
       mudMats.push(dummy.matrix.clone());
 
-      // Moss-covered swamp rocks hugging the waterline
-      if (rng() > 0.25) {
+      if (rng() > 0.35) {
         kitAt(f, edge + side * (2.3 + rng() * 0.9), 1.2 + rng() * 1.4, p);
         dummy.position.set(p.x, p.y, p.z);
         dummy.rotation.set(rng(), rng() * Math.PI * 2, rng());
-        dummy.scale.set(1.6 + rng() * 1.1, 1.2 + rng() * 0.9, 1.5 + rng() * 0.9);
+        dummy.scale.set(1.5 + rng() * 1.0, 1.1 + rng() * 0.8, 1.4 + rng() * 0.8);
         dummy.updateMatrix();
         mossRockMats.push(dummy.matrix.clone());
       }
-
-      // SNES Bogmire continuous thick black iron rail pipe + barbed silver spiked clamps (zoom_snes_bogmire.png!)
-      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.22, p);
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, f.s.heading, Math.PI / 2);
-      dummy.scale.set(0.36, 3.25, 0.36);
-      dummy.updateMatrix();
-      logMats.push(dummy.matrix.clone());
-
-      // Silver cylindrical barbed-wire collar clamp with 4 sharp radial spikes
-      kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.22, p);
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, side === -1 ? f.s.heading : f.s.heading + Math.PI, 0);
-      dummy.scale.set(1.0, 1.0, 1.0);
-      dummy.updateMatrix();
-      rootMats.push(dummy.matrix.clone());
     }
   }
 
   const mudMat = new THREE.MeshStandardMaterial({
-    color: 0x4e321c, map: wallPbr.map, normalMap: wallPbr.normalMap, roughness: 0.9, metalness: 0.06, flatShading: true,
+    color: 0x7c481c, map: wallPbr.map, normalMap: wallPbr.normalMap, roughness: 0.88, metalness: 0.05, flatShading: true,
   });
   const mossMat = new THREE.MeshStandardMaterial({ color: 0x355c22, roughness: 0.88, metalness: 0.05, flatShading: true });
   const clampMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.24, metalness: 0.9 });

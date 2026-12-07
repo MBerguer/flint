@@ -200,21 +200,21 @@ export function createPlanetRoadPbr(planet: OtherPlanet): PlanetPbrSet {
       ag.stroke();
     }
   } else if (planet === 'newMojave') {
-    // Clean dark military olive-green SNES New Mojave road with crisp olive grid (zoom_snes_mojave.png)
-    ag.fillStyle = '#111e0a'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#9c9c9c'; rg.fillRect(0, 0, size, size);
+    // Rich military olive-green SNES New Mojave road (stays olive-green under warm desert lighting, matching mojave_1.png!)
+    ag.fillStyle = '#122c0a'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#909090'; rg.fillRect(0, 0, size, size);
     mg.fillStyle = '#242424'; mg.fillRect(0, 0, size, size);
 
     for (let i = 0; i < 450; i++) {
       const x = rng() * size, y = rng() * size, w = (3 + rng() * 10) * s, h = (2 + rng() * 4) * s;
-      ag.fillStyle = rng() > 0.5 ? 'rgba(34, 56, 18, 0.22)' : 'rgba(10, 18, 6, 0.28)';
+      ag.fillStyle = rng() > 0.5 ? 'rgba(42, 76, 20, 0.25)' : 'rgba(10, 22, 6, 0.28)';
       ag.fillRect(x, y, w, h);
     }
     const step = size / 4;
     for (let k = 0; k < 4; k++) {
       const p = k * step;
-      ag.fillStyle = 'rgba(46, 74, 24, 0.65)';
-      ag.fillRect(p, 0, 2.5 * s, size); ag.fillRect(0, p, size, 2.5 * s);
+      ag.fillStyle = 'rgba(58, 102, 26, 0.78)';
+      ag.fillRect(p, 0, 3 * s, size); ag.fillRect(0, p, size, 3 * s);
       hg.fillStyle = '#3c3c3c';
       hg.fillRect(p, 0, 3 * s, size); hg.fillRect(0, p, size, 3 * s);
     }
@@ -263,22 +263,22 @@ export function createPlanetRoadPbr(planet: OtherPlanet): PlanetPbrSet {
       for (let c = 0; c < tiles; c++) {
         const x = c * tw, y = r * tw;
         const g = ag.createLinearGradient(x, y, x + tw, y + tw);
-        g.addColorStop(0, '#565a64');
-        g.addColorStop(0.5, '#3e4149');
-        g.addColorStop(1, '#2a2c32');
+        g.addColorStop(0, '#727886');
+        g.addColorStop(0.5, '#545966');
+        g.addColorStop(1, '#363a44');
         ag.fillStyle = g;
         ag.fillRect(x + seam, y + seam, tw - seam * 2, tw - seam * 2);
-        // Subtle metallic specular bevel highlight
-        ag.fillStyle = 'rgba(218, 224, 236, 0.24)';
-        ag.fillRect(x + seam, y + seam, tw - seam * 2, 4 * s);
-        ag.fillRect(x + seam, y + seam, 4 * s, tw - seam * 2);
+        // Crisp metallic specular bevel highlight
+        ag.fillStyle = 'rgba(232, 238, 250, 0.34)';
+        ag.fillRect(x + seam, y + seam, tw - seam * 2, 4.5 * s);
+        ag.fillRect(x + seam, y + seam, 4.5 * s, tw - seam * 2);
         // SNES Inferno white rivet/bolt glints along slab edges + bright corner glint (zoom_snes_inferno.png!)
-        ag.fillStyle = 'rgba(235, 240, 248, 0.62)';
+        ag.fillStyle = 'rgba(248, 250, 255, 0.85)';
         for (const rx of [0.22, 0.42, 0.62, 0.8]) {
-          ag.fillRect(x + tw * rx, y + tw * 0.78, 3.2 * s, 5.5 * s);
+          ag.fillRect(x + tw * rx, y + tw * 0.78, 3.6 * s, 6.5 * s);
         }
-        ag.fillStyle = 'rgba(255, 255, 255, 0.75)';
-        ag.fillRect(x + seam + 2 * s, y + seam + 2 * s, 4 * s, 4 * s);
+        ag.fillStyle = '#ffffff';
+        ag.fillRect(x + seam + 2 * s, y + seam + 2 * s, 5 * s, 5 * s);
         // Dark iron seam grooves
         ag.strokeStyle = '#111216'; ag.lineWidth = seam;
         ag.strokeRect(x + seam * 0.5, y + seam * 0.5, tw - seam, tw - seam);

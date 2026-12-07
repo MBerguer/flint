@@ -7,8 +7,9 @@ import { toThree } from '../coords';
 import { heightToNormal, mkCanvas, mulberry32, toPbrTex, type PlanetPbrSet } from '../planetPbr';
 import { createNhoIceArchGeo } from './railMeshes';
 
-const CURB_WIDTH = 0.55;
-const CURB_HEIGHT = 0.45;
+const CURB_WIDTH = 0.52;
+// Hide the flat rectangular curb under the sculpted scalloped ice arches (zoom_snes_nho.png!)
+const CURB_HEIGHT = 0.08;
 const ROAD_LIFT = 0.02;
 
 interface Frame {
@@ -75,44 +76,30 @@ export function createNhoIceSlabRoadPbr(): PlanetPbrSet {
     for (let c = -1; c <= cols; c++) {
       const x = c * bw + xOff;
       const y = r * bh;
-      // Subtle per-slab glacial blue tone variation
+      // Deep electric-blue SNES Nho ice tiles with glowing bright cyan double-line seams (zoom_snes_nho.png!)
       const grad = ag.createLinearGradient(x, y, x + bw, y + bh);
-      grad.addColorStop(0, '#2284e8');
-      grad.addColorStop(0.45, '#1264cc');
-      grad.addColorStop(1, '#0b479e');
+      grad.addColorStop(0, '#1058d8');
+      grad.addColorStop(0.5, '#0b44b4');
+      grad.addColorStop(1, '#08328c');
       ag.fillStyle = grad;
       ag.fillRect(x + groove, y + groove, bw - groove * 2, bh - groove * 2);
 
-      // Bright icy top/left specular bevel edge (matching race_nho.png!)
-      ag.fillStyle = 'rgba(147, 224, 255, 0.72)';
-      ag.fillRect(x + groove, y + groove, bw - groove * 2, bevel * 0.45);
-      ag.fillRect(x + groove, y + groove, bevel * 0.45, bh - groove * 2);
-      // Darker bottom/right bevel shadow
-      ag.fillStyle = 'rgba(6, 36, 94, 0.75)';
-      ag.fillRect(x + groove, y + bh - groove - bevel * 0.45, bw - groove * 2, bevel * 0.45);
-      ag.fillRect(x + bw - groove - bevel * 0.45, y + groove, bevel * 0.45, bh - groove * 2);
-
-      // SNES Nho electric blue double-line glossy ice grid (zoom_snes_nho.png!)
-      ag.strokeStyle = 'rgba(110, 218, 255, 0.72)';
-      ag.lineWidth = 2.4 * s;
+      // Luminous double-line cyan grid borders (no heavy black bathroom-tile grout!)
+      ag.strokeStyle = 'rgba(86, 212, 255, 0.85)';
+      ag.lineWidth = 3.2 * s;
+      ag.strokeRect(x + groove * 0.5, y + groove * 0.5, bw - groove, bh - groove);
+      ag.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+      ag.lineWidth = 2.2 * s;
       ag.strokeRect(x + groove + 7 * s, y + groove + 7 * s, bw - groove * 2 - 14 * s, bh - groove * 2 - 14 * s);
       // Bright white corner specular glints
-      ag.fillStyle = 'rgba(235, 250, 255, 0.78)';
-      ag.fillRect(x + groove, y + groove, 6 * s, 6 * s);
+      ag.fillStyle = 'rgba(240, 252, 255, 0.88)';
+      ag.fillRect(x + groove * 0.5 - 2 * s, y + groove * 0.5 - 2 * s, 7 * s, 7 * s);
 
-      // Recessed dark blue mortar groove between slabs
-      ag.strokeStyle = '#073178'; ag.lineWidth = groove;
-      ag.strokeRect(x + groove * 0.5, y + groove * 0.5, bw - groove, bh - groove);
-
-      // Height + AO for real 3D Sobel bevel normals
-      hg.fillStyle = '#d4d4d4';
-      hg.fillRect(x + groove + bevel * 0.5, y + groove + bevel * 0.5, bw - groove * 2 - bevel, bh - groove * 2 - bevel);
-      hg.strokeStyle = '#181818'; hg.lineWidth = groove * 1.1;
+      // Height + AO for subtle crisp specular ice bevels
+      hg.fillStyle = '#c8c8c8';
+      hg.fillRect(x + groove + bevel * 0.4, y + groove + bevel * 0.4, bw - groove * 2 - bevel * 0.8, bh - groove * 2 - bevel * 0.8);
+      hg.strokeStyle = '#606060'; hg.lineWidth = groove * 0.9;
       hg.strokeRect(x + groove * 0.5, y + groove * 0.5, bw - groove, bh - groove);
-      aog.strokeStyle = '#585858'; aog.lineWidth = groove * 1.4;
-      aog.strokeRect(x + groove * 0.5, y + groove * 0.5, bw - groove, bh - groove);
-      rg.strokeStyle = '#686868'; rg.lineWidth = groove;
-      rg.strokeRect(x + groove * 0.5, y + groove * 0.5, bw - groove, bh - groove);
     }
   }
 
@@ -331,12 +318,12 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
       dummy.updateMatrix();
       iceMatrices.push(dummy.matrix.clone());
 
-      // Organic ice shards embedded into the cliff face (irregular spacing & height, never floating diamonds)
-      if (rng() > 0.52) {
-        at(f, edge + side * (1.55 + rng() * 0.75), top - 1.15 + rng() * 0.65, p);
+      // Organic ice shards tucked down at the lower cliff foot (never poking through the scalloped ice-arch cornice!)
+      if (rng() > 0.58) {
+        at(f, edge + side * (2.1 + rng() * 0.75), top * 0.22 + rng() * 0.45, p);
         dummy.position.set(p.x, p.y, p.z);
-        dummy.rotation.set((rng() - 0.5) * 0.42, rng() * Math.PI * 2, (rng() - 0.5) * 0.42);
-        dummy.scale.set(0.65 + rng() * 0.55, 1.1 + rng() * 1.1, 0.65 + rng() * 0.55);
+        dummy.rotation.set((rng() - 0.5) * 0.35, rng() * Math.PI * 2, (rng() - 0.5) * 0.35);
+        dummy.scale.set(0.5 + rng() * 0.38, 0.7 + rng() * 0.65, 0.5 + rng() * 0.38);
         dummy.updateMatrix();
         crystalMatrices.push(dummy.matrix.clone());
       }
@@ -369,7 +356,7 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
   };
 
   const archMat = new THREE.MeshPhysicalMaterial({
-    color: 0x38bdf8, emissive: 0x075985, emissiveIntensity: 0.42, roughness: 0.12, metalness: 0.15, clearcoat: 1.0,
+    vertexColors: true, emissive: 0x0b3b9c, emissiveIntensity: 0.38, roughness: 0.12, metalness: 0.18, clearcoat: 1.0,
   });
 
   addInst(new THREE.DodecahedronGeometry(1.15, 0), iceBlockMat, iceMatrices);

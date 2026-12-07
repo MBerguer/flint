@@ -36,14 +36,14 @@ export function createPlanetGroundPbr(planet: OtherPlanet): PlanetPbrSet {
       hg.beginPath(); hg.arc(cx, cy, r, 0, Math.PI * 2); hg.fill();
     }
   } else if (planet === 'bogmire') {
-    // Rich deep SNES Bogmire swamp blue water background (matching bogmire_2.png)
-    ag.fillStyle = '#0a2472'; ag.fillRect(0, 0, size, size);
+    // Vibrant royal-blue SNES Bogmire swamp water with sparkling bright-blue ripples (bogmire_2.png)
+    ag.fillStyle = '#071b82'; ag.fillRect(0, 0, size, size);
     rg.fillStyle = '#242424'; rg.fillRect(0, 0, size, size);
     mg.fillStyle = '#525252'; mg.fillRect(0, 0, size, size);
-    for (let i = 0; i < 120; i++) {
-      const cx = rng() * size, cy = rng() * size, rx = (10 + rng() * 30) * s, ry = (4 + rng() * 10) * s;
-      ag.fillStyle = rng() > 0.35 ? 'rgba(29, 78, 216, 0.38)' : 'rgba(12, 42, 110, 0.42)';
-      ag.beginPath(); ag.ellipse(cx, cy, rx, ry, rng() * 0.4, 0, Math.PI * 2); ag.fill();
+    for (let i = 0; i < 160; i++) {
+      const cx = rng() * size, cy = rng() * size, rx = (6 + rng() * 22) * s, ry = (3 + rng() * 8) * s;
+      ag.fillStyle = rng() > 0.45 ? 'rgba(56, 130, 246, 0.52)' : 'rgba(6, 18, 92, 0.55)';
+      ag.beginPath(); ag.ellipse(cx, cy, rx, ry, rng() * 0.3, 0, Math.PI * 2); ag.fill();
       hg.fillStyle = rng() > 0.5 ? 'rgba(155,155,155,0.24)' : 'rgba(95,95,95,0.24)';
       hg.beginPath(); hg.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); hg.fill();
     }
@@ -139,27 +139,36 @@ export function createPlanetWallPbr(planet: OtherPlanet): PlanetPbrSet {
       aog.fillStyle = '#606060'; aog.fillRect(x + 12 * s, 0, 6 * s, size);
     }
   } else if (planet === 'bogmire') {
-    ag.fillStyle = '#3a2516'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#d8d8d8'; rg.fillRect(0, 0, size, size);
+    // SNES Bogmire warm ochre-brown striated mud cliff wall (matching bogmire_2.png!)
+    ag.fillStyle = '#6b3b14'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#c8c8c8'; rg.fillRect(0, 0, size, size);
     mg.fillStyle = '#121212'; mg.fillRect(0, 0, size, size);
-    for (let i = 0; i < 120; i++) {
-      const x = rng() * size, w = (3 + rng() * 8) * s;
-      ag.fillStyle = rng() > 0.2 ? 'rgba(26, 15, 8, 0.35)' : 'rgba(54, 98, 28, 0.35)';
+    for (let x = 0; x < size; x += Math.round(14 * s)) {
+      const w = (6 + rng() * 10) * s;
+      ag.fillStyle = rng() > 0.4 ? '#8a501e' : '#321807';
       ag.fillRect(x, 0, w, size);
-      hg.fillStyle = rng() > 0.5 ? '#b8b8b8' : '#4a4a4a';
+      hg.fillStyle = rng() > 0.4 ? '#d0d0d0' : '#3a3a3a';
       hg.fillRect(x, 0, w, size);
+      aog.fillStyle = rng() > 0.4 ? '#eaeaea' : '#4a4a4a';
+      aog.fillRect(x, 0, w, size);
     }
   } else if (planet === 'newMojave') {
-    ag.fillStyle = '#1d2f22'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#828282'; rg.fillRect(0, 0, size, size);
-    mg.fillStyle = '#9e9e9e'; mg.fillRect(0, 0, size, size);
-    ag.strokeStyle = '#36523b'; ag.lineWidth = 8 * s;
-    hg.strokeStyle = '#d4d4d4'; hg.lineWidth = 8 * s;
-    for (let k = 0; k < size; k += 64 * s) {
-      ag.strokeRect(k, 0, 64 * s, size);
-      hg.strokeRect(k, 0, 64 * s, size);
-      ag.beginPath(); ag.moveTo(k, 0); ag.lineTo(k + 64 * s, size); ag.stroke();
-      hg.beginPath(); hg.moveTo(k, 0); hg.lineTo(k + 64 * s, size); hg.stroke();
+    // SNES New Mojave armored military olive-green & dark-brown camouflage cliff wall (matching mojave_1.png!)
+    ag.fillStyle = '#2c3c14'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#787878'; rg.fillRect(0, 0, size, size);
+    mg.fillStyle = '#585858'; mg.fillRect(0, 0, size, size);
+    // Organic military camo blotches
+    for (let i = 0; i < 48; i++) {
+      const cx = rng() * size, cy = rng() * size, rx = (18 + rng() * 34) * s, ry = (12 + rng() * 26) * s;
+      ag.fillStyle = i % 3 === 0 ? '#4d5c1c' : i % 3 === 1 ? '#1a240b' : '#3e3214';
+      ag.beginPath(); ag.ellipse(cx, cy, rx, ry, rng() * Math.PI, 0, Math.PI * 2); ag.fill();
+    }
+    // Vertical armored plate seams
+    ag.strokeStyle = '#0d1406'; ag.lineWidth = 4 * s;
+    hg.strokeStyle = '#202020'; hg.lineWidth = 5 * s;
+    for (let k = 0; k < size; k += 42 * s) {
+      ag.beginPath(); ag.moveTo(k, 0); ag.lineTo(k, size); ag.stroke();
+      hg.beginPath(); hg.moveTo(k, 0); hg.lineTo(k, size); hg.stroke();
     }
   } else if (planet === 'nho') {
     ag.fillStyle = '#162032'; ag.fillRect(0, 0, size, size);
@@ -173,24 +182,24 @@ export function createPlanetWallPbr(planet: OtherPlanet): PlanetPbrSet {
       hg.fillRect(x, y, w, h);
     }
   } else {
-    ag.fillStyle = '#181212'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#c0c0c0'; rg.fillRect(0, 0, size, size);
-    mg.fillStyle = '#262626'; mg.fillRect(0, 0, size, size);
+    // SNES Inferno stepped black-steel fortress wall with glowing crimson bevel edges (inferno_3.png)
+    ag.fillStyle = '#141216'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#484848'; rg.fillRect(0, 0, size, size);
+    mg.fillStyle = '#727272'; mg.fillRect(0, 0, size, size);
     [emiC, eg] = mkCanvas(size);
     eg.fillStyle = '#000000'; eg.fillRect(0, 0, size, size);
-    for (let i = 0; i < 16; i++) {
-      let x = rng() * size, y = 0;
-      ag.strokeStyle = '#ff4400'; ag.lineWidth = 3 * s;
-      eg.strokeStyle = '#ff5500'; eg.lineWidth = 3 * s;
-      hg.strokeStyle = '#202020'; hg.lineWidth = 4 * s;
-      ag.beginPath(); eg.beginPath(); hg.beginPath();
-      ag.moveTo(x, y); eg.moveTo(x, y); hg.moveTo(x, y);
-      for (let seg = 0; seg < 6; seg++) {
-        x += (rng() - 0.5) * 40 * s;
-        y += size / 6;
-        ag.lineTo(x, y); eg.lineTo(x, y); hg.lineTo(x, y);
+    const cols = 4, rows = 4;
+    const cw = size / cols, ch = size / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = c * cw, y = r * ch;
+        ag.fillStyle = '#1e1c22'; ag.fillRect(x + 4 * s, y + 4 * s, cw - 8 * s, ch - 8 * s);
+        ag.strokeStyle = '#991b1b'; ag.lineWidth = 3 * s;
+        ag.strokeRect(x + 4 * s, y + 4 * s, cw - 8 * s, ch - 8 * s);
+        eg.strokeStyle = 'rgba(220, 38, 38, 0.55)'; eg.lineWidth = 2.5 * s;
+        eg.strokeRect(x + 4 * s, y + 4 * s, cw - 8 * s, ch - 8 * s);
+        hg.fillStyle = '#c0c0c0'; hg.fillRect(x + 6 * s, y + 6 * s, cw - 12 * s, ch - 12 * s);
       }
-      ag.stroke(); eg.stroke(); hg.stroke();
     }
   }
 
