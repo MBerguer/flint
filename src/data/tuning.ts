@@ -86,8 +86,8 @@ export const JUMP = {
   GRAVITY: 30,
   /** Slope crest speed that launches the car, u/s. */
   CREST_LAUNCH: 20,
-  /** Jump jet vertical speed, u/s. */
-  JET_VY: 11,
+  /** Jump jet vertical speed, u/s (tuned so Jump Jets cleanly clear 0.84-tile gaps even from moderate speed). */
+  JET_VY: 13.5,
   /** Nitro duration, s. */
   NITRO_DURATION: 1.2,
   /** Nitro acceleration multiplier. */

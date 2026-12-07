@@ -13,6 +13,7 @@ import {
   type SurfaceHazard,
 } from '../../sim/hazards';
 import { PLATEAU_BASE } from '../tuning';
+import { enrichTrackWithSnesHills } from './hills';
 
 // Chem VI
 import { CHEM6_1 } from './chem6-1';
@@ -130,7 +131,7 @@ export function getTrackForRace(planet: PlanetType, raceNumber: number): TrackGe
   const idx = getTrackIndexForRace(planet, raceNumber);
   const entry = entries[idx];
   if (!entry) throw new Error(`Invalid track entry for ${planet} race ${raceNumber}`);
-  return entry.builder();
+  return enrichTrackWithSnesHills(entry.builder());
 }
 
 /** Builds and returns surface hazards for a given planet and track index, snapped to real road height. */
@@ -147,6 +148,23 @@ export function getHazardsForTrack(planet: PlanetType, trackIndex: number, track
 
   if (track.samples.length <= 40) return list;
   let nextId = list.reduce((m, h) => Math.max(m, h.id), 200) + 1;
+
+  // Place an iconic SNES Red Turbo Arrow on the approach straight before every jump gap!
+  const nSmp = track.samples.length;
+  for (let i = 1; i < nSmp; i++) {
+    if (track.samples[i]!.gap && !track.samples[i - 1]!.gap) {
+      const preIdx = (i - 28 + nSmp) % nSmp;
+      const pre = track.samples[preIdx];
+      if (pre && !pre.gap) {
+        const hasNearTurbo = list.some(
+          (h) => h.kind === 'turbo' && Math.hypot(h.pos.x - pre.pos.x, h.pos.y - pre.pos.y) < 14,
+        );
+        if (!hasNearTurbo) {
+          list.push(createTurboArrow(nextId++, { x: pre.pos.x, y: pre.pos.y }, PLATEAU_BASE + pre.z, pre.heading));
+        }
+      }
+    }
+  }
 
   // Ensure every track has at least 2 iconic turbo arrows
   const turboCount = list.filter((h) => h.kind === 'turbo').length;
@@ -221,7 +239,7 @@ export function getAllTracks(): TrackGeometry[] {
   const planets: PlanetType[] = ['chem6', 'drakonis', 'bogmire', 'newMojave', 'nho', 'inferno'];
   for (const p of planets) {
     for (const entry of PLANET_TRACK_ENTRIES[p]) {
-      all.push(entry.builder());
+      all.push(enrichTrackWithSnesHills(entry.builder()));
     }
   }
   return all;

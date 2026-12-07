@@ -34,6 +34,8 @@ export interface CarState {
   stats?: CarPhysicsStats;
   /** Cached nearest track sample index so projections stay locked to the current branch on overpasses/hairpins. */
   trackIndex?: number;
+  /** True while airborne after leaving a gap lip so falling short below the deck plummets into the void. */
+  wasOverGap?: boolean;
   /** Ground elevation under the car (world units), updated every sim tick for accurate shadow & jump height. */
   groundZ?: number;
   /** Signed road pitch along the car's heading (radians, + = climbing ramp, - = descending). */
@@ -181,46 +183,77 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   const roadZ = PLATEAU_BASE + proj.z;
   car.groundZ = roadZ;
 
-  // Compute smoothed track slope along & across the car's heading for realistic ramp pitch/roll
+  // Compute smoothed track slope along & across the car's heading for realistic ramp pitch/roll & crest launch
   const sampleCount = track.samples.length;
   const prevSmp = track.samples[(proj.index - 4 + sampleCount) % sampleCount]!;
   const nextSmp = track.samples[(proj.index + 4) % sampleCount]!;
+  const backSmp = track.samples[(proj.index - 8 + sampleCount) % sampleCount]!;
   const ds = Math.hypot(nextSmp.pos.x - prevSmp.pos.x, nextSmp.pos.y - prevSmp.pos.y);
   const trackSlope = !proj.gap && ds > 0.5 ? Math.atan2(nextSmp.z - prevSmp.z, ds) : 0;
+  const backDs = Math.hypot(prevSmp.pos.x - backSmp.pos.x, prevSmp.pos.y - backSmp.pos.y);
+  const prevTrackSlope = !backSmp.gap && backDs > 0.5 ? Math.atan2(prevSmp.z - backSmp.z, backDs) : 0;
   const relAngle = car.heading - rail.heading;
   car.roadSlope = trackSlope * Math.cos(relAngle);
   car.roadRoll = trackSlope * Math.sin(relAngle);
 
   if (car.grounded) {
+    const fwdSpeed = Math.max(0, car.vel.x * Math.cos(rail.heading) + car.vel.y * Math.sin(rail.heading));
     if (car.vz > 0) {
       car.grounded = false;
     } else if (proj.gap) {
+      // Launch off gap edge: ramp pitch + high-speed takeoff arc (too slow => drops into void!)
       car.grounded = false;
-      car.vz = 0;
+      car.wasOverGap = true;
+      const rampVz = prevTrackSlope > 0.04 ? fwdSpeed * Math.sin(prevTrackSlope) * 1.15 : 0;
+      const speedArcVz = fwdSpeed >= JUMP.CREST_LAUNCH ? Math.min(11.0, (fwdSpeed - 10) * 0.36) : 0;
+      car.vz = Math.max(car.vz, rampVz, speedArcVz);
+    } else if (prevTrackSlope > 0.11 && trackSlope < -0.04 && fwdSpeed >= JUMP.CREST_LAUNCH) {
+      // Authentic SNES arcade airtime when cresting a hill/mountain bump at high speed!
+      car.grounded = false;
+      car.vz = Math.min(9.5, fwdSpeed * Math.sin(prevTrackSlope) * 0.72);
     } else {
       car.z = roadZ;
       car.vz = 0;
+      car.wasOverGap = false;
     }
   } else {
+    if (proj.gap) car.wasOverGap = true;
     car.vz -= JUMP.GRAVITY * dt;
     car.z += car.vz * dt;
     if (car.z <= 0) {
       const fallDamage = 100; // tuned: RESEARCH line 497, no number given
       car.armor = Math.max(0, car.armor - fallDamage);
-      car.pos.x = rail.pos.x;
-      car.pos.y = rail.pos.y;
-      car.z = roadZ;
+      // Respawn safely on the nearest non-gap road sample
+      let safeIdx = proj.index;
+      for (let step = 0; step < sampleCount; step++) {
+        const cand = track.samples[(proj.index - step + sampleCount) % sampleCount]!;
+        if (!cand.gap) { safeIdx = (proj.index - step + sampleCount) % sampleCount; break; }
+      }
+      const safeRail = track.samples[safeIdx]!;
+      car.trackIndex = safeIdx;
+      car.pos.x = safeRail.pos.x;
+      car.pos.y = safeRail.pos.y;
+      car.z = PLATEAU_BASE + safeRail.z;
       car.vz = 0;
       car.grounded = true;
-      car.vel.x *= 0.5;
-      car.vel.y *= 0.5;
+      car.wasOverGap = false;
+      car.vel.x *= 0.4;
+      car.vel.y *= 0.4;
     } else if (!proj.gap && car.z <= roadZ) {
-      car.z = roadZ;
-      car.grounded = true;
-      car.vz = 0;
-      const retention = car.stats?.landingSpeedRetention ?? 0.92;
-      car.vel.x *= retention;
-      car.vel.y *= retention;
+      if (!car.wasOverGap || car.z >= roadZ - 2.2) {
+        // Clean landing on top of the plateau deck!
+        car.z = roadZ;
+        car.grounded = true;
+        car.wasOverGap = false;
+        car.vz = 0;
+        const retention = car.stats?.landingSpeedRetention ?? 0.92;
+        car.vel.x *= retention;
+        car.vel.y *= retention;
+      } else {
+        // Fell short below the deck lip after crossing a gap — hit the cliff wall and plummet into the void!
+        car.vel.x *= 0.15;
+        car.vel.y *= 0.15;
+      }
     }
   }
 
