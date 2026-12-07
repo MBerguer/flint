@@ -101,58 +101,58 @@ export function buildBogmirePbrProp(variant: number): THREE.Group {
   return g;
 }
 
-/** New Mojave (RESEARCH 2.6): stratified sandstone mesas, curved ribbed Saguaro cacti, and sculpted desert beast skulls. */
+/** New Mojave (1:1 mojave-4 VGMaps): low golden-ochre desert boulders, desert cacti & bleached skulls on the desert floor. */
 export function buildNewMojavePbrProp(variant: number): THREE.Group {
   const g = new THREE.Group();
   const sandPbr = createPlanetGroundPbr('newMojave');
   const rock = new THREE.MeshStandardMaterial({
-    color: 0xb4531b, normalMap: sandPbr.normalMap, normalScale: new THREE.Vector2(1.4, 1.4), roughness: 0.92, metalness: 0.06,
+    color: 0x9e6010, normalMap: sandPbr.normalMap, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.92, metalness: 0.05,
   });
   const strata = new THREE.MeshStandardMaterial({
-    color: 0x8c3b14, normalMap: sandPbr.normalMap, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 0.95, metalness: 0.05,
+    color: 0x7c480a, normalMap: sandPbr.normalMap, normalScale: new THREE.Vector2(1.4, 1.4), roughness: 0.95, metalness: 0.04,
   });
-  const cactusMat = new THREE.MeshStandardMaterial({ color: 0x1f6e34, roughness: 0.78, metalness: 0.04 });
+  const cactusMat = new THREE.MeshStandardMaterial({ color: 0x246b2c, roughness: 0.78, metalness: 0.04 });
   const bone = new THREE.MeshStandardMaterial({ color: 0xe7dfd1, roughness: 0.68, metalness: 0.05 });
   const darkSocket = new THREE.MeshStandardMaterial({ color: 0x1e1410, roughness: 0.95 });
 
   if (variant % 3 === 0) {
-    // Stratified sandstone mesa butte (LatheGeometry stepped canyon formation)
-    const mesaPts = [
-      new THREE.Vector2(4.8, 0), new THREE.Vector2(4.2, 6), new THREE.Vector2(3.6, 6.6),
-      new THREE.Vector2(3.5, 13), new THREE.Vector2(2.8, 14.2), new THREE.Vector2(2.6, 18.2), new THREE.Vector2(0.1, 18.5),
-    ];
-    g.add(new THREE.Mesh(new THREE.LatheGeometry(mesaPts, 9), rock));
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(3.55, 3.65, 1.4, 9), strata);
-    band.position.y = 10.5;
-    g.add(band);
+    // Low flat golden-ochre desert boulder outcrop (never a tall cartoon egg pillar!)
+    const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2, 1), rock);
+    boulder.scale.set(1.45, 0.55, 1.25);
+    boulder.position.y = 1.2;
+    g.add(boulder);
+    const sub = new THREE.Mesh(new THREE.DodecahedronGeometry(1.8, 0), strata);
+    sub.scale.set(1.3, 0.5, 1.1);
+    sub.position.set(2.4, 0.7, 1.1);
+    g.add(sub);
   } else if (variant % 3 === 1) {
-    // Curved ribbed Saguaro cactus on a rocky desert outcrop (TubeGeometry arms)
-    const base = new THREE.Mesh(new THREE.DodecahedronGeometry(3.1, 1), rock);
-    base.scale.set(1.1, 3.2, 1.0);
-    base.position.y = 7.2;
+    // Desert Saguaro cactus on low sand mound
+    const base = new THREE.Mesh(new THREE.DodecahedronGeometry(2.2, 1), rock);
+    base.scale.set(1.3, 0.42, 1.2);
+    base.position.y = 0.6;
     g.add(base);
-    g.add(tube([[0, 14.2, 0], [0.1, 17.8, 0], [0, 21.8, 0]], 0.62, cactusMat, 10));
-    g.add(tube([[0, 16.6, 0], [-1.5, 16.9, 0.1], [-1.7, 18.6, 0.1], [-1.6, 20.2, 0.1]], 0.42, cactusMat, 10));
-    g.add(tube([[0, 17.5, 0], [1.4, 17.9, -0.1], [1.6, 19.6, -0.1], [1.5, 21.0, -0.1]], 0.4, cactusMat, 10));
+    g.add(tube([[0, 0.8, 0], [0.1, 3.6, 0], [0, 6.4, 0]], 0.55, cactusMat, 10));
+    g.add(tube([[0, 2.8, 0], [-1.3, 3.1, 0.1], [-1.5, 4.6, 0.1], [-1.4, 5.8, 0.1]], 0.36, cactusMat, 10));
+    g.add(tube([[0, 3.4, 0], [1.2, 3.7, -0.1], [1.4, 5.1, -0.1], [1.3, 6.1, -0.1]], 0.35, cactusMat, 10));
   } else {
-    // Sculpted bleached desert beast skull (rounded cranium, snout, eye sockets, curved TubeGeometry horns — zero cubes!)
-    const mound = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2, 1), strata);
-    mound.scale.set(1.2, 3.1, 1.1);
-    mound.position.y = 7.2;
+    // Bleached desert beast skull resting naturally on the desert sand
+    const mound = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4, 1), strata);
+    mound.scale.set(1.3, 0.38, 1.2);
+    mound.position.y = 0.6;
     g.add(mound);
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(1.55, 14, 12), bone);
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(1.45, 14, 12), bone);
     cranium.scale.set(1.05, 0.85, 1.15);
-    cranium.position.set(0, 16.0, -0.2);
+    cranium.position.set(0, 1.9, -0.2);
     g.add(cranium);
-    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.15, 2.2, 10), bone);
+    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.05, 2.0, 10), bone);
     snout.rotation.x = Math.PI / 2;
-    snout.position.set(0, 15.6, 1.35);
+    snout.position.set(0, 1.5, 1.25);
     g.add(snout);
     for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 8), darkSocket);
-      eye.position.set(s * 0.78, 16.1, 0.85);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), darkSocket);
+      eye.position.set(s * 0.72, 2.0, 0.8);
       g.add(eye);
-      g.add(tube([[s * 1.1, 16.4, -0.2], [s * 2.5, 17.1, 0.2], [s * 3.1, 18.6, 0.7]], 0.28, bone, 10));
+      g.add(tube([[s * 1.0, 2.2, -0.2], [s * 2.3, 2.8, 0.2], [s * 2.9, 4.1, 0.7]], 0.24, bone, 10));
     }
   }
   return g;

@@ -28,6 +28,7 @@ export class IsoCamera {
   private readonly shakeScratch = new THREE.Vector3();
   private hasFollowed = false;
   private trauma = 0;
+  private overviewTarget: THREE.Vector3 | null = null;
 
   constructor(
     private aspect: number,
@@ -72,6 +73,31 @@ export class IsoCamera {
     this.trauma = Math.min(1.0, this.trauma + amount);
   }
 
+  /** Lock isometric camera to a wide-angle full-track overview (used for map/designer captures). */
+  setOverview(target: THREE.Vector3 | null, viewHeight?: number): void {
+    this.overviewTarget = target ? target.clone() : null;
+    this.viewHeight = target && viewHeight ? viewHeight : this.baseViewHeight;
+    this.resize(this.aspect);
+    if (this.overviewTarget) {
+      this.camera.position.copy(this.overviewTarget).add(this.offset);
+      this.camera.lookAt(this.overviewTarget);
+    }
+  }
+
+  /** Frame an entire Three.js track group in orthographic isometric overview. */
+  setOverviewFromObject(obj: THREE.Object3D | null, padding = 1.15): void {
+    if (!obj) { this.setOverview(null); return; }
+    const box = new THREE.Box3().setFromObject(obj);
+    const center = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+    const isoW = (size.x + size.z) * 0.7071;
+    const isoH = (size.x + size.z) * 0.7071 * Math.sin(ISO_ELEVATION) + size.y;
+    const viewH = Math.max(isoH, isoW / Math.max(0.5, this.aspect)) * padding;
+    this.setOverview(center, viewH);
+  }
+
   resize(aspect: number): void {
     const safeAspect = Math.max(0.35, Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 9);
     this.aspect = safeAspect;
@@ -89,6 +115,11 @@ export class IsoCamera {
 
   /** Follow the player: smooth velocity look-ahead + exponential damping across iso/cinematic/chase modes. */
   follow(pos: THREE.Vector3, vel?: THREE.Vector3, snap = false, dt = 1 / 60, heading = 0, isBoost = false): void {
+    if (this.overviewTarget) {
+      this.camera.position.copy(this.overviewTarget).add(this.offset);
+      this.camera.lookAt(this.overviewTarget);
+      return;
+    }
     const clampedDt = Math.max(0, Math.min(dt, 0.1));
     if (vel) {
       if (!this.hasFollowed || snap) this.smoothedVel.copy(vel);

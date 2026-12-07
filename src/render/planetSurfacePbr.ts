@@ -26,35 +26,37 @@ export function createPlanetGroundPbr(planet: OtherPlanet): PlanetPbrSet {
   mg.fillStyle = '#181818'; mg.fillRect(0, 0, size, size);
 
   if (planet === 'drakonis') {
-    ag.fillStyle = '#130c22'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#c8c8c8'; rg.fillRect(0, 0, size, size);
-    for (let i = 0; i < 90; i++) {
-      const cx = rng() * size, cy = rng() * size, r = (8 + rng() * 26) * s;
-      ag.fillStyle = rng() > 0.5 ? 'rgba(44, 24, 78, 0.34)' : 'rgba(10, 6, 20, 0.42)';
+    // Near-black SNES Drakonis obsidian void with subtle dark-violet craters (drakonis-4 VGMaps!)
+    ag.fillStyle = '#07050d'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#d8d8d8'; rg.fillRect(0, 0, size, size);
+    for (let i = 0; i < 65; i++) {
+      const cx = rng() * size, cy = rng() * size, r = (6 + rng() * 18) * s;
+      ag.fillStyle = rng() > 0.5 ? 'rgba(26, 15, 48, 0.36)' : 'rgba(5, 3, 12, 0.5)';
       ag.beginPath(); ag.arc(cx, cy, r, 0, Math.PI * 2); ag.fill();
-      hg.fillStyle = rng() > 0.5 ? 'rgba(160,160,160,0.3)' : 'rgba(65,65,65,0.3)';
+      hg.fillStyle = rng() > 0.5 ? 'rgba(145,145,145,0.22)' : 'rgba(85,85,85,0.22)';
       hg.beginPath(); hg.arc(cx, cy, r, 0, Math.PI * 2); hg.fill();
     }
   } else if (planet === 'bogmire') {
-    // Vibrant royal-blue SNES Bogmire swamp water with sparkling bright-blue ripples (bogmire_2.png)
-    ag.fillStyle = '#071b82'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#242424'; rg.fillRect(0, 0, size, size);
-    mg.fillStyle = '#525252'; mg.fillRect(0, 0, size, size);
-    for (let i = 0; i < 160; i++) {
-      const cx = rng() * size, cy = rng() * size, rx = (6 + rng() * 22) * s, ry = (3 + rng() * 8) * s;
-      ag.fillStyle = rng() > 0.45 ? 'rgba(56, 130, 246, 0.52)' : 'rgba(6, 18, 92, 0.55)';
-      ag.beginPath(); ag.ellipse(cx, cy, rx, ry, rng() * 0.3, 0, Math.PI * 2); ag.fill();
-      hg.fillStyle = rng() > 0.5 ? 'rgba(155,155,155,0.24)' : 'rgba(95,95,95,0.24)';
+    // Calm, deep solid royal-navy SNES Bogmire swamp water with subtle ripples (bogmire-5 VGMaps!)
+    ag.fillStyle = '#050f64'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#282828'; rg.fillRect(0, 0, size, size);
+    mg.fillStyle = '#383838'; mg.fillRect(0, 0, size, size);
+    for (let i = 0; i < 90; i++) {
+      const cx = rng() * size, cy = rng() * size, rx = (6 + rng() * 18) * s, ry = (2 + rng() * 5) * s;
+      ag.fillStyle = rng() > 0.5 ? 'rgba(14, 34, 145, 0.42)' : 'rgba(3, 8, 62, 0.45)';
+      ag.beginPath(); ag.ellipse(cx, cy, rx, ry, 0.12, 0, Math.PI * 2); ag.fill();
+      hg.fillStyle = rng() > 0.5 ? 'rgba(140,140,140,0.16)' : 'rgba(110,110,110,0.16)';
       hg.beginPath(); hg.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); hg.fill();
     }
   } else if (planet === 'newMojave') {
-    ag.fillStyle = '#a8531b'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#dcdcdc'; rg.fillRect(0, 0, size, size);
-    for (let i = 0; i < 85; i++) {
-      const cx = rng() * size, cy = rng() * size, rx = (12 + rng() * 34) * s, ry = (5 + rng() * 14) * s;
-      ag.fillStyle = rng() > 0.5 ? 'rgba(196, 114, 48, 0.32)' : 'rgba(116, 48, 16, 0.34)';
+    // Warm golden-ochre SNES New Mojave desert floor (mojave-4 VGMaps — amber-ochre, never red terracotta!)
+    ag.fillStyle = '#a8680e'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#e0e0e0'; rg.fillRect(0, 0, size, size);
+    for (let i = 0; i < 75; i++) {
+      const cx = rng() * size, cy = rng() * size, rx = (10 + rng() * 28) * s, ry = (4 + rng() * 10) * s;
+      ag.fillStyle = rng() > 0.5 ? 'rgba(196, 130, 26, 0.28)' : 'rgba(130, 74, 8, 0.28)';
       ag.beginPath(); ag.ellipse(cx, cy, rx, ry, -0.35, 0, Math.PI * 2); ag.fill();
-      hg.fillStyle = rng() > 0.5 ? 'rgba(175,175,175,0.26)' : 'rgba(72,72,72,0.26)';
+      hg.fillStyle = rng() > 0.5 ? 'rgba(155,155,155,0.2)' : 'rgba(95,95,95,0.2)';
       hg.beginPath(); hg.ellipse(cx, cy, rx, ry, -0.35, 0, Math.PI * 2); hg.fill();
     }
   } else if (planet === 'nho') {
@@ -68,32 +70,28 @@ export function createPlanetGroundPbr(planet: OtherPlanet): PlanetPbrSet {
       hg.beginPath(); hg.ellipse(cx, cy, rx, ry, 0.25, 0, Math.PI * 2); hg.fill();
     }
   } else {
-    ag.fillStyle = '#1b1110'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#c4c4c4'; rg.fillRect(0, 0, size, size);
+    // Deep, rich blood-crimson SNES Inferno molten sea (inferno-3 VGMaps — clean solid crimson, zero zebra stripes!)
+    ag.fillStyle = '#7c0a0a'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#525252'; rg.fillRect(0, 0, size, size);
     [emiC, eg] = mkCanvas(size);
-    eg.fillStyle = '#000000'; eg.fillRect(0, 0, size, size);
+    eg.fillStyle = '#3a0404'; eg.fillRect(0, 0, size, size);
 
-    for (let i = 0; i < 70; i++) {
-      const cx = rng() * size, cy = rng() * size, r = (8 + rng() * 24) * s;
-      ag.fillStyle = rng() > 0.5 ? 'rgba(42, 22, 18, 0.45)' : 'rgba(14, 8, 8, 0.5)';
-      ag.beginPath(); ag.arc(cx, cy, r, 0, Math.PI * 2); ag.fill();
-      hg.fillStyle = 'rgba(185,185,185,0.35)';
-      hg.beginPath(); hg.arc(cx, cy, r, 0, Math.PI * 2); hg.fill();
+    for (let i = 0; i < 80; i++) {
+      const cx = rng() * size, cy = rng() * size, rx = (10 + rng() * 28) * s, ry = (6 + rng() * 16) * s;
+      ag.fillStyle = rng() > 0.45 ? 'rgba(155, 22, 16, 0.34)' : 'rgba(72, 6, 6, 0.42)';
+      ag.beginPath(); ag.ellipse(cx, cy, rx, ry, rng() * Math.PI, 0, Math.PI * 2); ag.fill();
+      eg.fillStyle = rng() > 0.5 ? 'rgba(120, 14, 8, 0.3)' : 'rgba(42, 2, 2, 0.3)';
+      eg.beginPath(); eg.ellipse(cx, cy, rx, ry, rng() * Math.PI, 0, Math.PI * 2); eg.fill();
+      hg.fillStyle = rng() > 0.5 ? 'rgba(150,150,150,0.2)' : 'rgba(105,105,105,0.2)';
+      hg.beginPath(); hg.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); hg.fill();
     }
-    for (let i = 0; i < 18; i++) {
-      let x = rng() * size, y = rng() * size;
-      ag.strokeStyle = '#ff5200'; ag.lineWidth = (4 + rng() * 6) * s;
-      eg.strokeStyle = '#ff6a00'; eg.lineWidth = (3.5 + rng() * 5.5) * s;
-      hg.strokeStyle = '#202020'; hg.lineWidth = (6 + rng() * 6) * s;
-      rg.strokeStyle = '#303030'; rg.lineWidth = (4 + rng() * 5) * s;
-      ag.beginPath(); eg.beginPath(); hg.beginPath(); rg.beginPath();
-      ag.moveTo(x, y); eg.moveTo(x, y); hg.moveTo(x, y); rg.moveTo(x, y);
-      for (let seg = 0; seg < 4; seg++) {
-        x += (rng() - 0.5) * 90 * s;
-        y += (rng() - 0.5) * 90 * s;
-        ag.lineTo(x, y); eg.lineTo(x, y); hg.lineTo(x, y); rg.lineTo(x, y);
-      }
-      ag.stroke(); eg.stroke(); hg.stroke(); rg.stroke();
+    // Subtle tiny molten embers scattered across the crimson sea
+    for (let i = 0; i < 36; i++) {
+      const cx = rng() * size, cy = rng() * size, r = (1.5 + rng() * 2.5) * s;
+      ag.fillStyle = 'rgba(255, 110, 30, 0.55)';
+      ag.beginPath(); ag.arc(cx, cy, r, 0, Math.PI * 2); ag.fill();
+      eg.fillStyle = 'rgba(220, 65, 10, 0.45)';
+      eg.beginPath(); eg.arc(cx, cy, r, 0, Math.PI * 2); eg.fill();
     }
   }
 
@@ -130,13 +128,20 @@ export function createPlanetWallPbr(planet: OtherPlanet): PlanetPbrSet {
   aog.fillStyle = '#ececec'; aog.fillRect(0, 0, size, size);
 
   if (planet === 'drakonis') {
-    ag.fillStyle = '#323f5c'; ag.fillRect(0, 0, size, size);
-    rg.fillStyle = '#707070'; rg.fillRect(0, 0, size, size);
-    mg.fillStyle = '#505050'; mg.fillRect(0, 0, size, size);
-    for (let x = 0; x < size; x += Math.round(24 * s)) {
-      ag.fillStyle = '#47597d'; ag.fillRect(x, 0, 10 * s, size);
-      hg.fillStyle = '#c8c8c8'; hg.fillRect(x, 0, 10 * s, size);
-      aog.fillStyle = '#606060'; aog.fillRect(x + 12 * s, 0, 6 * s, size);
+    // Distinctive SNES Drakonis teal/steel-blue vertical organic bio-metal ribs (drakonis-4 VGMaps!)
+    ag.fillStyle = '#183854'; ag.fillRect(0, 0, size, size);
+    rg.fillStyle = '#686868'; rg.fillRect(0, 0, size, size);
+    mg.fillStyle = '#555555'; mg.fillRect(0, 0, size, size);
+    for (let x = 0; x < size; x += Math.round(20 * s)) {
+      ag.fillStyle = '#2e6a94'; ag.fillRect(x, 0, 9 * s, size);
+      ag.fillStyle = '#0d1e2e'; ag.fillRect(x + 10 * s, 0, 5 * s, size);
+      hg.fillStyle = '#d4d4d4'; hg.fillRect(x, 0, 9 * s, size);
+      aog.fillStyle = '#505050'; aog.fillRect(x + 10 * s, 0, 5 * s, size);
+    }
+    // Iconic small glowing crimson wall eye-ports
+    for (let x = Math.round(48 * s); x < size; x += Math.round(96 * s)) {
+      ag.fillStyle = '#b91c1c';
+      ag.beginPath(); ag.arc(x, size * 0.52, 6 * s, 0, Math.PI * 2); ag.fill();
     }
   } else if (planet === 'bogmire') {
     // SNES Bogmire warm ochre-brown striated mud cliff wall (matching bogmire_2.png!)

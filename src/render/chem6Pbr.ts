@@ -294,25 +294,25 @@ export function createChem6GroundPbr2K(): FullPbrSet {
   const [metC, mg] = mkCanvas(size);
   const [aoC, aog] = mkCanvas(size);
 
-  // Warm golden-mustard / ochre industrial canyon floor (1:1 snes-start-grid.png!)
-  ag.fillStyle = '#9c781e';
+  // Warm golden-mustard / ochre industrial basin floor (1:1 chem6-2 VGMaps — uniform ochre, zero checkerboard!)
+  ag.fillStyle = '#8a640e';
   ag.fillRect(0, 0, size, size);
   hg.fillStyle = '#808080';
   hg.fillRect(0, 0, size, size);
-  rg.fillStyle = '#d0d0d0';
+  rg.fillStyle = '#d8d8d8';
   rg.fillRect(0, 0, size, size);
-  mg.fillStyle = '#181818';
+  mg.fillStyle = '#141414';
   mg.fillRect(0, 0, size, size);
-  aog.fillStyle = '#ebebeb';
+  aog.fillStyle = '#f0f0f0';
   aog.fillRect(0, 0, size, size);
 
-  // Subtle weathered ochre/bronze geological rock patches
-  for (let i = 0; i < 48; i++) {
+  // Subtle organic ochre industrial sludge variation (no loud repeating grid seams!)
+  for (let i = 0; i < 42; i++) {
     const px = rng() * size;
     const py = rng() * size;
-    const rad = (18 + rng() * 54) * s;
+    const rad = (14 + rng() * 38) * s;
     const grad = ag.createRadialGradient(px, py, rad * 0.1, px, py, rad);
-    grad.addColorStop(0, i % 2 === 0 ? 'rgba(130, 96, 22, 0.36)' : 'rgba(182, 144, 44, 0.28)');
+    grad.addColorStop(0, i % 2 === 0 ? 'rgba(116, 82, 10, 0.28)' : 'rgba(164, 124, 24, 0.24)');
     grad.addColorStop(1, 'rgba(0,0,0,0)');
     ag.fillStyle = grad;
     ag.beginPath();
@@ -320,32 +320,19 @@ export function createChem6GroundPbr2K(): FullPbrSet {
     ag.fill();
   }
 
-  // Natural sandstone / weathered industrial grit
-  for (let i = 0; i < size * 4; i++) {
+  // Fine weathered industrial grit
+  for (let i = 0; i < size * 3; i++) {
     const x = rng() * size;
     const y = rng() * size;
-    const d = Math.floor((rng() - 0.5) * 28);
-    ag.fillStyle = `rgba(${Math.max(70, Math.min(210, 154 + d))},${Math.max(50, Math.min(170, 118 + d))},${Math.max(12, Math.min(60, 28 + (d >> 1)))},0.45)`;
+    const d = Math.floor((rng() - 0.5) * 20);
+    ag.fillStyle = `rgba(${Math.max(70, Math.min(195, 138 + d))},${Math.max(50, Math.min(155, 100 + d))},${Math.max(8, Math.min(40, 14 + (d >> 1)))},0.38)`;
     ag.fillRect(x, y, 2 * s, 2 * s);
-    const hv = Math.max(35, Math.min(220, 128 + d * 3));
+    const hv = Math.max(60, Math.min(195, 128 + d * 2));
     hg.fillStyle = `rgb(${hv},${hv},${hv})`;
     hg.fillRect(x, y, 2 * s, 2 * s);
   }
 
-  // Subtle recessed architectural basin joints (soft, never loud cartoon grid)
-  ag.strokeStyle = 'rgba(84, 58, 12, 0.42)';
-  ag.lineWidth = 2.0 * s;
-  hg.strokeStyle = '#3a3a3a';
-  hg.lineWidth = 2.5 * s;
-  aog.strokeStyle = '#666666';
-  aog.lineWidth = 3.0 * s;
-  for (const offset of [0, size / 2]) {
-    ag.beginPath(); ag.moveTo(offset, 0); ag.lineTo(offset, size); ag.moveTo(0, offset); ag.lineTo(size, offset); ag.stroke();
-    hg.beginPath(); hg.moveTo(offset, 0); hg.lineTo(offset, size); hg.moveTo(0, offset); hg.lineTo(size, offset); hg.stroke();
-    aog.beginPath(); aog.moveTo(offset, 0); aog.lineTo(offset, size); aog.moveTo(0, offset); aog.lineTo(size, offset); aog.stroke();
-  }
-
-  const normalC = heightToNormalCanvas(hgtC, 2.2);
+  const normalC = heightToNormalCanvas(hgtC, 1.6);
   cachedGround = {
     map: toTex(albC, 26, 26, true),
     normalMap: toTex(normalC, 26, 26, false),

@@ -48,6 +48,8 @@ export interface DebugApi {
   fireWeapon?(carIndex: number): void;
   /** toggle bloom postprocessing pass */
   setBloom?(enabled: boolean): void;
+  /** toggle wide-angle isometric full-track overview camera */
+  setOverviewCamera?(enabled: boolean, padding?: number): void;
   /** photo mode status query */
   photoMode?: { isActive: () => boolean; getSamples: () => number };
   /** screen bounding boxes of the 4 position badges for checking overlap */
@@ -344,6 +346,12 @@ export function buildDebugApi(ctx: DebugApiContext): DebugApi {
     },
     setBloom(enabled) {
       ctx.renderer.setBloom(enabled);
+    },
+    setOverviewCamera(enabled, padding = 1.15) {
+      const kit = enabled ? ctx.renderer.scene.getObjectByName('track-kit') ?? null : null;
+      if (enabled) ctx.renderer.scene.fog = null;
+      ctx.renderer.iso.setOverviewFromObject(kit, padding);
+      ctx.drawScene();
     },
     photoMode: {
       isActive: () => ctx.photoMode.isActive(),

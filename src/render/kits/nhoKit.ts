@@ -271,8 +271,9 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
   const curbMat = new THREE.MeshPhysicalMaterial({
     color: 0x3898f0, roughness: 0.14, metalness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.08, side: THREE.DoubleSide,
   });
+  // Dark charcoal-slate cliff wall under the bright blue scalloped ice rim (1:1 nho-5 VGMaps contrast!)
   const wallMat = new THREE.MeshStandardMaterial({
-    color: 0x0c4a9e, map: roadPbr.map, normalMap: roadPbr.normalMap, roughness: 0.25, metalness: 0.2, side: THREE.DoubleSide,
+    color: 0x121d2e, normalMap: roadPbr.normalMap, roughness: 0.45, metalness: 0.25, side: THREE.DoubleSide,
   });
   g.add(makeMesh(curbPos, curbUv, curbMat, false));
   g.add(makeMesh(wallPos, wallUv, wallMat, false));
