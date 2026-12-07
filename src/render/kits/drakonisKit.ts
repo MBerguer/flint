@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { type TrackGeometry } from '../../sim/track';
 import { createPlanetRoadPbr, mulberry32 } from '../planetPbr';
 import { createPlanetWallPbr } from '../planetSurfacePbr';
-import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitFrameOf } from './kitHelpers';
+import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitComputeOverpassMask, kitFrameOf } from './kitHelpers';
 import { createDrakonisRailGeo } from './railMeshes';
 
 const CURB_WIDTH = 0.55;
@@ -49,7 +49,9 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
 
   let nextS = 0;
   let idx = 0;
-  for (const s of track.samples) {
+  const overpassMask = kitComputeOverpassMask(track);
+  for (let siIdx = 0; siIdx < track.samples.length; siIdx++) {
+    const s = track.samples[siIdx]!;
     if (s.s < nextS || s.gap) continue;
     nextS = s.s + 2.25;
     idx++;
@@ -73,7 +75,7 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
         else spineMats.push(dummy.matrix.clone());
       }
 
-      if (s.z > 2.5) continue;
+      if (overpassMask[siIdx]) continue;
       const si = side === 1 ? 0 : 1;
       const top = f.z + CURB_HEIGHT - 0.25;
       kitAt(f, edge + side * 0.95, top * 0.46, p);
@@ -102,7 +104,7 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
   }
 
   const ribMat = new THREE.MeshStandardMaterial({
-    color: 0x265884, map: wallPbr.map, normalMap: wallPbr.normalMap,
+    color: 0x306a98, emissive: 0x10283d, emissiveIntensity: 0.42, map: wallPbr.map, normalMap: wallPbr.normalMap,
     roughness: 0.48, metalness: 0.45, flatShading: true,
   });
   const bumpMat = new THREE.MeshStandardMaterial({

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { type TrackGeometry } from '../../sim/track';
 import { createPlanetRoadPbr, heightToNormal, mkCanvas, mulberry32, toPbrTex, type PlanetPbrSet } from '../planetPbr';
 import { createPlanetWallPbr } from '../planetSurfacePbr';
-import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitFrameOf } from './kitHelpers';
+import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitComputeOverpassMask, kitFrameOf } from './kitHelpers';
 import { createMojaveArmoredClampGeo } from './railMeshes';
 
 const CURB_WIDTH = 0.6;
@@ -100,7 +100,9 @@ export function buildNewMojaveTrackKit(track: TrackGeometry): THREE.Group {
   const lastPos: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null];
 
   let nextS = 0;
-  for (const s of track.samples) {
+  const overpassMask = kitComputeOverpassMask(track);
+  for (let siIdx = 0; siIdx < track.samples.length; siIdx++) {
+    const s = track.samples[siIdx]!;
     if (s.s < nextS || s.gap) continue;
     nextS = s.s + 2.95;
     const f = kitFrameOf(s);
@@ -115,7 +117,7 @@ export function buildNewMojaveTrackKit(track: TrackGeometry): THREE.Group {
       dummy.updateMatrix();
       postMats.push(dummy.matrix.clone());
 
-      if (s.z > 2.5) continue;
+      if (overpassMask[siIdx]) continue;
       const si = side === 1 ? 0 : 1;
       const top = f.z + CURB_HEIGHT - 0.2;
       kitAt(f, edge + side * 1.15, top * 0.44, p);
@@ -143,8 +145,9 @@ export function buildNewMojaveTrackKit(track: TrackGeometry): THREE.Group {
   const cliffMat = new THREE.MeshStandardMaterial({
     map: camoWallPbr.map, normalMap: camoWallPbr.normalMap, roughness: 0.72, metalness: 0.42,
   });
+  // T3: Subtle golden-ochre/olive canyon base rock (replaces loud bright-orange skirt!)
   const ledgeMat = new THREE.MeshStandardMaterial({
-    color: 0xb85e24, normalMap: strataPbr.normalMap, roughness: 0.95, metalness: 0.04, flatShading: true,
+    color: 0x6b5218, normalMap: strataPbr.normalMap, roughness: 0.95, metalness: 0.04, flatShading: true,
   });
   const limeClampMat = new THREE.MeshStandardMaterial({
     vertexColors: true, emissive: 0x3f4c08, emissiveIntensity: 0.28, roughness: 0.34, metalness: 0.5,

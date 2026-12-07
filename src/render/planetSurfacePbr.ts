@@ -157,6 +157,13 @@ export function createPlanetWallPbr(planet: OtherPlanet): PlanetPbrSet {
       aog.fillStyle = rng() > 0.4 ? '#eaeaea' : '#4a4a4a';
       aog.fillRect(x, 0, w, size);
     }
+    // T3: Iconic SNES Bogmire wall drainage grates & Viking poster accents embedded in the mud cliff
+    ag.fillStyle = '#334155';
+    ag.beginPath(); ag.arc(size * 0.25, size * 0.56, 16 * s, 0, Math.PI * 2); ag.fill();
+    ag.strokeStyle = '#94a3b8'; ag.lineWidth = 3 * s; ag.stroke();
+    ag.fillStyle = '#facc15'; ag.fillRect(size * 0.68, size * 0.42, 24 * s, 32 * s);
+    ag.fillStyle = '#dc2626'; ag.fillRect(size * 0.68 + 3 * s, size * 0.42 + 4 * s, 18 * s, 10 * s);
+    ag.fillStyle = '#2563eb'; ag.fillRect(size * 0.68 + 3 * s, size * 0.42 + 16 * s, 18 * s, 12 * s);
   } else if (planet === 'newMojave') {
     // SNES New Mojave armored military olive-green & dark-brown camouflage cliff wall (matching mojave_1.png!)
     ag.fillStyle = '#2c3c14'; ag.fillRect(0, 0, size, size);

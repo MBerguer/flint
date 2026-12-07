@@ -6,6 +6,7 @@ import { type TrackGeometry, type TrackSample } from '../../sim/track';
 import { toThree } from '../coords';
 import { heightToNormal, mkCanvas, mulberry32, toPbrTex, type PlanetPbrSet } from '../planetPbr';
 import { createNhoIceArchGeo } from './railMeshes';
+import { kitComputeOverpassMask } from './kitHelpers';
 
 const CURB_WIDTH = 0.52;
 // Hide the flat rectangular curb under the sculpted scalloped ice arches (zoom_snes_nho.png!)
@@ -222,6 +223,7 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
   };
 
   const n = track.samples.length;
+  const overpassMask = kitComputeOverpassMask(track);
   for (let i = 0; i < n; i++) {
     const sa = track.samples[i]!;
     const sb = track.samples[(i + 1) % n]!;
@@ -239,6 +241,7 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
 
     // Low beveled glacial ice edge + deep blue faceted ice cliff backing
     const u0 = a.s.s / 6, u1 = b.s.s / 6;
+    const isOverpass = Boolean(overpassMask[i] && overpassMask[(i + 1) % n]);
     for (const side of [1, -1]) {
       const outA = side * (a.s.width / 2), inA = side * (a.s.width / 2 - CURB_WIDTH);
       const outB = side * (b.s.width / 2), inB = side * (b.s.width / 2 - CURB_WIDTH);
@@ -249,7 +252,6 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
         at(b, inB, b.z + CURB_HEIGHT, v[2]), at(b, inB, b.z, v[3]));
       pushUvQuad(curbUv, u0, u1, 0.5, 1);
 
-      const isOverpass = a.s.z > 2.5 && b.s.z > 2.5;
       const botA = isOverpass ? a.z - 2.0 : 0;
       const botB = isOverpass ? b.z - 2.0 : 0;
       quad(wallPos, at(a, outA, a.z + CURB_HEIGHT, v[0]), at(a, outA, botA, v[1]),
@@ -289,7 +291,8 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
   const lastIcePos: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null];
 
   let nextS = 0;
-  for (const s of track.samples) {
+  for (let siIdx = 0; siIdx < track.samples.length; siIdx++) {
+    const s = track.samples[siIdx]!;
     if (s.s < nextS || s.gap) continue;
     nextS = s.s + 2.3;
     const f = frameOf(s);
@@ -303,19 +306,19 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
       dummy.updateMatrix();
       archMatrices.push(dummy.matrix.clone());
 
-      if (s.z > 2.5) continue;
+      if (overpassMask[siIdx]) continue;
       const si = side === 1 ? 0 : 1;
       const top = f.z + CURB_HEIGHT - 0.1;
-      at(f, edge + side * 1.1, top * 0.48, p);
+      at(f, edge + side * 1.1, top * 0.22, p);
       const prev = lastIcePos[si];
       if (prev && Math.hypot(p.x - prev.x, p.z - prev.z) < 2.2) continue;
       lastIcePos[si] = p.clone();
 
-      // Faceted irregular glacial cliff block sitting flush below the road rim (never occluding cars!)
-      at(f, edge + side * 1.25, top * 0.44, p);
+      // T3: Faceted blue glacial crystal skirt hugging the LOWER cliff foot so the dark charcoal wall shines above (1:1 SNES Nho!)
+      at(f, edge + side * 1.35, top * 0.2, p);
       dummy.position.set(p.x, p.y, p.z);
       dummy.rotation.set((rng() - 0.5) * 0.22, rng() * Math.PI * 2, (rng() - 0.5) * 0.22);
-      dummy.scale.set(1.55 + rng() * 0.75, top * (0.42 + rng() * 0.06), 1.45 + rng() * 0.7);
+      dummy.scale.set(1.45 + rng() * 0.65, top * (0.22 + rng() * 0.06), 1.4 + rng() * 0.6);
       dummy.updateMatrix();
       iceMatrices.push(dummy.matrix.clone());
 

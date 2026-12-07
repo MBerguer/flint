@@ -90,6 +90,36 @@ export function kitBuildStartLine(track: TrackGeometry, curbWidth: number): THRE
   return m;
 }
 
+/**
+ * Returns a per-sample mask (1 = true overpass bridge crossing over another road segment, 0 = solid ground/hill).
+ * Prevents hills and mountain bumps (z > 2.5) from getting hollow windows underneath them!
+ */
+export function kitComputeOverpassMask(track: TrackGeometry): Uint8Array {
+  const n = track.samples.length;
+  const raw = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = track.samples[i]!;
+    if (a.z <= 2.5 || a.gap) continue;
+    for (let j = 0; j < n; j += 3) {
+      const dIdx = Math.min(Math.abs(i - j), n - Math.abs(i - j));
+      if (dIdx < 48) continue;
+      const b = track.samples[j]!;
+      if (b.z >= a.z - 2.0) continue;
+      if (Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y) < 18) {
+        raw[i] = 1;
+        break;
+      }
+    }
+  }
+  // Dilate by ±6 samples for clean bridge clearance
+  const mask = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    if (!raw[i]) continue;
+    for (let k = -6; k <= 6; k++) mask[(i + k + n) % n] = 1;
+  }
+  return mask;
+}
+
 /** Builds road, curb, and cliff-backing meshes along the track spine using planet-specific dimensions & UV scales. */
 export function kitBuildSpineMeshes(
   track: TrackGeometry,
@@ -106,6 +136,7 @@ export function kitBuildSpineMeshes(
   const wallPos: number[] = [], wallUv: number[] = [];
   const v = Array.from({ length: 4 }, () => new THREE.Vector3());
   const n = track.samples.length;
+  const overpassMask = kitComputeOverpassMask(track);
 
   for (let i = 0; i < n; i++) {
     const sa = track.samples[i]!;
@@ -121,6 +152,7 @@ export function kitBuildSpineMeshes(
     for (const pt of [v[0]!, v[1]!, v[2]!, v[0]!, v[2]!, v[3]!]) roadUv.push(pt.x / roadUvScale, -pt.z / roadUvScale);
 
     const u0 = a.s.s / wallUvScale, u1 = b.s.s / wallUvScale;
+    const isOverpass = Boolean(overpassMask[i] && overpassMask[(i + 1) % n]);
     for (const side of [1, -1]) {
       const outA = side * (a.s.width / 2), inA = side * (a.s.width / 2 - curbWidth);
       const outB = side * (b.s.width / 2), inB = side * (b.s.width / 2 - curbWidth);
@@ -131,7 +163,6 @@ export function kitBuildSpineMeshes(
         kitAt(b, inB, b.z + curbHeight, v[2]), kitAt(b, inB, b.z, v[3]));
       kitUvQuad(curbUv, u0, u1, 0.5, 1);
 
-      const isOverpass = a.s.z > 2.5 && b.s.z > 2.5;
       const botA = isOverpass ? a.z - 2.0 : 0;
       const botB = isOverpass ? b.z - 2.0 : 0;
       kitQuad(wallPos, kitAt(a, outA, a.z + curbHeight, v[0]), kitAt(a, outA, botA, v[1]),

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { type TrackGeometry } from '../../sim/track';
 import { createPlanetRoadPbr, mulberry32 } from '../planetPbr';
 import { createPlanetWallPbr } from '../planetSurfacePbr';
-import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitFrameOf } from './kitHelpers';
+import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitComputeOverpassMask, kitFrameOf } from './kitHelpers';
 import { createInfernoCurvedHornGeo } from './railMeshes';
 
 const CURB_WIDTH = 0.6;
@@ -46,7 +46,9 @@ export function buildInfernoTrackKit(track: TrackGeometry): THREE.Group {
   const lastPos: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null];
 
   let nextS = 0;
-  for (const s of track.samples) {
+  const overpassMask = kitComputeOverpassMask(track);
+  for (let siIdx = 0; siIdx < track.samples.length; siIdx++) {
+    const s = track.samples[siIdx]!;
     if (s.s < nextS || s.gap) continue;
     nextS = s.s + 2.32;
     const f = kitFrameOf(s);
@@ -61,7 +63,7 @@ export function buildInfernoTrackKit(track: TrackGeometry): THREE.Group {
       dummy.updateMatrix();
       toothMats.push(dummy.matrix.clone());
 
-      if (s.z > 2.5) continue;
+      if (overpassMask[siIdx]) continue;
       const si = side === 1 ? 0 : 1;
       const top = f.z + CURB_HEIGHT - 0.25;
       kitAt(f, edge + side * 1.35, top * 0.35, p);

@@ -11,6 +11,7 @@ import { buildNewMojaveTrackKit } from './kits/newMojaveKit';
 import { buildBogmireTrackKit } from './kits/bogmireKit';
 import { buildDrakonisTrackKit } from './kits/drakonisKit';
 import { buildInfernoTrackKit } from './kits/infernoKit';
+import { kitComputeOverpassMask } from './kits/kitHelpers';
 import { DRAKONIS_KIT, BOGMIRE_KIT, NEW_MOJAVE_KIT, NHO_KIT, INFERNO_KIT } from './trackStyles';
 
 export type { TrackKitStyle } from './trackStyles';
@@ -93,24 +94,26 @@ function quad(out: number[], a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector
 }
 
 /** Calls `fn` for consecutive non-gap sample pairs. */
-function eachSpan(track: TrackGeometry, fn: (a: Frame, b: Frame) => void): void {
+function eachSpan(track: TrackGeometry, fn: (a: Frame, b: Frame, i: number, nextI: number) => void): void {
   const n = track.samples.length;
   for (let i = 0; i < n; i++) {
+    const nextI = (i + 1) % n;
     const sa = track.samples[i]!;
-    const sb = track.samples[(i + 1) % n]!;
+    const sb = track.samples[nextI]!;
     if (sa.gap || sb.gap) continue;
-    fn(frameOf(sa), frameOf(sb));
+    fn(frameOf(sa), frameOf(sb), i, nextI);
   }
 }
 
 /** Calls `fn` every `step` world units along the track, skipping gaps. */
-function everyStep(track: TrackGeometry, step: number, fn: (f: Frame, k: number) => void): void {
+function everyStep(track: TrackGeometry, step: number, fn: (f: Frame, k: number, idx: number) => void): void {
   let next = 0;
   let k = 0;
-  for (const s of track.samples) {
+  for (let idx = 0; idx < track.samples.length; idx++) {
+    const s = track.samples[idx]!;
     if (s.s < next) continue;
     next = s.s + step;
-    if (!s.gap) fn(frameOf(s), k++);
+    if (!s.gap) fn(frameOf(s), k++, idx);
   }
 }
 
@@ -156,9 +159,11 @@ function buildCurbsAndWalls(track: TrackGeometry): THREE.Group {
   const pushUvQuad = (out: number[], u0: number, u1: number, v0: number, v1: number) => {
     out.push(u0, v0, u0, v1, u1, v1, u0, v0, u1, v1, u1, v0);
   };
-  eachSpan(track, (a, b) => {
+  const overpassMask = kitComputeOverpassMask(track);
+  eachSpan(track, (a, b, i, nextI) => {
     const u0 = a.s.s / 4;
     const u1 = b.s.s / 4;
+    const isOverpass = Boolean(overpassMask[i] && overpassMask[nextI]);
     for (const side of [1, -1]) {
       const outer = (f: Frame) => side * (f.s.width / 2);
       const inner = (f: Frame) => side * (f.s.width / 2 - CURB_WIDTH);
@@ -170,8 +175,7 @@ function buildCurbsAndWalls(track: TrackGeometry): THREE.Group {
       quad(curb, at(a, inner(a), a.z, v[0]), at(a, inner(a), a.z + CURB_HEIGHT, v[1]),
         at(b, inner(b), b.z + CURB_HEIGHT, v[2]), at(b, inner(b), b.z, v[3]));
       pushUvQuad(curbUv, u0, u1, 0.5, 1);
-      // cliff wall: solid cliff down to ground on normal road, sleek 1.8-unit steel bridge deck on elevated overpasses
-      const isOverpass = a.s.z > 2.5 && b.s.z > 2.5;
+      // cliff wall: solid cliff down to ground on normal road & hills, sleek 1.8-unit steel bridge deck ONLY on real overpasses
       const wallBottomA = isOverpass ? a.z - 1.8 : 0;
       const wallBottomB = isOverpass ? b.z - 1.8 : 0;
       quad(wall, at(a, outer(a), a.z + CURB_HEIGHT, v[0]), at(a, outer(a), wallBottomA, v[1]),
@@ -246,8 +250,9 @@ function buildChem6Columns(track: TrackGeometry): THREE.Group {
   const p = new THREE.Vector3();
   const lastCanPos: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null];
   let colIdx = 0;
-  everyStep(track, step, (f) => {
-    if (f.s.z > 2.5) return;
+  const overpassMask = kitComputeOverpassMask(track);
+  everyStep(track, step, (f, _k, idx) => {
+    if (overpassMask[idx]) return;
     colIdx++;
     for (const side of [1, -1]) {
       const sideIdx = side === 1 ? 0 : 1;

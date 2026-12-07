@@ -11,6 +11,7 @@ import {
   buildNewMojavePbrProp,
   buildNhoPbrProp,
 } from './planetProps';
+import { buildWideFieldScenery } from './wideFieldProps';
 
 export interface WorldSceneryHandle {
   group: THREE.Group;
@@ -34,8 +35,10 @@ export function buildPlanetWorldScenery(planet: PlanetType, track: TrackGeometry
   const group = new THREE.Group();
   group.name = `world-scenery-${planet}`;
 
+  // T2: Populate wide-field instanced SNES background scenery across ALL 6 planets (including Chem VI!)
+  group.add(buildWideFieldScenery(planet, track));
+
   if (planet === 'chem6') {
-    // Chem VI uses authentic 1:1 SNES architecture (silver cylinders, bronze pillars, armored turrets) — no neon silos
     return { group, update(): void {} };
   }
 

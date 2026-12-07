@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { type TrackGeometry } from '../../sim/track';
 import { createPlanetRoadPbr, mulberry32 } from '../planetPbr';
 import { createPlanetWallPbr } from '../planetSurfacePbr';
-import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitFrameOf } from './kitHelpers';
+import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitComputeOverpassMask, kitFrameOf } from './kitHelpers';
 import { createBogmireSpikedClampGeo } from './railMeshes';
 
 const CURB_WIDTH = 0.62;
@@ -46,7 +46,9 @@ export function buildBogmireTrackKit(track: TrackGeometry): THREE.Group {
   const lastPos: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null];
 
   let nextS = 0;
-  for (const s of track.samples) {
+  const overpassMask = kitComputeOverpassMask(track);
+  for (let siIdx = 0; siIdx < track.samples.length; siIdx++) {
+    const s = track.samples[siIdx]!;
     if (s.s < nextS || s.gap) continue;
     nextS = s.s + 2.4;
     const f = kitFrameOf(s);
@@ -67,7 +69,7 @@ export function buildBogmireTrackKit(track: TrackGeometry): THREE.Group {
       dummy.updateMatrix();
       rootMats.push(dummy.matrix.clone());
 
-      if (s.z > 2.5) continue;
+      if (overpassMask[siIdx]) continue;
       const si = side === 1 ? 0 : 1;
       const top = f.z + CURB_HEIGHT - 0.25;
       kitAt(f, edge + side * 1.15, top * 0.42, p);
@@ -82,11 +84,11 @@ export function buildBogmireTrackKit(track: TrackGeometry): THREE.Group {
       dummy.updateMatrix();
       mudMats.push(dummy.matrix.clone());
 
-      if (rng() > 0.35) {
-        kitAt(f, edge + side * (2.3 + rng() * 0.9), 1.2 + rng() * 1.4, p);
+      if (rng() > 0.72) {
+        kitAt(f, edge + side * (2.3 + rng() * 0.9), 1.0 + rng() * 1.0, p);
         dummy.position.set(p.x, p.y, p.z);
         dummy.rotation.set(rng(), rng() * Math.PI * 2, rng());
-        dummy.scale.set(1.5 + rng() * 1.0, 1.1 + rng() * 0.8, 1.4 + rng() * 0.8);
+        dummy.scale.set(1.1 + rng() * 0.7, 0.8 + rng() * 0.5, 1.1 + rng() * 0.6);
         dummy.updateMatrix();
         mossRockMats.push(dummy.matrix.clone());
       }
