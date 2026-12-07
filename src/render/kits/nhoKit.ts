@@ -6,7 +6,7 @@ import { type TrackGeometry, type TrackSample } from '../../sim/track';
 import { toThree } from '../coords';
 import { heightToNormal, mkCanvas, mulberry32, toPbrTex, type PlanetPbrSet } from '../planetPbr';
 import { createNhoIceArchGeo } from './railMeshes';
-import { kitComputeOverpassMask } from './kitHelpers';
+import { kitComputeOverpassMask, kitPushGapEndCap } from './kitHelpers';
 
 const CURB_WIDTH = 0.52;
 // Hide the flat rectangular curb under the sculpted scalloped ice arches (zoom_snes_nho.png!)
@@ -225,9 +225,17 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
   const n = track.samples.length;
   const overpassMask = kitComputeOverpassMask(track);
   for (let i = 0; i < n; i++) {
+    const nextI = (i + 1) % n;
     const sa = track.samples[i]!;
-    const sb = track.samples[(i + 1) % n]!;
-    if (sa.gap || sb.gap) continue;
+    const sb = track.samples[nextI]!;
+    if (sa.gap || sb.gap) {
+      if (!sa.gap && sb.gap) {
+        kitPushGapEndCap(frameOf(sa), true, CURB_WIDTH, CURB_HEIGHT, 6, Boolean(overpassMask[i]), curbPos, curbUv, wallPos, wallUv);
+      } else if (sa.gap && !sb.gap) {
+        kitPushGapEndCap(frameOf(sb), false, CURB_WIDTH, CURB_HEIGHT, 6, Boolean(overpassMask[nextI]), curbPos, curbUv, wallPos, wallUv);
+      }
+      continue;
+    }
     const a = frameOf(sa);
     const b = frameOf(sb);
 

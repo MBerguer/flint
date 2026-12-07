@@ -120,6 +120,50 @@ export function kitComputeOverpassMask(track: TrackGeometry): Uint8Array {
   return mask;
 }
 
+/**
+ * Emits a solid transverse vertical cliff wall + curb end-caps at a jump gap edge (takeoff or landing),
+ * preventing the player from seeing inside the hollow road box at gaps.
+ */
+export function kitPushGapEndCap(
+  f: KitFrame,
+  facingForward: boolean,
+  curbWidth: number,
+  curbHeight: number,
+  wallUvScale: number,
+  isOverpass: boolean,
+  curbPos: number[],
+  curbUv: number[],
+  wallPos: number[],
+  wallUv: number[],
+): void {
+  const hw = f.s.width / 2;
+  const bot = isOverpass ? f.z - 2.0 : 0;
+  const d0 = facingForward ? -hw : hw;
+  const d1 = facingForward ? hw : -hw;
+  const v0 = kitAt(f, d0, f.z);
+  const v1 = kitAt(f, d0, bot);
+  const v2 = kitAt(f, d1, bot);
+  const v3 = kitAt(f, d1, f.z);
+  kitQuad(wallPos, v0, v1, v2, v3);
+  kitUvQuad(wallUv, 0, f.s.width / wallUvScale, 0, (f.z - bot) / wallUvScale);
+
+  // Seal the two side curb ends flush with the gap lip
+  for (const side of [1, -1]) {
+    const aD = side * (hw - curbWidth);
+    const bD = side * hw;
+    const c0 = facingForward ? Math.min(aD, bD) : Math.max(aD, bD);
+    const c1 = facingForward ? Math.max(aD, bD) : Math.min(aD, bD);
+    kitQuad(
+      curbPos,
+      kitAt(f, c0, f.z + curbHeight),
+      kitAt(f, c0, f.z),
+      kitAt(f, c1, f.z),
+      kitAt(f, c1, f.z + curbHeight),
+    );
+    kitUvQuad(curbUv, 0, curbWidth / wallUvScale, 0, 0.5);
+  }
+}
+
 /** Builds road, curb, and cliff-backing meshes along the track spine using planet-specific dimensions & UV scales. */
 export function kitBuildSpineMeshes(
   track: TrackGeometry,
@@ -139,9 +183,17 @@ export function kitBuildSpineMeshes(
   const overpassMask = kitComputeOverpassMask(track);
 
   for (let i = 0; i < n; i++) {
+    const nextI = (i + 1) % n;
     const sa = track.samples[i]!;
-    const sb = track.samples[(i + 1) % n]!;
-    if (sa.gap || sb.gap) continue;
+    const sb = track.samples[nextI]!;
+    if (sa.gap || sb.gap) {
+      if (!sa.gap && sb.gap) {
+        kitPushGapEndCap(kitFrameOf(sa), true, curbWidth, curbHeight, wallUvScale, Boolean(overpassMask[i]), curbPos, curbUv, wallPos, wallUv);
+      } else if (sa.gap && !sb.gap) {
+        kitPushGapEndCap(kitFrameOf(sb), false, curbWidth, curbHeight, wallUvScale, Boolean(overpassMask[nextI]), curbPos, curbUv, wallPos, wallUv);
+      }
+      continue;
+    }
     const a = kitFrameOf(sa);
     const b = kitFrameOf(sb);
     const hwA = a.s.width / 2 - curbWidth;

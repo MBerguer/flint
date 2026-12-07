@@ -11,7 +11,7 @@ import { buildNewMojaveTrackKit } from './kits/newMojaveKit';
 import { buildBogmireTrackKit } from './kits/bogmireKit';
 import { buildDrakonisTrackKit } from './kits/drakonisKit';
 import { buildInfernoTrackKit } from './kits/infernoKit';
-import { kitComputeOverpassMask } from './kits/kitHelpers';
+import { kitComputeOverpassMask, kitPushGapEndCap } from './kits/kitHelpers';
 import { DRAKONIS_KIT, BOGMIRE_KIT, NEW_MOJAVE_KIT, NHO_KIT, INFERNO_KIT } from './trackStyles';
 
 export type { TrackKitStyle } from './trackStyles';
@@ -183,6 +183,18 @@ function buildCurbsAndWalls(track: TrackGeometry): THREE.Group {
       pushUvQuad(wallUv, u0, u1, 0, (a.z + CURB_HEIGHT - wallBottomA) / 4);
     }
   });
+  // Seal transverse cliff end-caps at jump gap edges
+  const nSamples = track.samples.length;
+  for (let i = 0; i < nSamples; i++) {
+    const nextI = (i + 1) % nSamples;
+    const sa = track.samples[i]!;
+    const sb = track.samples[nextI]!;
+    if (!sa.gap && sb.gap) {
+      kitPushGapEndCap(frameOf(sa), true, CURB_WIDTH, CURB_HEIGHT, 4, Boolean(overpassMask[i]), curb, curbUv, wall, wallUv);
+    } else if (sa.gap && !sb.gap) {
+      kitPushGapEndCap(frameOf(sb), false, CURB_WIDTH, CURB_HEIGHT, 4, Boolean(overpassMask[nextI]), curb, curbUv, wall, wallUv);
+    }
+  }
   const g = new THREE.Group();
   const metalPbr = createChem6MetalPbr2K();
   const curbMat = new THREE.MeshStandardMaterial({
