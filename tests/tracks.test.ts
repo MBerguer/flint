@@ -127,6 +127,13 @@ describe('All 36 tracks flat X-intersection & racing trajectory audit', () => {
     const chem6_1 = all.find((t) => t.def.id === 'chem6-1')!;
     expect(angleDiffDeg(chem6_1.samples[0]!.heading, Math.PI)).toBeLessThan(1e-3);
 
+    // Every single one of the 36 SNES tracks starts heading NW (~180°) or NE (~90°), never SE/SW
+    for (const track of all) {
+      const deg = (((track.samples[0]!.heading * 180) / Math.PI) % 360 + 360) % 360;
+      const isNwOrNe = Math.abs(deg - 180) < 5 || Math.abs(deg - 90) < 5;
+      expect(isNwOrNe, `${track.def.id} start heading ${deg.toFixed(1)}° must be NW (180°) or NE (90°)`).toBe(true);
+    }
+
     for (const track of all) {
       const startHeading = track.samples[0]!.heading;
       for (const count of [4, 6] as const) {

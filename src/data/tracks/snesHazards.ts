@@ -217,22 +217,34 @@ export const SNES_TRACK_HAZARDS: Record<string, readonly SnesHazardSpec[]> = {
   ],
 };
 
+/** Tracks that were originally authored in SE/SW and flipped 180° in hills.ts to match SNES NW/NE direction. */
+const FLIPPED_TO_SNES_DIR = new Set([
+  'chem6-2', 'chem6-3', 'chem6-4',
+  'drakonis-1', 'drakonis-3', 'drakonis-4', 'drakonis-5',
+  'bogmire-1', 'bogmire-3', 'bogmire-5', 'bogmire-6',
+  'newMojave-1', 'newMojave-2', 'newMojave-3', 'newMojave-4', 'newMojave-5', 'newMojave-6', 'newMojave-7',
+  'nho-1', 'nho-2', 'nho-3', 'nho-4', 'nho-5', 'nho-6',
+  'inferno-1', 'inferno-2', 'inferno-3', 'inferno-4', 'inferno-5', 'inferno-7',
+]);
+
 /** Builds the exact SNES surface hazards for a track, snapped cleanly onto real road elevation & heading. */
 export function buildSnesHazardsForTrack(track: TrackGeometry): SurfaceHazard[] {
   const specs = SNES_TRACK_HAZARDS[track.def.id];
   if (!specs || specs.length === 0 || track.samples.length === 0) return [];
 
   const n = track.samples.length;
+  const flipped = FLIPPED_TO_SNES_DIR.has(track.def.id);
   const list: SurfaceHazard[] = [];
   let nextId = 1;
 
   for (const spec of specs) {
-    const idx = ((Math.floor(spec.frac * n) % n) + n) % n;
+    const f = flipped ? (1 - spec.frac + 1) % 1 : spec.frac;
+    const idx = ((Math.floor(f * n) % n) + n) % n;
     const smp = track.samples[idx];
     if (!smp || smp.gap) continue;
     const nx = -Math.sin(smp.heading);
     const ny = Math.cos(smp.heading);
-    const lat = spec.lat ?? 0;
+    const lat = (spec.lat ?? 0) * (flipped ? -1 : 1);
     const pos = { x: smp.pos.x + nx * lat, y: smp.pos.y + ny * lat };
     const z = PLATEAU_BASE + smp.z;
 

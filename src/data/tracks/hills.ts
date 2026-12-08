@@ -120,18 +120,54 @@ function applySnesCrossingRamps(track: TrackGeometry): void {
 }
 
 /**
+ * Returns true if a base track's start heading points SE (0°) or SW (270°) instead of
+ * the authentic SNES 1993 upward start direction (NW = 180° or NE = 90°).
+ */
+export function needsSnesDirectionFlip(startHeading: number): boolean {
+  const deg = (((startHeading * 180) / Math.PI) % 360 + 360) % 360;
+  return deg < 45 || deg > 225;
+}
+
+/**
+ * Reverses a closed track's sample order around index 0 (preserving exact 2D/3D shape
+ * and start-line position while flipping driving direction 180° to match SNES 1993).
+ */
+function reverseTrackDirection(track: TrackGeometry): TrackGeometry {
+  const s = track.samples;
+  const n = s.length;
+  if (n < 2) return track;
+  const total = track.length;
+  const flipH = (h: number): number => {
+    let a = h + Math.PI;
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a <= -Math.PI) a += Math.PI * 2;
+    return a;
+  };
+  const rev = new Array(n);
+  rev[0] = { ...s[0]!, heading: flipH(s[0]!.heading), s: 0 };
+  for (let k = 1; k < n; k++) {
+    const src = s[n - k]!;
+    rev[k] = { ...src, heading: flipH(src.heading), s: Math.max(0, total - src.s) };
+  }
+  return { ...track, samples: rev };
+}
+
+/**
  * Applies the exact transcribed SNES 1993 elevation profile (dips/baches, hills/lomaditas,
- * rolling waves, terraces, and ramped 4-way X-intersection launch crests) while preserving 2D closure.
+ * rolling waves, terraces, and ramped 4-way X-intersection launch crests) and ensures
+ * every single track drives in the exact SNES 1993 direction (NW or NE at the start line).
  */
 export function enrichTrackWithSnesHills(base: TrackGeometry): TrackGeometry {
   const pieces = base.def.pieces;
   if (!pieces || pieces.length < 4) return base;
-  if (base.def.heights && Object.keys(base.def.heights).length > 0) return base;
+  if (base.def.heights && Object.keys(base.def.heights).length > 0) {
+    return needsSnesDirectionFlip(base.samples[0]!.heading) ? reverseTrackDirection(base) : base;
+  }
 
   const features = SNES_TRACK_ELEVATIONS[base.def.id];
   if (!features || features.length === 0) {
     applySnesCrossingRamps(base);
-    return base;
+    return needsSnesDirectionFlip(base.samples[0]!.heading) ? reverseTrackDirection(base) : base;
   }
 
   // Map each pieceIdx -> elevation action (symmetric feature or terrace step)
@@ -177,5 +213,5 @@ export function enrichTrackWithSnesHills(base: TrackGeometry): TrackGeometry {
 
   const result = applied === 0 ? base : buildTrack({ ...base.def, pieces: sculpted });
   applySnesCrossingRamps(result);
-  return result;
+  return needsSnesDirectionFlip(result.samples[0]!.heading) ? reverseTrackDirection(result) : result;
 }
