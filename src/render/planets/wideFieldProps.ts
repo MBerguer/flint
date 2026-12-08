@@ -6,9 +6,9 @@ import type { PlanetType } from '../../sim/championship';
 import { toThree } from '../coords';
 import { mulberry32 } from '../planetPbr';
 
-function isClear(track: TrackGeometry, x: number, y: number, minDist = 15.5): boolean {
+function isClear(track: TrackGeometry, x: number, y: number, minDist = 10.2): boolean {
   const minSq = minDist * minDist;
-  for (let i = 0; i < track.samples.length; i += 4) {
+  for (let i = 0; i < track.samples.length; i += 3) {
     const p = track.samples[i]!.pos;
     const dx = p.x - x;
     const dy = p.y - y;
@@ -37,15 +37,39 @@ export function buildWideFieldScenery(planet: PlanetType, track: TrackGeometry):
   }
   const margin = 125;
   const rng = mulberry32(planet.charCodeAt(0) * 1337 + planet.charCodeAt(2) * 97 + 19);
-  const step = planet === 'bogmire' ? 38 : planet === 'nho' ? 24 : 28;
+  const step = planet === 'bogmire' ? 28 : planet === 'nho' ? 18 : 21;
   const pts: { x: number; y: number; r: number }[] = [];
 
+  // 1) Dense near-track corridor pass (10.5..30 units from centerline) — what fills the player's gameplay zoom!
+  const corridorStep = planet === 'bogmire' ? 24 : planet === 'nho' ? 12 : 15;
+  for (let i = 0; i < track.samples.length; i += corridorStep) {
+    const smp = track.samples[i]!;
+    if (smp.gap) continue;
+    const nx = -Math.sin(smp.heading);
+    const ny = Math.cos(smp.heading);
+    const tx = Math.cos(smp.heading);
+    const ty = Math.sin(smp.heading);
+    for (const side of [1, -1]) {
+      // Inner trackside band (hugs cliff foot) + mid gameplay-zoom band
+      for (const band of [0, 1]) {
+        if (planet === 'bogmire' && band === 0 && rng() > 0.55) continue;
+        const dist = band === 0 ? 10.8 + rng() * 5.2 : 17.5 + rng() * 11.5;
+        const along = (rng() - 0.5) * 6.5;
+        const px = smp.pos.x + nx * side * dist + tx * along;
+        const py = smp.pos.y + ny * side * dist + ty * along;
+        if (!isClear(track, px, py, 9.8)) continue;
+        pts.push({ x: px, y: py, r: rng() });
+      }
+    }
+  }
+
+  // 2) Wide-field outer & inner courtyard scatter
   for (let x = minX - margin; x <= maxX + margin; x += step) {
     for (let y = minY - margin; y <= maxY + margin; y += step) {
       const jx = x + (rng() - 0.5) * step * 0.72;
       const jy = y + (rng() - 0.5) * step * 0.72;
-      if (rng() > 0.72) continue;
-      if (!isClear(track, jx, jy, 15.5)) continue;
+      if (rng() > 0.78) continue;
+      if (!isClear(track, jx, jy, 10.5)) continue;
       pts.push({ x: jx, y: jy, r: rng() });
     }
   }

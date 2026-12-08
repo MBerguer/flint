@@ -42,7 +42,7 @@ export function buildPlanetWorldScenery(planet: PlanetType, track: TrackGeometry
     return { group, update(): void {} };
   }
 
-  const step = Math.max(1, Math.floor(track.samples.length / 22));
+  const step = Math.max(1, Math.floor(track.samples.length / 36));
   let variant = 0;
 
   for (let i = 0; i < track.samples.length; i += step) {
@@ -52,10 +52,10 @@ export function buildPlanetWorldScenery(planet: PlanetType, track: TrackGeometry
     const rightY = Math.cos(smp.heading);
 
     for (const side of [1, -1]) {
-      const dist = 16.0 + ((variant * 3) % 5);
+      const dist = 12.2 + ((variant * 2.3) % 5.5);
       const px = smp.pos.x + rightX * side * dist;
       const py = smp.pos.y + rightY * side * dist;
-      if (!isClearOfRoad(track, px, py, 11.8)) continue;
+      if (!isClearOfRoad(track, px, py, 10.0)) continue;
 
       let prop: THREE.Group;
       if (planet === 'drakonis') prop = buildDrakonisPbrProp(variant);
