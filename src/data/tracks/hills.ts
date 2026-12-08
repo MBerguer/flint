@@ -57,9 +57,71 @@ function sculptStep(out: Piece[], totalLen: number, width: number, signedRise: n
   pushFlat(out, trail, width);
 }
 
+const RAMPED_CROSSING_TRACKS = new Set([
+  'drakonis-4',
+  'bogmire-4',
+  'bogmire-6',
+  'newMojave-7',
+  'nho-2',
+  'nho-6',
+  'inferno-1',
+  'inferno-3',
+  'inferno-7',
+]);
+
+/**
+ * Raises both crossing arms of SNES ramped 4-way X-intersections into a flush launch rampita:
+ *  - ramp UP (+4.2 u over 9 u) right into the crossing edge
+ *  - flush flat X-plaza (+4.2 u) across the crossing so both arms meet at identical height (zero bridge/tunnel!)
+ *  - ramp DOWN (-4.2 u over 9 u) exiting the crossing
+ * Fast cars launch airborne off the upward rampita lip and fly right over the X-intersection!
+ */
+function applySnesCrossingRamps(track: TrackGeometry): void {
+  if (!RAMPED_CROSSING_TRACKS.has(track.def.id)) return;
+  const s = track.samples;
+  const n = s.length;
+  const crossings: { i: number; j: number }[] = [];
+  for (let i = 0; i < n; i += 2) {
+    for (let j = i + 40; j < n; j += 2) {
+      if (n - (j - i) < 40) continue;
+      if (Math.hypot(s[i]!.pos.x - s[j]!.pos.x, s[i]!.pos.y - s[j]!.pos.y) < 4.5) {
+        if (!crossings.some((c) => Math.abs(c.i - i) < 25 && Math.abs(c.j - j) < 25)) {
+          crossings.push({ i, j });
+        }
+      }
+    }
+  }
+  if (crossings.length === 0) return;
+
+  const peakZ = 3.6;
+  const halfFlat = 12; // ±6 world units (flush crossing crest)
+  const rampSmp = 15; // 7.5 world units of crisp ~25° launch rampita on each side
+  const boost = new Float32Array(n);
+
+  const stampCenter = (center: number): void => {
+    for (let d = -(halfFlat + rampSmp); d <= halfFlat + rampSmp; d++) {
+      const idx = (center + d + n) % n;
+      // Never disturb start-grid zone (±12 samples around s = 0)
+      const distStart = Math.min(idx, n - idx);
+      if (distStart < 10) continue;
+      const ad = Math.abs(d);
+      const h = ad <= halfFlat ? peakZ : peakZ * (1 - (ad - halfFlat) / rampSmp);
+      if (h > boost[idx]!) boost[idx] = h;
+    }
+  };
+
+  for (const c of crossings) {
+    stampCenter(c.i);
+    stampCenter(c.j);
+  }
+  for (let i = 0; i < n; i++) {
+    if (boost[i]! > 0 && !s[i]!.gap) s[i]!.z += boost[i]!;
+  }
+}
+
 /**
  * Applies the exact transcribed SNES 1993 elevation profile (dips/baches, hills/lomaditas,
- * rolling waves, and multi-level terraces) for a track while preserving exact 2D closure and sum(rise) === 0.
+ * rolling waves, terraces, and ramped 4-way X-intersection launch crests) while preserving 2D closure.
  */
 export function enrichTrackWithSnesHills(base: TrackGeometry): TrackGeometry {
   const pieces = base.def.pieces;
@@ -67,7 +129,10 @@ export function enrichTrackWithSnesHills(base: TrackGeometry): TrackGeometry {
   if (base.def.heights && Object.keys(base.def.heights).length > 0) return base;
 
   const features = SNES_TRACK_ELEVATIONS[base.def.id];
-  if (!features || features.length === 0) return base;
+  if (!features || features.length === 0) {
+    applySnesCrossingRamps(base);
+    return base;
+  }
 
   // Map each pieceIdx -> elevation action (symmetric feature or terrace step)
   const byPiece = new Map<number, SnesElevationFeature | { kind: 'step'; rise: number }>();
@@ -110,6 +175,7 @@ export function enrichTrackWithSnesHills(base: TrackGeometry): TrackGeometry {
     }
   }
 
-  if (applied === 0) return base;
-  return buildTrack({ ...base.def, pieces: sculpted });
+  const result = applied === 0 ? base : buildTrack({ ...base.def, pieces: sculpted });
+  applySnesCrossingRamps(result);
+  return result;
 }

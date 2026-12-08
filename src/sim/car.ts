@@ -207,10 +207,14 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
       const rampVz = prevTrackSlope > 0.04 ? fwdSpeed * Math.sin(prevTrackSlope) * 1.15 : 0;
       const speedArcVz = fwdSpeed >= JUMP.CREST_LAUNCH ? Math.min(11.0, (fwdSpeed - 10) * 0.36) : 0;
       car.vz = Math.max(car.vz, rampVz, speedArcVz);
-    } else if (prevTrackSlope > 0.11 && trackSlope < -0.04 && fwdSpeed >= JUMP.CREST_LAUNCH) {
-      // Authentic SNES arcade airtime when cresting a hill/mountain bump at high speed!
+    } else if (
+      prevTrackSlope > 0.11 &&
+      (trackSlope < -0.04 || (prevTrackSlope > 0.2 && trackSlope < prevTrackSlope - 0.14)) &&
+      fwdSpeed >= JUMP.CREST_LAUNCH
+    ) {
+      // Authentic SNES arcade airtime when cresting a hill/bump or launching off an intersection rampita!
       car.grounded = false;
-      car.vz = Math.min(9.5, fwdSpeed * Math.sin(prevTrackSlope) * 0.72);
+      car.vz = Math.min(7.8, fwdSpeed * Math.sin(prevTrackSlope) * 0.65);
     } else {
       car.z = roadZ;
       car.vz = 0;

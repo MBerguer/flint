@@ -141,4 +141,33 @@ describe('SNES 36-track hills, ramp launch, gravity & void-fall physics', () => 
     expect(car.armor).toBe(startArmor);
     expect(car.grounded).toBe(true);
   });
+
+  it('launches a racing-speed car airborne off a SNES ramped X-intersection (e.g. bogmire-4) and lands cleanly', () => {
+    const track = getAllTracks().find((t) => t.def.id === 'bogmire-4')!;
+    const n = track.samples.length;
+    // Find the first crossing rampita approach (where z climbs > 0.5)
+    const rampStart = track.samples.findIndex((s, idx) => idx > 10 && s.z > 0.5 && track.samples[idx - 1]!.z <= 0.5);
+    expect(rampStart).toBeGreaterThan(10);
+    const launchIdx = (rampStart - 6 + n) % n;
+    const s = track.samples[launchIdx]!;
+    const car = createCar(
+      { pos: { x: s.pos.x, y: s.pos.y }, z: PLATEAU_BASE + s.z, heading: s.heading },
+      'marauder',
+    );
+    car.trackIndex = launchIdx;
+    car.vel.x = Math.cos(s.heading) * 34;
+    car.vel.y = Math.sin(s.heading) * 34;
+    const startArmor = car.armor;
+    let wentAirborne = false;
+
+    for (let step = 0; step < 90; step++) {
+      stepCar(car, THROTTLE_ONLY, track, SIM_DT);
+      if (!car.grounded) wentAirborne = true;
+      if (wentAirborne && car.grounded) break;
+    }
+
+    expect(wentAirborne, 'Car hitting bogmire-4 intersection rampita at speed must launch airborne').toBe(true);
+    expect(car.armor).toBe(startArmor);
+    expect(car.grounded).toBe(true);
+  });
 });
