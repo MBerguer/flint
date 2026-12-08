@@ -71,25 +71,31 @@ describe('Championship season visits each track twice', () => {
   });
 });
 
-describe('All 36 tracks overpass & racing trajectory audit', () => {
-  it('has zero flat 2D self-crossings (every crossing has >= 2 units of overpass elevation clearance)', () => {
+describe('All 36 tracks flat X-intersection & racing trajectory audit', () => {
+  it('models all 18 SNES 2D crossings as authentic flat 4-way X-intersections (zero fake overpasses)', () => {
+    let flatCrossings = 0;
     for (const track of getAllTracks()) {
       const n = track.samples.length;
-      for (let i = 0; i < n; i += 4) {
-        for (let j = i + 60; j < n; j += 4) {
-          if (n - (j - i) < 60) continue;
+      const seen: { i: number; j: number }[] = [];
+      for (let i = 0; i < n; i += 2) {
+        for (let j = i + 40; j < n; j += 2) {
+          if (n - (j - i) < 40) continue;
           const a = track.samples[i]!;
           const b = track.samples[j]!;
-          const dist2d = Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y);
-          if (dist2d < 10) {
-            expect(
-              Math.abs(a.z - b.z),
-              `${track.def.id} flat crossing between sample ${i} and ${j}`,
-            ).toBeGreaterThanOrEqual(2.0);
+          if (Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y) < 4.5) {
+            if (!seen.some((c) => Math.abs(c.i - i) < 25 && Math.abs(c.j - j) < 25)) {
+              seen.push({ i, j });
+              expect(
+                Math.abs(a.z - b.z),
+                `${track.def.id} crossing (${i},${j}) must be a flat SNES 4-way X-intersection`,
+              ).toBeLessThan(0.5);
+              flatCrossings++;
+            }
           }
         }
       }
     }
+    expect(flatCrossings).toBe(18);
   });
 
   it('completes a clean lap under 30s with zero wrong-way triggers on all 36 tracks', () => {

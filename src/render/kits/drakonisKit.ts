@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { type TrackGeometry } from '../../sim/track';
 import { createPlanetRoadPbr, mulberry32 } from '../planetPbr';
 import { createPlanetWallPbr } from '../planetSurfacePbr';
-import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitComputeOverpassMask, kitFrameOf } from './kitHelpers';
+import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitComputeFlatCrossingMask, kitComputeOverpassMask, kitFrameOf, kitIsSideInFlatCrossing } from './kitHelpers';
 import { createDrakonisRailGeo } from './railMeshes';
 
 const CURB_WIDTH = 0.55;
@@ -50,6 +50,7 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
   let nextS = 0;
   let idx = 0;
   const overpassMask = kitComputeOverpassMask(track);
+  const flatMask = kitComputeFlatCrossingMask(track);
   for (let siIdx = 0; siIdx < track.samples.length; siIdx++) {
     const s = track.samples[siIdx]!;
     if (s.s < nextS || s.gap) continue;
@@ -57,6 +58,7 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
     idx++;
     const f = kitFrameOf(s);
     for (const side of [1, -1]) {
+      if (kitIsSideInFlatCrossing(flatMask, siIdx, side)) continue;
       const edge = side * (f.s.width / 2);
 
       // Irregular sinuous organic border (strong lateral wave + real gaps + giant clustered claws — NEVER a straight line!)

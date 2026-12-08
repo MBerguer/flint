@@ -83,7 +83,7 @@ export const SNES_TRACK_ELEVATIONS: Record<string, readonly SnesElevationFeature
   ],
   'newMojave-4': [
     { kind: 'hill', pieceIdx: 2, height: 0.18, flatLen: 0.6 }, // Lomadita on top-left straight
-    { kind: 'dip', pieceIdx: 8, depth: 0.18, flatLen: 0.6 }, // Sunken basin on bottom-right straight (oil #3 sits inside)
+    { kind: 'dip', pieceIdx: 10, depth: 0.18, flatLen: 0.4 }, // Sunken basin on far-right straight (away from flat X-crossing)
   ],
   'newMojave-5': [
     { kind: 'dip', pieceIdx: 6, depth: 0.16, flatLen: 0.3 }, // Bache on bottom-middle straight
@@ -121,7 +121,7 @@ export const SNES_TRACK_ELEVATIONS: Record<string, readonly SnesElevationFeature
 
   // === INFERNO ===
   'inferno-1': [
-    { kind: 'hill', pieceIdx: 24, height: 0.18, flatLen: 0.4 }, // Lomadita on outer-left straight
+    { kind: 'hill', pieceIdx: 32, height: 0.18, flatLen: 0.4 }, // Lomadita on top-left outer straight (away from flat X-crossings)
   ],
   'inferno-2': [
     { kind: 'dip', pieceIdx: 9, depth: 0.18, flatLen: 0.5 }, // Bache on top-right straight (lava #2 sits in dip)

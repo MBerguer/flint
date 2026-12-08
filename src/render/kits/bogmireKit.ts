@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { type TrackGeometry } from '../../sim/track';
 import { createPlanetRoadPbr, mulberry32 } from '../planetPbr';
 import { createPlanetWallPbr } from '../planetSurfacePbr';
-import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitComputeOverpassMask, kitFrameOf } from './kitHelpers';
+import { kitAddInstanced, kitAt, kitBuildSpineMeshes, kitBuildStartLine, kitComputeFlatCrossingMask, kitComputeOverpassMask, kitFrameOf, kitIsSideInFlatCrossing } from './kitHelpers';
 import { createBogmireSpikedClampGeo } from './railMeshes';
 
 const CURB_WIDTH = 0.62;
@@ -47,12 +47,14 @@ export function buildBogmireTrackKit(track: TrackGeometry): THREE.Group {
 
   let nextS = 0;
   const overpassMask = kitComputeOverpassMask(track);
+  const flatMask = kitComputeFlatCrossingMask(track);
   for (let siIdx = 0; siIdx < track.samples.length; siIdx++) {
     const s = track.samples[siIdx]!;
     if (s.s < nextS || s.gap) continue;
     nextS = s.s + 2.4;
     const f = kitFrameOf(s);
     for (const side of [1, -1]) {
+      if (kitIsSideInFlatCrossing(flatMask, siIdx, side)) continue;
       const edge = side * (f.s.width / 2);
       // SNES Bogmire thick continuous black iron pipe (dense overlap so tight curves have ZERO gaps!) + 5-spike silver clamps
       kitAt(f, edge - side * (CURB_WIDTH * 0.35), f.z + CURB_HEIGHT + 0.28, p);

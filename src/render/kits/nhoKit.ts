@@ -6,7 +6,7 @@ import { type TrackGeometry, type TrackSample } from '../../sim/track';
 import { toThree } from '../coords';
 import { heightToNormal, mkCanvas, mulberry32, toPbrTex, type PlanetPbrSet } from '../planetPbr';
 import { createNhoIceArchGeo } from './railMeshes';
-import { kitComputeOverpassMask, kitPushGapEndCap } from './kitHelpers';
+import { kitComputeFlatCrossingMask, kitComputeOverpassMask, kitIsSideInFlatCrossing, kitPushGapEndCap } from './kitHelpers';
 
 const CURB_WIDTH = 0.52;
 // Hide the flat rectangular curb under the sculpted scalloped ice arches (zoom_snes_nho.png!)
@@ -224,6 +224,7 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
 
   const n = track.samples.length;
   const overpassMask = kitComputeOverpassMask(track);
+  const flatMask = kitComputeFlatCrossingMask(track);
   for (let i = 0; i < n; i++) {
     const nextI = (i + 1) % n;
     const sa = track.samples[i]!;
@@ -238,19 +239,22 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
     }
     const a = frameOf(sa);
     const b = frameOf(sb);
-
-    // Road slabs aligned to world axes for authentic isometric ice blocks
-    const hwA = a.s.width / 2 - CURB_WIDTH;
-    const hwB = b.s.width / 2 - CURB_WIDTH;
-    at(a, hwA, a.z, v[0]); at(a, -hwA, a.z, v[1]);
-    at(b, -hwB, b.z, v[2]); at(b, hwB, b.z, v[3]);
+    const liftA = (flatMask[i]! & 4) ? 0.015 : 0;
+    const liftB = (flatMask[nextI]! & 4) ? 0.015 : 0;
+    const lA = a.s.width / 2 - ((flatMask[i]! & 1) ? 0 : CURB_WIDTH);
+    const rA = a.s.width / 2 - ((flatMask[i]! & 2) ? 0 : CURB_WIDTH);
+    const lB = b.s.width / 2 - ((flatMask[nextI]! & 1) ? 0 : CURB_WIDTH);
+    const rB = b.s.width / 2 - ((flatMask[nextI]! & 2) ? 0 : CURB_WIDTH);
+    at(a, lA, a.z + liftA, v[0]); at(a, -rA, a.z + liftA, v[1]);
+    at(b, -rB, b.z + liftB, v[2]); at(b, lB, b.z + liftB, v[3]);
     quad(roadPos, v[0]!, v[1]!, v[2]!, v[3]!);
     for (const pt of [v[0]!, v[1]!, v[2]!, v[0]!, v[2]!, v[3]!]) roadUv.push(pt.x / 10, -pt.z / 10);
 
     // Low beveled glacial ice edge + deep blue faceted ice cliff backing
     const u0 = a.s.s / 6, u1 = b.s.s / 6;
-    const isOverpass = Boolean(overpassMask[i] && overpassMask[(i + 1) % n]);
+    const isOverpass = Boolean(overpassMask[i] && overpassMask[nextI]);
     for (const side of [1, -1]) {
+      if (kitIsSideInFlatCrossing(flatMask, i, side) || kitIsSideInFlatCrossing(flatMask, nextI, side)) continue;
       const outA = side * (a.s.width / 2), inA = side * (a.s.width / 2 - CURB_WIDTH);
       const outB = side * (b.s.width / 2), inB = side * (b.s.width / 2 - CURB_WIDTH);
       quad(curbPos, at(a, inA, a.z + CURB_HEIGHT, v[0]), at(a, outA, a.z + CURB_HEIGHT, v[1]),
@@ -305,6 +309,7 @@ export function buildNhoTrackKit(track: TrackGeometry): THREE.Group {
     nextS = s.s + 2.3;
     const f = frameOf(s);
     for (const side of [1, -1]) {
+      if (kitIsSideInFlatCrossing(flatMask, siIdx, side)) continue;
       const edge = side * (f.s.width / 2);
       // SNES Nho scalloped ice arch cornice with hanging curved icicle fangs (zoom_snes_nho.png!)
       at(f, edge + side * 0.12, f.z + CURB_HEIGHT - 0.12, p);

@@ -121,6 +121,44 @@ export function kitComputeOverpassMask(track: TrackGeometry): Uint8Array {
 }
 
 /**
+ * Returns a per-sample bitmask for SNES-authentic flat 4-way X-intersections:
+ *  - bit 1: left side (+nx,+ny) opens into a crossing road arm (suppress left curb/wall/rail)
+ *  - bit 2: right side (-nx,-ny) opens into a crossing road arm (suppress right curb/wall/rail)
+ *  - bit 4: second pass through the crossing (i > j) -> micro-lift road by +0.015 to prevent Z-fighting
+ */
+export function kitComputeFlatCrossingMask(track: TrackGeometry): Uint8Array {
+  const n = track.samples.length;
+  const mask = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = track.samples[i]!;
+    if (a.gap) continue;
+    const nx = -Math.sin(a.heading);
+    const ny = Math.cos(a.heading);
+    const hw = a.width / 2;
+    const lx = a.pos.x + nx * hw, ly = a.pos.y + ny * hw;
+    const rx = a.pos.x - nx * hw, ry = a.pos.y - ny * hw;
+    let bits = 0;
+    for (let j = 0; j < n; j += 2) {
+      const dIdx = Math.min(Math.abs(i - j), n - Math.abs(i - j));
+      if (dIdx < 40) continue;
+      const b = track.samples[j]!;
+      if (b.gap || Math.abs(a.z - b.z) > 1.8) continue;
+      const thr = b.width / 2 + 1.5;
+      if (Math.hypot(lx - b.pos.x, ly - b.pos.y) < thr) bits |= 1;
+      if (Math.hypot(rx - b.pos.x, ry - b.pos.y) < thr) bits |= 2;
+      if (i > j && Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y) < b.width / 2 + 2.5) bits |= 4;
+      if (bits === 7) break;
+    }
+    mask[i] = bits;
+  }
+  return mask;
+}
+
+export function kitIsSideInFlatCrossing(flatMask: Uint8Array, idx: number, side: number): boolean {
+  return Boolean(flatMask[idx]! & (side === 1 ? 1 : 2));
+}
+
+/**
  * Emits a solid transverse vertical cliff wall + curb end-caps at a jump gap edge (takeoff or landing),
  * preventing the player from seeing inside the hollow road box at gaps.
  */
@@ -181,6 +219,7 @@ export function kitBuildSpineMeshes(
   const v = Array.from({ length: 4 }, () => new THREE.Vector3());
   const n = track.samples.length;
   const overpassMask = kitComputeOverpassMask(track);
+  const flatMask = kitComputeFlatCrossingMask(track);
 
   for (let i = 0; i < n; i++) {
     const nextI = (i + 1) % n;
@@ -196,16 +235,23 @@ export function kitBuildSpineMeshes(
     }
     const a = kitFrameOf(sa);
     const b = kitFrameOf(sb);
-    const hwA = a.s.width / 2 - curbWidth;
-    const hwB = b.s.width / 2 - curbWidth;
-    kitAt(a, hwA, a.z, v[0]); kitAt(a, -hwA, a.z, v[1]);
-    kitAt(b, -hwB, b.z, v[2]); kitAt(b, hwB, b.z, v[3]);
+    const liftA = (flatMask[i]! & 4) ? 0.015 : 0;
+    const liftB = (flatMask[nextI]! & 4) ? 0.015 : 0;
+    const lOpenA = Boolean(flatMask[i]! & 1), rOpenA = Boolean(flatMask[i]! & 2);
+    const lOpenB = Boolean(flatMask[nextI]! & 1), rOpenB = Boolean(flatMask[nextI]! & 2);
+    const lEdgeA = a.s.width / 2 - (lOpenA ? 0 : curbWidth);
+    const rEdgeA = a.s.width / 2 - (rOpenA ? 0 : curbWidth);
+    const lEdgeB = b.s.width / 2 - (lOpenB ? 0 : curbWidth);
+    const rEdgeB = b.s.width / 2 - (rOpenB ? 0 : curbWidth);
+    kitAt(a, lEdgeA, a.z + liftA, v[0]); kitAt(a, -rEdgeA, a.z + liftA, v[1]);
+    kitAt(b, -rEdgeB, b.z + liftB, v[2]); kitAt(b, lEdgeB, b.z + liftB, v[3]);
     kitQuad(roadPos, v[0]!, v[1]!, v[2]!, v[3]!);
     for (const pt of [v[0]!, v[1]!, v[2]!, v[0]!, v[2]!, v[3]!]) roadUv.push(pt.x / roadUvScale, -pt.z / roadUvScale);
 
     const u0 = a.s.s / wallUvScale, u1 = b.s.s / wallUvScale;
-    const isOverpass = Boolean(overpassMask[i] && overpassMask[(i + 1) % n]);
+    const isOverpass = Boolean(overpassMask[i] && overpassMask[nextI]);
     for (const side of [1, -1]) {
+      if (kitIsSideInFlatCrossing(flatMask, i, side) || kitIsSideInFlatCrossing(flatMask, nextI, side)) continue;
       const outA = side * (a.s.width / 2), inA = side * (a.s.width / 2 - curbWidth);
       const outB = side * (b.s.width / 2), inB = side * (b.s.width / 2 - curbWidth);
       kitQuad(curbPos, kitAt(a, inA, a.z + curbHeight, v[0]), kitAt(a, outA, a.z + curbHeight, v[1]),
