@@ -1,100 +1,115 @@
-// src/data/tracks/hills.ts - Authentic SNES rolling hills, mountain bumps & double-waves on long straights
+// src/data/tracks/hills.ts - Applies exact per-track SNES 1993 elevation features (dips/baches, hills/lomaditas, waves, terraces)
 
 import { buildTrack, type Piece, type TrackGeometry } from '../../sim/track';
+import { SNES_TRACK_ELEVATIONS, type SnesElevationFeature } from './snesElevations';
+
+function pushFlat(out: Piece[], len: number, width: number): void {
+  const clean = +len.toFixed(4);
+  if (clean > 0.02) out.push({ kind: 'straight', len: clean, width });
+}
+
+function sculptSymmetric(
+  out: Piece[],
+  totalLen: number,
+  width: number,
+  signedRise: number,
+  desiredFlat: number,
+  afterStart: boolean,
+): void {
+  const slopeLen = Math.min(0.7, totalLen * 0.34);
+  const flatLen = Math.min(desiredFlat, Math.max(0.2, totalLen - slopeLen * 2 - 0.1));
+  const used = slopeLen * 2 + flatLen;
+  const rem = Math.max(0, totalLen - used);
+  // Keep start-grid zone flat when sculpting piece 0
+  const lead = afterStart ? Math.min(rem, Math.max(rem * 0.65, Math.min(rem, 2.0))) : rem * 0.5;
+  const trail = rem - lead;
+  pushFlat(out, lead, width);
+  out.push({ kind: 'slope', len: +slopeLen.toFixed(4), rise: signedRise, width });
+  pushFlat(out, flatLen, width);
+  out.push({ kind: 'slope', len: +slopeLen.toFixed(4), rise: -signedRise, width });
+  pushFlat(out, trail, width);
+}
+
+function sculptWave(out: Piece[], totalLen: number, width: number, count: 2 | 3, height: number): void {
+  const gap = 0.25;
+  const peakFlat = 0.25;
+  const maxSlope = (totalLen - gap * (count - 1) - peakFlat * count - 0.2) / (count * 2);
+  const slopeLen = Math.max(0.35, Math.min(0.65, maxSlope));
+  const waveLen = count * (slopeLen * 2 + peakFlat) + (count - 1) * gap;
+  const rem = Math.max(0, totalLen - waveLen);
+  pushFlat(out, rem * 0.5, width);
+  for (let k = 0; k < count; k++) {
+    out.push({ kind: 'slope', len: +slopeLen.toFixed(4), rise: height, width });
+    pushFlat(out, peakFlat, width);
+    out.push({ kind: 'slope', len: +slopeLen.toFixed(4), rise: -height, width });
+    if (k < count - 1) pushFlat(out, gap, width);
+  }
+  pushFlat(out, rem * 0.5, width);
+}
+
+function sculptStep(out: Piece[], totalLen: number, width: number, signedRise: number, afterStart: boolean): void {
+  const slopeLen = Math.min(0.8, totalLen * 0.55);
+  const rem = Math.max(0, totalLen - slopeLen);
+  const lead = afterStart ? Math.min(rem, Math.max(rem * 0.72, Math.min(rem, 2.2))) : rem * 0.5;
+  const trail = rem - lead;
+  pushFlat(out, lead, width);
+  out.push({ kind: 'slope', len: +slopeLen.toFixed(4), rise: signedRise, width });
+  pushFlat(out, trail, width);
+}
 
 /**
- * Sculpts authentic SNES 1993 rolling hills and double-wave bumps into long flat straights of a track
- * while preserving exact 2D closure, zero vertical drift, flat start grids, and overpass clearance.
+ * Applies the exact transcribed SNES 1993 elevation profile (dips/baches, hills/lomaditas,
+ * rolling waves, and multi-level terraces) for a track while preserving exact 2D closure and sum(rise) === 0.
  */
 export function enrichTrackWithSnesHills(base: TrackGeometry): TrackGeometry {
   const pieces = base.def.pieces;
   if (!pieces || pieces.length < 4) return base;
-  // Preserve tracks that already have authored height maps (e.g. chem6-1)
   if (base.def.heights && Object.keys(base.def.heights).length > 0) return base;
 
-  // Locate any elevated overpass samples so we never place a hill underneath a bridge
-  const elevated = base.samples.filter((s) => s.z > 1.5);
-  const nearOverpass = (x: number, y: number): boolean => {
-    for (let i = 0; i < elevated.length; i += 6) {
-      const e = elevated[i]!;
-      if (Math.hypot(e.pos.x - x, e.pos.y - y) < 22) return true;
-    }
-    return false;
-  };
+  const features = SNES_TRACK_ELEVATIONS[base.def.id];
+  if (!features || features.length === 0) return base;
 
-  // Walk piece centers using track samples to know where each piece sits
-  let sAccum = 0;
+  // Map each pieceIdx -> elevation action (symmetric feature or terrace step)
+  const byPiece = new Map<number, SnesElevationFeature | { kind: 'step'; rise: number }>();
+  for (const f of features) {
+    if (f.kind === 'terrace') {
+      const h = f.height ?? 0.18;
+      byPiece.set(f.upPieceIdx, { kind: 'step', rise: h });
+      byPiece.set(f.downPieceIdx, { kind: 'step', rise: -h });
+    } else {
+      byPiece.set(f.pieceIdx, f);
+    }
+  }
+
   const sculpted: Piece[] = [];
-  let hillsAdded = 0;
+  let applied = 0;
 
   for (let i = 0; i < pieces.length; i++) {
     const pc = pieces[i]!;
-    const prev = pieces[i - 1];
-    const next = pieces[i + 1];
-    const isStartEdge = i === 0 || i === pieces.length - 1;
-    const touchesSlope = prev?.kind === 'slope' || next?.kind === 'slope';
-    const touchesGap = prev?.kind === 'gap' || next?.kind === 'gap';
-
-    // Approximate world arc length of this piece (TILE = 24)
-    const pieceArc =
-      pc.kind === 'turn' ? (Math.abs(pc.angle) * Math.PI) / 180 * pc.radius * 24 : pc.len * 24;
-    const midS = sAccum + pieceArc * 0.5;
-    sAccum += pieceArc;
-
-    const midIdx = Math.min(base.samples.length - 1, Math.max(0, Math.floor(midS / 0.5)));
-    const midSmp = base.samples[midIdx];
-    const underBridge = midSmp ? nearOverpass(midSmp.pos.x, midSmp.pos.y) : false;
-
-    if (
-      pc.kind === 'straight' &&
-      !isStartEdge &&
-      !touchesSlope &&
-      !touchesGap &&
-      !underBridge &&
-      (pc.len >= 3.0 || (pc.len >= 2.0 && hillsAdded < 2)) &&
-      hillsAdded < 4
-    ) {
-      const w = pc.width ?? base.def.width;
-      if (pc.len >= 5.5) {
-        // Iconic SNES double-wave mountain bump (like Chem VI R2, Bogmire R2, Nho R5, Inferno R3!)
-        const waveLen = 3.8; // two 1.7-tile hills + 0.4 valley
-        const lead = (pc.len - waveLen) * 0.5;
-        if (lead > 0.05) sculpted.push({ kind: 'straight', len: +lead.toFixed(4), width: w });
-        sculpted.push({ kind: 'slope', len: 0.7, rise: 0.2, width: w });
-        sculpted.push({ kind: 'straight', len: 0.3, width: w });
-        sculpted.push({ kind: 'slope', len: 0.7, rise: -0.2, width: w });
-        sculpted.push({ kind: 'straight', len: 0.4, width: w });
-        sculpted.push({ kind: 'slope', len: 0.7, rise: 0.18, width: w });
-        sculpted.push({ kind: 'straight', len: 0.3, width: w });
-        sculpted.push({ kind: 'slope', len: 0.7, rise: -0.18, width: w });
-        if (lead > 0.05) sculpted.push({ kind: 'straight', len: +lead.toFixed(4), width: w });
-        hillsAdded += 2;
-      } else if (pc.len >= 3.0) {
-        // Single crisp SNES rolling hill / mound (1.7 tiles total, +0.20 TILE = +4.8 units high)
-        const hillLen = 1.7;
-        const lead = (pc.len - hillLen) * 0.5;
-        if (lead > 0.05) sculpted.push({ kind: 'straight', len: +lead.toFixed(4), width: w });
-        sculpted.push({ kind: 'slope', len: 0.7, rise: 0.2, width: w });
-        sculpted.push({ kind: 'straight', len: 0.3, width: w });
-        sculpted.push({ kind: 'slope', len: 0.7, rise: -0.2, width: w });
-        if (lead > 0.05) sculpted.push({ kind: 'straight', len: +lead.toFixed(4), width: w });
-        hillsAdded += 1;
-      } else {
-        // Compact SNES bump for shorter straights (e.g. New Mojave R6 cross arms: 1.5 tiles, +0.16 TILE)
-        const bumpLen = 1.5;
-        const lead = (pc.len - bumpLen) * 0.5;
-        if (lead > 0.05) sculpted.push({ kind: 'straight', len: +lead.toFixed(4), width: w });
-        sculpted.push({ kind: 'slope', len: 0.6, rise: 0.16, width: w });
-        sculpted.push({ kind: 'straight', len: 0.3, width: w });
-        sculpted.push({ kind: 'slope', len: 0.6, rise: -0.16, width: w });
-        if (lead > 0.05) sculpted.push({ kind: 'straight', len: +lead.toFixed(4), width: w });
-        hillsAdded += 1;
-      }
+    const action = byPiece.get(i);
+    if (!action || pc.kind !== 'straight') {
+      sculpted.push(pc);
+      continue;
+    }
+    const w = pc.width ?? base.def.width;
+    const afterStart = i === 0;
+    if (action.kind === 'dip') {
+      sculptSymmetric(sculpted, pc.len, w, -(action.depth ?? 0.18), action.flatLen ?? 0.6, afterStart);
+      applied++;
+    } else if (action.kind === 'hill') {
+      sculptSymmetric(sculpted, pc.len, w, action.height ?? 0.18, action.flatLen ?? 0.4, afterStart);
+      applied++;
+    } else if (action.kind === 'wave') {
+      sculptWave(sculpted, pc.len, w, action.count, action.height ?? 0.18);
+      applied++;
+    } else if (action.kind === 'step') {
+      sculptStep(sculpted, pc.len, w, action.rise, afterStart);
+      applied++;
     } else {
       sculpted.push(pc);
     }
   }
 
-  if (hillsAdded === 0) return base;
+  if (applied === 0) return base;
   return buildTrack({ ...base.def, pieces: sculpted });
 }

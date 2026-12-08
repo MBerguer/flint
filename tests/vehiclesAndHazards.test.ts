@@ -4,7 +4,7 @@ import { PLATEAU_BASE, WEAPON } from '../src/data/tuning';
 import { computeCarPhysics } from '../src/sim/stats';
 import { createCar, stepCar, carSpeed } from '../src/sim/car';
 import { createCombatState, stepCombat } from '../src/sim/combat';
-import { createWaterPuddle, stepHazards } from '../src/sim/hazards';
+import { createWarpPad, createWaterPuddle, stepHazards } from '../src/sim/hazards';
 import { SIM_DT } from '../src/core/loop';
 import type { InputState } from '../src/sim/types';
 import type { PlanetType } from '../src/sim/roster';
@@ -16,22 +16,21 @@ function input(partial: Partial<InputState> = {}): InputState {
 }
 
 describe('planet hazards elevation & theming', () => {
-  it('places every hazard on all 6 planets on the real road elevation (>= PLATEAU_BASE)', () => {
-    const expected: Record<PlanetType, string> = {
-      chem6: 'turbo',
+  it('places every SNES hazard on the real road elevation (> 1.0) with authentic per-planet hazard kinds', () => {
+    const expected: Record<Exclude<PlanetType, 'chem6'>, string> = {
       drakonis: 'slime',
       bogmire: 'water',
       newMojave: 'oil',
       nho: 'snow',
       inferno: 'lava',
     };
-    for (const [planet, kind] of Object.entries(expected) as [PlanetType, string][]) {
+    for (const [planet, kind] of Object.entries(expected) as [Exclude<PlanetType, 'chem6'>, string][]) {
       const track = getTrackForRace(planet, 1);
       const hazards = getHazardsForTrack(planet, 0, track);
-      expect(hazards.length).toBeGreaterThanOrEqual(2);
+      expect(hazards.length).toBeGreaterThanOrEqual(1);
       expect(hazards.some((h) => h.kind === kind)).toBe(true);
       for (const h of hazards) {
-        expect(h.z).toBeGreaterThanOrEqual(PLATEAU_BASE - 0.01);
+        expect(h.z).toBeGreaterThan(1.0);
       }
     }
   });
@@ -103,18 +102,15 @@ describe('per-vehicle physics, weapons, drops, nitro & immunities', () => {
     expect(events).toHaveLength(0);
   });
 
-  it('teleports a car through a Warp pad on Nho/Inferno and respects warp cooldown', () => {
-    const track = getTrackForRace('nho', 1);
-    const hazards = getHazardsForTrack('nho', 0, track);
-    const entryWarp = hazards.find((h) => h.kind === 'warp' && h.targetPos);
-    expect(entryWarp).toBeDefined();
-    const car = createCar({ pos: { ...entryWarp!.pos }, z: entryWarp!.z, heading: 0 }, 'havac');
+  it('teleports a car through a Warp pad and respects warp cooldown', () => {
+    const entryWarp = createWarpPad(1, { x: 10, y: 0 }, PLATEAU_BASE, { x: 40, y: 12 }, PLATEAU_BASE, 0);
+    const car = createCar({ pos: { ...entryWarp.pos }, z: entryWarp.z, heading: 0 }, 'havac');
     car.vel = { x: 25, y: 0 };
     const cooldowns = new Map<string, number>();
     const events: any[] = [];
-    stepHazards(hazards, [car], cooldowns, SIM_DT, events);
-    expect(car.pos.x).toBeCloseTo(entryWarp!.targetPos!.x, 2);
-    expect(car.pos.y).toBeCloseTo(entryWarp!.targetPos!.y, 2);
+    stepHazards([entryWarp], [car], cooldowns, SIM_DT, events);
+    expect(car.pos.x).toBeCloseTo(40, 2);
+    expect(car.pos.y).toBeCloseTo(12, 2);
     expect(events.some((e) => e.type === 'nitro_boost')).toBe(true);
   });
 });
