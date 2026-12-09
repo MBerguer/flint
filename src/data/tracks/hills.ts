@@ -57,10 +57,15 @@ function sculptStep(out: Piece[], totalLen: number, width: number, signedRise: n
   pushFlat(out, trail, width);
 }
 
+// Verified frame-by-frame (4-8 fps) from SNES 1993 longplay: ALL 13 crossing tracks have launch rampitas!
 const RAMPED_CROSSING_TRACKS = new Set([
+  'chem6-3',
   'drakonis-4',
   'bogmire-4',
+  'bogmire-5',
   'bogmire-6',
+  'newMojave-1',
+  'newMojave-4',
   'newMojave-7',
   'nho-2',
   'nho-6',
