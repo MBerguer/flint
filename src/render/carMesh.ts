@@ -133,10 +133,12 @@ export function updateCar(handle: CarMeshHandle, car: CarState, dt: number, alph
   const z = canLerp ? prev!.z + (car.z - prev!.z) * a : car.z;
   const heading = canLerp ? lerpAngle(prev!.heading, car.heading, a) : car.heading;
 
-  handle.group.position.copy(toThree(x, y, z, updatePosScratch));
+  const pitchRad = handle.visualPhysics?.vehiclePitch ?? 0;
+  const slopeClearance = car.grounded ? 0.05 + Math.abs(Math.sin(pitchRad)) * 0.36 : 0;
+  handle.group.position.copy(toThree(x, y, z + slopeClearance, updatePosScratch));
   if (handle.group.rotation.order !== 'YZX') handle.group.rotation.order = 'YZX';
   handle.group.rotation.y = heading;
-  handle.group.rotation.z = handle.visualPhysics?.vehiclePitch ?? 0;
+  handle.group.rotation.z = pitchRad;
   handle.group.rotation.x = handle.visualPhysics?.vehicleRoll ?? 0;
 
   const signedSpeed = handle.visualPhysics?.forwardSpeed ?? carSpeed(car);

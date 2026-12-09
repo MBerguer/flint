@@ -180,18 +180,20 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   const proj = projectOnTrack(track, car.pos, car.trackIndex);
   car.trackIndex = proj.index;
   const rail = track.samples[proj.index]!;
-  const roadZ = PLATEAU_BASE + proj.z;
+  const sampleCount = track.samples.length;
+  const prevSmp = track.samples[(proj.index - 3 + sampleCount) % sampleCount]!;
+  const nextSmp = track.samples[(proj.index + 3) % sampleCount]!;
+  const backSmp = track.samples[(proj.index - 6 + sampleCount) % sampleCount]!;
+  // Prevent front/rear axle from sinking into concave ramp bases by lifting roadZ to the tire-chord height
+  const chordZ = !proj.gap && !prevSmp.gap && !nextSmp.gap ? (prevSmp.z + nextSmp.z) * 0.5 : proj.z;
+  const roadZ = PLATEAU_BASE + Math.max(proj.z, chordZ);
   car.groundZ = roadZ;
 
   // Compute smoothed track slope along & across the car's heading for realistic ramp pitch/roll & crest launch
-  const sampleCount = track.samples.length;
-  const prevSmp = track.samples[(proj.index - 4 + sampleCount) % sampleCount]!;
-  const nextSmp = track.samples[(proj.index + 4) % sampleCount]!;
-  const backSmp = track.samples[(proj.index - 8 + sampleCount) % sampleCount]!;
   const ds = Math.hypot(nextSmp.pos.x - prevSmp.pos.x, nextSmp.pos.y - prevSmp.pos.y);
-  const trackSlope = !proj.gap && ds > 0.5 ? Math.atan2(nextSmp.z - prevSmp.z, ds) : 0;
+  const trackSlope = !proj.gap && !prevSmp.gap && !nextSmp.gap && ds > 0.5 ? Math.atan2(nextSmp.z - prevSmp.z, ds) : 0;
   const backDs = Math.hypot(prevSmp.pos.x - backSmp.pos.x, prevSmp.pos.y - backSmp.pos.y);
-  const prevTrackSlope = !backSmp.gap && backDs > 0.5 ? Math.atan2(prevSmp.z - backSmp.z, backDs) : 0;
+  const prevTrackSlope = !backSmp.gap && !prevSmp.gap && backDs > 0.5 ? Math.atan2(prevSmp.z - backSmp.z, backDs) : 0;
   const relAngle = car.heading - rail.heading;
   car.roadSlope = trackSlope * Math.cos(relAngle);
   car.roadRoll = trackSlope * Math.sin(relAngle);
@@ -221,7 +223,8 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
       car.wasOverGap = false;
     }
   } else {
-    if (proj.gap) car.wasOverGap = true;
+    const overDeck = !proj.gap && Math.abs(proj.lateral) <= rail.width / 2;
+    if (!overDeck) car.wasOverGap = true;
     car.vz -= JUMP.GRAVITY * dt;
     car.z += car.vz * dt;
     if (car.z <= 0) {
@@ -243,7 +246,7 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
       car.wasOverGap = false;
       car.vel.x *= 0.4;
       car.vel.y *= 0.4;
-    } else if (!proj.gap && car.z <= roadZ) {
+    } else if (overDeck && car.z <= roadZ) {
       if (!car.wasOverGap || car.z >= roadZ - 2.2) {
         // Clean landing on top of the plateau deck!
         car.z = roadZ;
@@ -261,11 +264,17 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
     }
   }
 
-  // D5.4: road edge rails — collide when the projectOnTrack lateral offset leaves the road. Clamp position along
-  // the track's own lateral normal (not the car's local right vector, which diverges when angled into the wall),
-  // and reflect only the outward normal velocity component.
-  const railLimit = rail.width / 2;
-  if (!proj.gap && Math.abs(proj.lateral) > railLimit) {
+  // D5.4: road edge rails — inset by planet curb thickness so cars never clip into wide borders (e.g. Drakonis claws).
+  // Airborne cars that jump over the curb lip (>= roadZ + 0.45) or are already off-deck fly off the track into the void!
+  const tidRail = track.def.id;
+  const curbInset = tidRail.startsWith('drakonis')
+    ? 1.55
+    : /^(chem6|bogmire|newMojave|nho|inferno)/.test(tidRail)
+      ? 1.15
+      : 0;
+  const railLimit = Math.max(2.0, rail.width / 2 - curbInset);
+  const clearsCurbWall = !car.grounded && (car.wasOverGap || car.z >= roadZ + 0.45);
+  if (!proj.gap && !clearsCurbWall && Math.abs(proj.lateral) > railLimit) {
     const railTx = Math.cos(rail.heading);
     const railTy = Math.sin(rail.heading);
     const railNx = -railTy;

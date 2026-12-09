@@ -64,8 +64,8 @@ export function buildDrakonisTrackKit(track: TrackGeometry): THREE.Group {
       // Irregular sinuous organic border (strong lateral wave + real gaps + giant clustered claws — NEVER a straight line!)
       const roll = rng();
       if (roll > 0.18) {
-        const wave = Math.sin(s.s * 0.24 + side * 1.7) * 0.55 + Math.cos(s.s * 0.63) * 0.28 + (rng() - 0.5) * 0.32;
-        kitAt(f, edge - side * 0.18 + wave, f.z + 0.34 + (rng() - 0.5) * 0.18, p);
+        const wave = Math.sin(s.s * 0.24 + side * 1.7) * 0.32 + Math.cos(s.s * 0.63) * 0.16 + (rng() - 0.5) * 0.2;
+        kitAt(f, edge + side * 0.12 + wave, f.z + 0.34 + (rng() - 0.5) * 0.18, p);
         dummy.position.set(p.x, p.y, p.z);
         const outYaw = (side === -1 ? f.s.heading : f.s.heading + Math.PI) + Math.cos(s.s * 0.24) * 0.22 + (rng() - 0.5) * 0.28;
         dummy.rotation.set((rng() - 0.5) * 0.2, outYaw, (rng() - 0.5) * 0.18);

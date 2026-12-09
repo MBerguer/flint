@@ -170,4 +170,27 @@ describe('SNES 36-track hills, ramp launch, gravity & void-fall physics', () => 
     expect(car.armor).toBe(startArmor);
     expect(car.grounded).toBe(true);
   });
+
+  it('drops a car into the void when Jump Jets carry it sideways over the curb wall off the track', () => {
+    const track = getAllTracks().find((t) => t.def.id === 'drakonis-1')!;
+    const s = track.samples[10]!;
+    const nx = -Math.sin(s.heading);
+    const ny = Math.cos(s.heading);
+    const car = createCar(
+      { pos: { x: s.pos.x + nx * 3.0, y: s.pos.y + ny * 3.0 }, z: PLATEAU_BASE + s.z, heading: s.heading + Math.PI / 2 },
+      'marauder',
+    );
+    car.trackIndex = 10;
+    // Launch upward with Jump Jets while moving sideways off the track edge
+    car.vz = JUMP.JET_VY;
+    car.vel.x = nx * 24;
+    car.vel.y = ny * 24;
+    const startArmor = car.armor;
+
+    for (let step = 0; step < 150; step++) {
+      stepCar(car, COAST, track, SIM_DT);
+    }
+
+    expect(car.armor, 'Jumping off the side of the track must fall into the void and deal fall damage').toBeLessThan(startArmor);
+  });
 });
