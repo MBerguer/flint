@@ -20,17 +20,14 @@ const SETTINGS_KEY = 'flint_racer_settings';
 const CHAMP_KEY = 'flint_racer_championship';
 
 function defaultQuality(): QualityPreset {
-  if (typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-    return 'low';
-  }
-  return 'high';
+  return 'low';
 }
 
 const DEFAULT_SETTINGS: GameSettings = {
   music: true,
   sfx: true,
   announcer: true,
-  quality: 'high',
+  quality: 'low',
   hudStyle: 'classic',
   cameraMode: 'iso',
   teamMode: 'ffa',

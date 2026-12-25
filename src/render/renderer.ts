@@ -23,7 +23,7 @@ export class Renderer {
   postPass?: NextGenPostHandle;
   private bloomActive: boolean;
   private activePlanet = 'chem6';
-  private quality = 'high';
+  private quality = 'low';
 
   constructor(container: HTMLElement) {
     // preserveDrawingBuffer lets the debug API read pixels back for tests

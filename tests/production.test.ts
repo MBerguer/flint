@@ -24,7 +24,7 @@ describe('production readiness & persistence', () => {
   it('persists audio and quality settings across reloads', () => {
     const initial = loadSettings();
     expect(initial.music).toBe(true);
-    expect(initial.quality).toBe('high');
+    expect(initial.quality).toBe('low');
 
     saveSettings({ music: false, sfx: true, announcer: false, quality: 'low' });
     const loaded = loadSettings();
