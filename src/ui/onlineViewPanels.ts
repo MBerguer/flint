@@ -1,8 +1,8 @@
 // src/ui/onlineViewPanels.ts - Browse and Room UI panel renderers for Online / LAN Arena
 
-import type { LobbyMember } from '../net/onlineLobby';
+import type { LobbyMember, OnlineCarMode } from '../net/onlineLobby';
 import type { DiscoveredRoom } from '../net/roomDiscovery';
-import type { ChampionshipState } from '../sim/championship';
+import { PLANET_RACES_COUNT, type ChampionshipState } from '../sim/championship';
 import { createManualSignalDrawer } from './onlineViewManual';
 
 export type PlanetId = ChampionshipState['planet'];
@@ -27,10 +27,25 @@ export function mkLobbyBtn(label: string, bg: string, onClick: () => void, fontS
   return b;
 }
 
+export const CAR_MODE_LABELS: Record<OnlineCarMode, string> = {
+  dirtDevil: 'IGUALADO: DIRT DEVIL (BASE)',
+  marauder: 'IGUALADO: MARAUDER',
+  battleTrak: 'IGUALADO: BATTLE TRAK',
+  airBlade: 'IGUALADO: AIR BLADE',
+  havac: 'IGUALADO: HAVAC',
+  freeMax: 'MODO LIBRE: HAVAC FULL MAX',
+};
+
+export const CAR_MODES: OnlineCarMode[] = ['dirtDevil', 'marauder', 'battleTrak', 'airBlade', 'havac', 'freeMax'];
+
 export interface BrowsePanelArgs {
   selectedPlanet: PlanetId;
+  selectedTrackNum: number;
+  selectedCarMode: OnlineCarMode;
   rooms: DiscoveredRoom[];
   onPlanetChange: (p: PlanetId) => void;
+  onTrackNumChange: (n: number) => void;
+  onCarModeChange: (m: OnlineCarMode) => void;
   onCreateRoom: () => void;
   onJoinRoom: (room: DiscoveredRoom, spectator: boolean) => void;
   onStatus: (msg: string) => void;
@@ -133,14 +148,48 @@ export function buildBrowsePanel(args: BrowsePanelArgs): HTMLElement[] {
       previewImg.alt = PLANET_LABELS[pid];
       previewCap.textContent = `${PLANET_LABELS[pid]} • ${PLANET_SUBTITLES[pid]}`;
       for (const [k, el] of pBtns) stylePlanetBtn(el, k === pid);
+      rebuildTrackOptions(pid, 1);
+      args.onTrackNumChange(1);
     };
     pBtns.set(pid, b);
     grid.appendChild(b);
   }
 
+  const optsRow = document.createElement('div');
+  optsRow.style.cssText = 'display:grid;grid-template-columns:110px 1fr;gap:6px;';
+  const trackSel = document.createElement('select');
+  trackSel.id = 'online-track-select';
+  trackSel.style.cssText = 'background:#020617;color:#facc15;border:1px solid #334155;border-radius:4px;padding:6px;font-family:inherit;font-size:7px;';
+  const rebuildTrackOptions = (pid: PlanetId, activeNum: number) => {
+    const count = PLANET_RACES_COUNT[pid] || 4;
+    trackSel.innerHTML = '';
+    for (let n = 1; n <= count; n++) {
+      const opt = document.createElement('option');
+      opt.value = String(n);
+      opt.textContent = `PISTA ${n}/${count}`;
+      if (n === activeNum) opt.selected = true;
+      trackSel.appendChild(opt);
+    }
+  };
+  rebuildTrackOptions(args.selectedPlanet, args.selectedTrackNum);
+  trackSel.onchange = () => args.onTrackNumChange(Number(trackSel.value) || 1);
+
+  const carSel = document.createElement('select');
+  carSel.id = 'online-car-mode-select';
+  carSel.style.cssText = 'background:#020617;color:#4ade80;border:1px solid #334155;border-radius:4px;padding:6px;font-family:inherit;font-size:7px;';
+  for (const m of CAR_MODES) {
+    const opt = document.createElement('option');
+    opt.value = m;
+    opt.textContent = CAR_MODE_LABELS[m];
+    if (m === args.selectedCarMode) opt.selected = true;
+    carSel.appendChild(opt);
+  }
+  carSel.onchange = () => args.onCarModeChange(carSel.value as OnlineCarMode);
+  optsRow.append(trackSel, carSel);
+
   const hostBtn = mkLobbyBtn('🏠 CREAR SALA (HOST)', '#2563eb', args.onCreateRoom, 9);
   hostBtn.id = 'btn-create-room';
-  rightCol.append(grid, hostBtn);
+  rightCol.append(grid, optsRow, hostBtn);
   pickerWrap.append(previewCard, rightCol);
   hostCard.append(hostTitle, pickerWrap);
 
@@ -179,6 +228,8 @@ export interface RoomPanelArgs {
   localReady: boolean;
   joinedHostName: string;
   selectedPlanet: PlanetId;
+  selectedTrackNum: number;
+  selectedCarMode: OnlineCarMode;
   pingMs: number;
   peerCount: number;
   members: LobbyMember[];
@@ -200,7 +251,7 @@ export function buildRoomPanel(args: RoomPanelArgs): HTMLElement[] {
   leftInfo.textContent = `SALA #${args.roomId || '----'} • ${args.isHost ? 'SOS EL HOST' : args.isSpectator ? 'ESPECTADOR' : `JUGADOR P${args.localPlayerIndex + 1}`}`;
   const rightInfo = document.createElement('div');
   rightInfo.style.cssText = 'color:#4ade80;';
-  rightInfo.textContent = `PLANETA: ${PLANET_LABELS[args.selectedPlanet]} • PING: ${args.pingMs || '--'} ms`;
+  rightInfo.textContent = `${PLANET_LABELS[args.selectedPlanet]} #${args.selectedTrackNum} • ${CAR_MODE_LABELS[args.selectedCarMode]} • ${args.pingMs || '--'} ms`;
   banner.append(leftInfo, rightInfo);
   out.push(banner);
 

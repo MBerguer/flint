@@ -1,8 +1,8 @@
 // src/net/onlineLobby.ts - Persistent multi-peer WebRTC DataChannel session (2-6P + Spectator)
 
 import type { InputState } from '../sim/types';
-import { decodeNetPacket, decodeSignalCode, encodeNetPacket, encodeSignalCode, gatherAnswerCode, gatherOfferCode, ICE_CONFIG, type ArenaRole, type LobbyMember, type NetCarSnapshot, type NetPacket, type NetPlayerFinish, type NetRaceResult } from './onlineProtocol';
-export { decodeNetPacket, decodeSignalCode, encodeNetPacket, encodeSignalCode, type ArenaRole, type LobbyMember, type NetCarSnapshot, type NetPacket, type NetPlayerFinish, type NetRaceResult };
+import { decodeNetPacket, decodeSignalCode, encodeNetPacket, encodeSignalCode, gatherAnswerCode, gatherOfferCode, ICE_CONFIG, type ArenaRole, type LobbyMember, type NetCarSnapshot, type NetPacket, type NetPlayerFinish, type NetRaceResult, type OnlineCarMode } from './onlineProtocol';
+export { decodeNetPacket, decodeSignalCode, encodeNetPacket, encodeSignalCode, type ArenaRole, type LobbyMember, type NetCarSnapshot, type NetPacket, type NetPlayerFinish, type NetRaceResult, type OnlineCarMode };
 
 export interface OnlineLobbyListeners {
   onStatus?: (status: string) => void;
@@ -23,7 +23,7 @@ interface PeerSlot {
 }
 
 export interface OnlineSessionCallbacks {
-  onStartRace?: (planet: string, carCount: 4 | 6) => void;
+  onStartRace?: (planet: string, raceNumber: number, carMode: OnlineCarMode, carCount: 4 | 6) => void;
   onReturnLobby?: () => void;
   onRoomClosed?: () => void;
 }
@@ -55,6 +55,8 @@ export class OnlineArenaPeer {
   public localName = 'PILOTO';
   public localReady = false;
   public lobbyPlanet = 'chem6';
+  public lobbyTrackNum = 1;
+  public lobbyCarMode: OnlineCarMode = 'dirtDevil';
   public spectatorTarget = 0;
   public pingMs = 0;
 
@@ -71,26 +73,12 @@ export class OnlineArenaPeer {
   public getFinishedPlayers(): Map<number, NetPlayerFinish> { return this.finishedPlayers; }
   public clearRaceSyncState(): void { this.remoteInputs.clear(); this.remoteStates.clear(); this.finishedPlayers.clear(); this.pendingFinish = null; }
   public sendCarStates(cars: NetCarSnapshot[]): void { if (this.connected && cars.length > 0) this.broadcast({ type: 'state', cars }); }
-  public sendPlayerFinished(entry: NetPlayerFinish): void {
-    this.finishedPlayers.set(entry.carIndex, entry);
-    if (this.connected) this.broadcast({ type: 'player_finished', ...entry });
-  }
+  public sendPlayerFinished(entry: NetPlayerFinish): void { this.finishedPlayers.set(entry.carIndex, entry); if (this.connected) this.broadcast({ type: 'player_finished', ...entry }); }
   public sendRaceFinish(results: NetRaceResult[]): void { if (this.connected) this.broadcast({ type: 'finish', results }); }
   public consumePendingFinish(): NetRaceResult[] | null { const f = this.pendingFinish; this.pendingFinish = null; return f; }
-  public resetLobbyReadiness(): void {
-    this.inRace = false;
-    this.localReady = this.role === 'host';
-    for (const p of this.peers.values()) p.ready = p.spectator;
-    if (this.role === 'host') this.syncHostLobby();
-  }
-  public notifyReturnLobby(): void {
-    this.resetLobbyReadiness();
-    if (this.role === 'host' && this.connected) this.broadcast({ type: 'return_lobby' });
-  }
-  public closeRoomForAll(): void {
-    if (this.role === 'host' && this.connected) this.broadcast({ type: 'room_closed' });
-    this.close();
-  }
+  public resetLobbyReadiness(): void { this.inRace = false; this.localReady = this.role === 'host'; for (const p of this.peers.values()) p.ready = p.spectator; if (this.role === 'host') this.syncHostLobby(); }
+  public notifyReturnLobby(): void { this.resetLobbyReadiness(); if (this.role === 'host' && this.connected) this.broadcast({ type: 'return_lobby' }); }
+  public closeRoomForAll(): void { if (this.role === 'host' && this.connected) this.broadcast({ type: 'room_closed' }); this.close(); }
 
   public getConnectedPeerCount(): number {
     let n = 0;
@@ -98,13 +86,15 @@ export class OnlineArenaPeer {
     return n;
   }
 
-  public startHostSession(hostName: string, planet: string): void {
+  public startHostSession(hostName: string, planet: string, trackNum = 1, carMode: OnlineCarMode = 'dirtDevil'): void {
     this.close();
     this.role = 'host';
     this.localPlayerIndex = 0;
     this.localName = hostName.trim() || 'HOST';
     this.localReady = true;
     this.lobbyPlanet = planet;
+    this.lobbyTrackNum = trackNum;
+    this.lobbyCarMode = carMode;
     this.syncHostLobby();
   }
 
@@ -136,7 +126,7 @@ export class OnlineArenaPeer {
     if (this.role !== 'host') return;
     const members = this.buildHostLobbyMembers();
     this.lobbyMembers = members;
-    this.broadcast({ type: 'lobby', planet: this.lobbyPlanet, members });
+    this.broadcast({ type: 'lobby', planet: this.lobbyPlanet, trackNum: this.lobbyTrackNum, carMode: this.lobbyCarMode, members });
     this.listeners.onLobbyChange?.(members, this.lobbyPlanet);
   }
 
@@ -189,6 +179,8 @@ export class OnlineArenaPeer {
       }
     } else if (pkt.type === 'lobby') {
       this.lobbyPlanet = pkt.planet;
+      if (typeof pkt.trackNum === 'number') this.lobbyTrackNum = pkt.trackNum;
+      if (pkt.carMode) this.lobbyCarMode = pkt.carMode;
       this.lobbyMembers = pkt.members;
       this.listeners.onLobbyChange?.(pkt.members, pkt.planet);
     } else if (pkt.type === 'input') {
@@ -209,7 +201,9 @@ export class OnlineArenaPeer {
     } else if (pkt.type === 'start') {
       this.inRace = true;
       this.lobbyPlanet = pkt.planet;
-      this.sessionCallbacks.onStartRace?.(pkt.planet, pkt.carCount);
+      if (typeof pkt.raceNumber === 'number') this.lobbyTrackNum = pkt.raceNumber;
+      if (pkt.carMode) this.lobbyCarMode = pkt.carMode;
+      this.sessionCallbacks.onStartRace?.(pkt.planet, this.lobbyTrackNum, this.lobbyCarMode, pkt.carCount);
       this.listeners.onPacket?.(pkt);
     } else if (pkt.type === 'return_lobby') {
       this.resetLobbyReadiness();

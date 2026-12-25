@@ -17,7 +17,8 @@ import { getPlanetVisualProfile } from '../render/planetEnv';
 import { buildPositionNumbers, type PositionNumberHandle } from '../render/positionNumbers';
 import { createRace, createStartGrid, type RaceState } from '../sim/race';
 import { createCombatState, type CombatState } from '../sim/combat';
-import { applyCarStats } from '../sim/carStats';
+import { applyCarStats, applyOnlineEqualizedStats } from '../sim/carStats';
+import type { OnlineCarMode } from '../net/onlineProtocol';
 import { PLANET_BOSSES, type ChampionshipState } from '../sim/championship';
 import { PLAYABLE_BOSSES } from '../sim/edition2027';
 import { carSpeed, type CarState } from '../sim/car';
@@ -53,6 +54,7 @@ export function buildRaceSession(
   searchOverride?: string,
   useChampCar = true,
   carCount: 4 | 6 = 4,
+  onlineCarMode?: OnlineCarMode,
 ): RaceSessionState {
   // Remove previous world objects while keeping lights
   for (let i = renderer.scene.children.length - 1; i >= 0; i--) {
@@ -90,13 +92,18 @@ export function buildRaceSession(
     baseModels.push(extraBoss1.carModel, extraBoss2.carModel);
     baseColors.push(extraBoss1.color, extraBoss2.color);
   }
-  const models = baseModels;
+  const equalModel = onlineCarMode ? (onlineCarMode === 'freeMax' ? 'havac' : onlineCarMode) : null;
+  const models = equalModel ? cars.map(() => equalModel) : baseModels;
   const colors = baseColors;
 
   cars.forEach((c, i) => {
     c.model = models[i];
   });
-  applyCarStats(cars, useChampCar ? champ : { ...champ, carModel: models[0] ?? champ.carModel });
+  if (equalModel) {
+    applyOnlineEqualizedStats(cars, equalModel, onlineCarMode === 'freeMax');
+  } else {
+    applyCarStats(cars, useChampCar ? champ : { ...champ, carModel: models[0] ?? champ.carModel });
+  }
 
   const carMeshes = cars.map((_, i) => buildCar(colors[i] ?? CAR_COLORS[0]!, models[i] ?? 'dirtDevil'));
   const race = createRace();
@@ -160,8 +167,9 @@ export function syncRaceSession(
   renderer: Renderer,
   champ: ChampionshipState,
   carCount: 4 | 6 = 4,
+  onlineCarMode?: OnlineCarMode,
 ): void {
-  const next = buildRaceSession(renderer, champ, undefined, true, carCount);
+  const next = buildRaceSession(renderer, champ, undefined, true, carCount, onlineCarMode);
   session.cars.splice(0, session.cars.length, ...next.cars);
   Object.assign(session.race, next.race);
   Object.assign(session.combat, next.combat);

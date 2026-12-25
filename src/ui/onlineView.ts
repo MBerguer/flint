@@ -1,6 +1,7 @@
 // src/ui/onlineView.ts - Clear LAN & Localhost Online Arena Lobby (auto room discovery, roster, Ready, Host launch)
 
 import { onlineArena } from '../net/arenaRuntime';
+import type { OnlineCarMode } from '../net/onlineLobby';
 import {
   generateShortId,
   RoomDiscoveryClient,
@@ -48,6 +49,8 @@ export function renderOnlineView(
   let joinedHostName = onlineArena.hostName;
   let roomsList: DiscoveredRoom[] = [];
   let selectedPlanet: PlanetId = (PLANET_IDS.includes(onlineArena.lobbyPlanet as PlanetId) ? onlineArena.lobbyPlanet : champ.planet) as PlanetId;
+  let selectedTrackNum = Math.max(1, onlineArena.lobbyTrackNum || 1);
+  let selectedCarMode: OnlineCarMode = onlineArena.lobbyCarMode || 'dirtDevil';
   let autoJoinTarget = new URLSearchParams(window.location.search).get('arena')?.trim().toUpperCase() || null;
   let autoJoinTried = false;
 
@@ -166,7 +169,7 @@ export function renderOnlineView(
   function startHosting(): void {
     currentRoomId = generateShortId(4);
     joinedHostName = playerName;
-    onlineArena.startHostSession(playerName, selectedPlanet);
+    onlineArena.startHostSession(playerName, selectedPlanet, selectedTrackNum, selectedCarMode);
     onlineArena.roomId = currentRoomId;
     onlineArena.hostName = playerName;
     publishHostRoom('waiting');
@@ -215,13 +218,17 @@ export function renderOnlineView(
     onPing: () => { if (onlineArena.role !== 'idle') renderCurrent(); },
     onLobbyChange: (_members, planet) => {
       if (PLANET_IDS.includes(planet as PlanetId)) selectedPlanet = planet as PlanetId;
+      selectedTrackNum = Math.max(1, onlineArena.lobbyTrackNum || 1);
+      selectedCarMode = onlineArena.lobbyCarMode || 'dirtDevil';
       if (onlineArena.role === 'host') publishHostRoom('waiting');
       if (onlineArena.role !== 'idle') renderCurrent();
     },
     onPacket: (pkt) => {
       if (pkt.type === 'start') {
         if (PLANET_IDS.includes(pkt.planet as PlanetId)) champ.planet = pkt.planet as PlanetId;
-        onLaunchRace();
+        if (typeof pkt.raceNumber === 'number') champ.raceNumber = Math.max(1, pkt.raceNumber);
+        champ.division = 'A';
+        if (pkt.carMode) onlineArena.lobbyCarMode = pkt.carMode;
       }
     },
   });
@@ -231,8 +238,12 @@ export function renderOnlineView(
     if (onlineArena.role === 'idle') {
       bodyBox.append(...buildBrowsePanel({
         selectedPlanet,
+        selectedTrackNum,
+        selectedCarMode,
         rooms: roomsList,
         onPlanetChange: (p) => { selectedPlanet = p; },
+        onTrackNumChange: (n) => { selectedTrackNum = n; },
+        onCarModeChange: (m) => { selectedCarMode = m; },
         onCreateRoom: startHosting,
         onJoinRoom: (room, spec) => { void joinDiscoveredRoom(room, spec); },
         onStatus: (s) => { statusLine.textContent = s; },
@@ -249,16 +260,22 @@ export function renderOnlineView(
         localReady: onlineArena.localReady,
         joinedHostName,
         selectedPlanet,
+        selectedTrackNum,
+        selectedCarMode,
         pingMs: onlineArena.pingMs,
         peerCount: onlineArena.getConnectedPeerCount(),
         members: onlineArena.getLobbyMembers(),
         onToggleReady: () => { onlineArena.setLocalReady(!onlineArena.localReady); renderCurrent(); },
         onLaunch: () => {
           champ.planet = selectedPlanet;
+          champ.raceNumber = selectedTrackNum;
+          champ.division = 'A';
+          onlineArena.lobbyTrackNum = selectedTrackNum;
+          onlineArena.lobbyCarMode = selectedCarMode;
           onlineArena.inRace = true;
           onlineArena.raceSeq += 1;
           publishHostRoom('racing');
-          onlineArena.send({ type: 'start', planet: selectedPlanet, carCount: 6, raceSeq: onlineArena.raceSeq });
+          onlineArena.send({ type: 'start', planet: selectedPlanet, raceNumber: selectedTrackNum, carMode: selectedCarMode, carCount: 6, raceSeq: onlineArena.raceSeq });
           onLaunchRace();
         },
         onLeave: leaveRoom,

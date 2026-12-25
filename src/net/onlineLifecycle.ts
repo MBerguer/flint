@@ -17,10 +17,13 @@ export interface OnlineLifecycleDeps {
 
 export function bindOnlineSessionLifecycle(deps: OnlineLifecycleDeps): void {
   onlineArena.setSessionCallbacks({
-    onStartRace: (planet) => {
+    onStartRace: (planet, raceNumber, carMode) => {
       if (VALID_PLANETS.has(planet as ChampionshipState['planet'])) {
         deps.champ.planet = planet as ChampionshipState['planet'];
       }
+      deps.champ.raceNumber = Math.max(1, raceNumber);
+      deps.champ.division = 'A';
+      onlineArena.lobbyCarMode = carMode;
       deps.startRace();
     },
     onReturnLobby: () => {

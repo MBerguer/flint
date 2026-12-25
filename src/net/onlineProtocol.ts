@@ -43,6 +43,8 @@ export interface NetPlayerFinish {
   timeMs: number;
 }
 
+export type OnlineCarMode = 'dirtDevil' | 'marauder' | 'battleTrak' | 'airBlade' | 'havac' | 'freeMax';
+
 export type NetPacket =
   | { type: 'input'; tick: number; playerIndex: number; input: InputState }
   | { type: 'state'; cars: NetCarSnapshot[] }
@@ -54,8 +56,8 @@ export type NetPacket =
   | { type: 'pong'; ts: number }
   | { type: 'assign'; playerIndex: number }
   | { type: 'ready'; playerIndex: number; ready: boolean; name?: string; spectator?: boolean }
-  | { type: 'lobby'; planet: string; members: LobbyMember[] }
-  | { type: 'start'; planet: string; carCount: 4 | 6; raceSeq?: number };
+  | { type: 'lobby'; planet: string; trackNum?: number; carMode?: OnlineCarMode; members: LobbyMember[] }
+  | { type: 'start'; planet: string; raceNumber?: number; carMode?: OnlineCarMode; carCount: 4 | 6; raceSeq?: number };
 
 export function encodeNetPacket(pkt: NetPacket): string {
   return JSON.stringify(pkt);

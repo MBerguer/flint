@@ -123,7 +123,7 @@ function reloadRaceFromChampionship(preserveReplay = false): void {
   syncSplitUi(isSplit);
   const carCount: 4 | 6 = preserveReplay ? replay.getMetadata().carCount : (onlineArena.connected || optionsOverlay.getEdition() === 'edition2027' ? 6 : 4);
   if (!preserveReplay) resetOnlineRaceSync();
-  syncRaceSession(session, renderer, champ, carCount);
+  syncRaceSession(session, renderer, champ, carCount, onlineArena.role !== 'idle' ? onlineArena.lobbyCarMode : undefined);
   if (!preserveReplay) replay.reset(champ.raceNumber * 1009 + champ.division.charCodeAt(0), carCount, optionsOverlay.getTeamMode());
   lastPhase = undefined;
   results.hide();

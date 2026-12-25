@@ -7,6 +7,31 @@ import { getArmorSpheres } from './catalog';
 import { PLANET_BOSSES } from './roster';
 import { computeCarPhysics } from './stats';
 
+import type { CarModelType } from '../render/carMesh';
+
+/** Equalizes ALL cars (human players + bots) in Online Arena so bots never have an unfair car/upgrade advantage. */
+export function applyOnlineEqualizedStats(cars: CarState[], model: CarModelType, maxed: boolean): void {
+  const skills = { accel: maxed ? 2 : 0, topSpeed: maxed ? 2 : 0, cornering: maxed ? 2 : 0, jumping: maxed ? 2 : 0 };
+  const upgrades = maxed
+    ? { armor: 3, engine: 3, tires: 3, shocks: 3, forward: 7, drop: 7, boost: 7 }
+    : { armor: 0, engine: 0, tires: 0, shocks: 0, forward: 1, drop: 1, boost: 1 };
+  const stats = computeCarPhysics(skills, model, upgrades);
+  const maxArmor = getArmorSpheres(upgrades.armor) * 100;
+  for (const car of cars) {
+    car.model = model;
+    car.stats = stats;
+    car.maxArmor = maxArmor;
+    car.armor = maxArmor;
+    car.forwardCharges = upgrades.forward;
+    car.maxForwardCharges = upgrades.forward;
+    car.dropCharges = upgrades.drop;
+    car.maxDropCharges = upgrades.drop;
+    car.boostCharges = upgrades.boost;
+    car.maxBoostCharges = upgrades.boost;
+    car.charges = upgrades.forward;
+  }
+}
+
 export function applyCarStats(cars: CarState[], champ: ChampionshipState): void {
   // Player car
   if (cars[0]) {
