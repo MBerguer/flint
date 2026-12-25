@@ -251,8 +251,10 @@ export class Renderer {
       this.webgpu.render(this.scene, activeCam);
       return;
     }
-    const w = this.gl.domElement.clientWidth;
-    const h = this.gl.domElement.clientHeight;
+    const w = this.gl.domElement.clientWidth || window.innerWidth;
+    const h = this.gl.domElement.clientHeight || window.innerHeight;
+    if (w <= 0 || h <= 0) return;
+    this.iso.resize(w / h);
     this.gl.setViewport(0, 0, w, h);
     this.gl.setScissorTest(false);
     if (this.bloomActive) {
@@ -265,8 +267,9 @@ export class Renderer {
   }
 
   renderSplit(): void {
-    const w = this.gl.domElement.clientWidth;
-    const h = this.gl.domElement.clientHeight;
+    const w = this.gl.domElement.clientWidth || window.innerWidth;
+    const h = this.gl.domElement.clientHeight || window.innerHeight;
+    if (w <= 0 || h <= 1) return;
     const hHalf = Math.floor(h / 2);
 
     this.gl.setScissorTest(true);

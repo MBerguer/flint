@@ -37,36 +37,119 @@ export interface BrowsePanelArgs {
   onBack: () => void;
 }
 
+export const PLANET_SUBTITLES: Record<PlanetId, string> = {
+  chem6: 'REFINERÍA TÓXICA',
+  drakonis: 'PISTA ALIENÍGENA',
+  bogmire: 'PANTANO DE BARRO',
+  newMojave: 'DESIERTO Y CAÑONES',
+  nho: 'HIELO GLACIAL',
+  inferno: 'LAVA VOLCÁNICA',
+};
+
+export function renderRoomsInto(
+  roomsContainer: HTMLElement,
+  rooms: DiscoveredRoom[],
+  onJoinRoom: (room: DiscoveredRoom, spectator: boolean) => void,
+): void {
+  roomsContainer.innerHTML = '';
+  if (rooms.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'font-size:8px;color:#94a3b8;padding:14px 8px;background:#020617;border:1px dashed #334155;border-radius:4px;line-height:1.6;';
+    empty.textContent = 'TODAVÍA NO HAY SALAS ACTIVAS. TOCÁ "CREAR SALA" O PEDILE A TU AMIGO QUE CREE UNA.';
+    roomsContainer.appendChild(empty);
+    return;
+  }
+  for (const room of rooms) {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:4px;padding:9px 10px;text-align:left;';
+    const info = document.createElement('div');
+    info.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
+    const rName = document.createElement('div');
+    rName.textContent = `SALA DE ${room.hostName} (#${room.roomId})`;
+    rName.style.cssText = 'font-size:9px;color:#f8fafc;';
+    const rMeta = document.createElement('div');
+    const pLabel = PLANET_LABELS[room.planet as PlanetId] || room.planet.toUpperCase();
+    rMeta.textContent = `${pLabel} • ${room.playerCount}/${room.maxPlayers} JUG. • ${room.status === 'racing' ? 'EN CARRERA' : 'ESPERANDO'}`;
+    rMeta.style.cssText = 'font-size:7px;color:#94a3b8;';
+    info.append(rName, rMeta);
+
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:6px;';
+    const joinBtn = mkLobbyBtn('UNIRSE', '#16a34a', () => onJoinRoom(room, false), 8);
+    joinBtn.className = 'btn-join-room';
+    if (room.status === 'racing' || room.playerCount >= room.maxPlayers) {
+      joinBtn.disabled = true;
+      joinBtn.style.opacity = '0.45';
+    }
+    const specBtn = mkLobbyBtn('VER', '#6d28d9', () => onJoinRoom(room, true), 8);
+    actions.append(joinBtn, specBtn);
+    row.append(info, actions);
+    roomsContainer.appendChild(row);
+  }
+}
+
 export function buildBrowsePanel(args: BrowsePanelArgs): HTMLElement[] {
   const hostCard = document.createElement('div');
-  hostCard.style.cssText = 'background:#0b162d;border:2px solid #2563eb;border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:9px;';
+  hostCard.style.cssText = 'background:#0b162d;border:2px solid #2563eb;border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:10px;';
   const hostTitle = document.createElement('div');
-  hostTitle.textContent = '1. SER HOST (CREAR PARTIDA)';
+  hostTitle.textContent = '1. SER HOST — ELEGÍ PLANETA Y CREÁ PARTIDA';
   hostTitle.style.cssText = 'font-size:9px;color:#60a5fa;text-align:left;';
 
-  const hostRow = document.createElement('div');
-  hostRow.style.cssText = 'display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;';
-  const planetSelect = document.createElement('select');
-  planetSelect.style.cssText = 'background:#020617;color:#fff;border:2px solid #334155;border-radius:4px;padding:9px 8px;font-family:inherit;font-size:8px;';
-  for (const pid of PLANET_IDS) {
-    const opt = document.createElement('option');
-    opt.value = pid;
-    opt.textContent = `PLANETA: ${PLANET_LABELS[pid]}`;
-    if (pid === args.selectedPlanet) opt.selected = true;
-    planetSelect.appendChild(opt);
-  }
-  planetSelect.onchange = () => args.onPlanetChange(planetSelect.value as PlanetId);
+  // Visual planet preview + selector grid (zero dropdown bugs!)
+  const pickerWrap = document.createElement('div');
+  pickerWrap.style.cssText = 'display:grid;grid-template-columns:190px 1fr;gap:10px;align-items:stretch;';
 
-  const hostBtn = mkLobbyBtn('CREAR SALA', '#2563eb', args.onCreateRoom, 9);
+  const previewCard = document.createElement('div');
+  previewCard.style.cssText = 'position:relative;border:2px solid #38bdf8;border-radius:5px;overflow:hidden;background:#020617;min-height:112px;display:flex;flex-direction:column;';
+  const previewImg = document.createElement('img');
+  previewImg.id = 'planet-preview-img';
+  previewImg.src = `/assets/planets/${args.selectedPlanet}.jpg`;
+  previewImg.alt = PLANET_LABELS[args.selectedPlanet];
+  previewImg.style.cssText = 'width:100%;height:96px;object-fit:cover;display:block;';
+  const previewCap = document.createElement('div');
+  previewCap.id = 'planet-preview-caption';
+  previewCap.style.cssText = 'font-size:7px;color:#facc15;background:#020617;padding:5px 6px;border-top:1px solid #1e293b;text-align:center;';
+  previewCap.textContent = `${PLANET_LABELS[args.selectedPlanet]} • ${PLANET_SUBTITLES[args.selectedPlanet]}`;
+  previewCard.append(previewImg, previewCap);
+
+  const rightCol = document.createElement('div');
+  rightCol.style.cssText = 'display:flex;flex-direction:column;justify-content:space-between;gap:8px;';
+  const grid = document.createElement('div');
+  grid.id = 'planet-picker-grid';
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;';
+  const pBtns = new Map<PlanetId, HTMLButtonElement>();
+  const stylePlanetBtn = (btn: HTMLButtonElement, active: boolean) => {
+    btn.style.cssText = `background:${active ? '#1d4ed8' : '#0f172a'};border:2px solid ${active ? '#facc15' : '#334155'};border-radius:4px;color:${active ? '#facc15' : '#cbd5e1'};font-family:inherit;font-size:7px;padding:7px 4px;cursor:pointer;`;
+  };
+  for (const pid of PLANET_IDS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.planet = pid;
+    b.textContent = PLANET_LABELS[pid];
+    stylePlanetBtn(b, pid === args.selectedPlanet);
+    b.onclick = () => {
+      args.onPlanetChange(pid);
+      previewImg.src = `/assets/planets/${pid}.jpg`;
+      previewImg.alt = PLANET_LABELS[pid];
+      previewCap.textContent = `${PLANET_LABELS[pid]} • ${PLANET_SUBTITLES[pid]}`;
+      for (const [k, el] of pBtns) stylePlanetBtn(el, k === pid);
+    };
+    pBtns.set(pid, b);
+    grid.appendChild(b);
+  }
+
+  const hostBtn = mkLobbyBtn('🏠 CREAR SALA (HOST)', '#2563eb', args.onCreateRoom, 9);
   hostBtn.id = 'btn-create-room';
-  hostRow.append(planetSelect, hostBtn);
-  hostCard.append(hostTitle, hostRow);
+  rightCol.append(grid, hostBtn);
+  pickerWrap.append(previewCard, rightCol);
+  hostCard.append(hostTitle, pickerWrap);
 
   const listCard = document.createElement('div');
   listCard.style.cssText = 'background:#0b162d;border:2px solid #0d9488;border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px;';
   const listHead = document.createElement('div');
   listHead.style.cssText = 'display:flex;justify-content:space-between;align-items:center;';
   const listTitle = document.createElement('span');
+  listTitle.id = 'available-rooms-title';
   listTitle.textContent = `2. SALAS DISPONIBLES (${args.rooms.length})`;
   listTitle.style.cssText = 'font-size:9px;color:#2dd4bf;';
   const listSub = document.createElement('span');
@@ -78,40 +161,7 @@ export function buildBrowsePanel(args: BrowsePanelArgs): HTMLElement[] {
   const roomsContainer = document.createElement('div');
   roomsContainer.id = 'available-rooms-list';
   roomsContainer.style.cssText = 'display:flex;flex-direction:column;gap:7px;';
-  if (args.rooms.length === 0) {
-    const empty = document.createElement('div');
-    empty.style.cssText = 'font-size:8px;color:#94a3b8;padding:14px 8px;background:#020617;border:1px dashed #334155;border-radius:4px;line-height:1.6;';
-    empty.textContent = 'TODAVÍA NO HAY SALAS ACTIVAS. TOCÁ "CREAR SALA" O PEDILE A TU AMIGO QUE CREE UNA.';
-    roomsContainer.appendChild(empty);
-  } else {
-    for (const room of args.rooms) {
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:4px;padding:9px 10px;text-align:left;';
-      const info = document.createElement('div');
-      info.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
-      const rName = document.createElement('div');
-      rName.textContent = `SALA DE ${room.hostName} (#${room.roomId})`;
-      rName.style.cssText = 'font-size:9px;color:#f8fafc;';
-      const rMeta = document.createElement('div');
-      const pLabel = PLANET_LABELS[room.planet as PlanetId] || room.planet.toUpperCase();
-      rMeta.textContent = `${pLabel} • ${room.playerCount}/${room.maxPlayers} JUG. • ${room.status === 'racing' ? 'EN CARRERA' : 'ESPERANDO'}`;
-      rMeta.style.cssText = 'font-size:7px;color:#94a3b8;';
-      info.append(rName, rMeta);
-
-      const actions = document.createElement('div');
-      actions.style.cssText = 'display:flex;gap:6px;';
-      const joinBtn = mkLobbyBtn('UNIRSE', '#16a34a', () => args.onJoinRoom(room, false), 8);
-      joinBtn.className = 'btn-join-room';
-      if (room.status === 'racing' || room.playerCount >= room.maxPlayers) {
-        joinBtn.disabled = true;
-        joinBtn.style.opacity = '0.45';
-      }
-      const specBtn = mkLobbyBtn('VER', '#6d28d9', () => args.onJoinRoom(room, true), 8);
-      actions.append(joinBtn, specBtn);
-      row.append(info, actions);
-      roomsContainer.appendChild(row);
-    }
-  }
+  renderRoomsInto(roomsContainer, args.rooms, args.onJoinRoom);
   listCard.appendChild(roomsContainer);
 
   const manualDrawer = createManualSignalDrawer(args.onStatus);

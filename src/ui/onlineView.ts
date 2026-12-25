@@ -8,7 +8,7 @@ import {
   type SignalEnvelope,
 } from '../net/roomDiscovery';
 import type { ChampionshipState } from '../sim/championship';
-import { buildBrowsePanel, buildRoomPanel, PLANET_IDS, type PlanetId } from './onlineViewPanels';
+import { buildBrowsePanel, buildRoomPanel, PLANET_IDS, renderRoomsInto, type PlanetId } from './onlineViewPanels';
 
 export interface OnlineViewHandle {
   element: HTMLElement;
@@ -110,7 +110,16 @@ export function renderOnlineView(
           return;
         }
       }
-      if (onlineArena.role === 'idle') renderCurrent();
+      if (onlineArena.role === 'idle') {
+        const listEl = bodyBox.querySelector('#available-rooms-list') as HTMLElement | null;
+        const titleEl = bodyBox.querySelector('#available-rooms-title') as HTMLElement | null;
+        if (listEl && titleEl) {
+          titleEl.textContent = `2. SALAS DISPONIBLES (${rooms.length})`;
+          renderRoomsInto(listEl, rooms, (room, spec) => { void joinDiscoveredRoom(room, spec); });
+        } else {
+          renderCurrent();
+        }
+      }
     },
     onSignal: (msg) => { void handleSignal(msg); },
   });

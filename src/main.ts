@@ -55,7 +55,8 @@ const savedProgress = loadChampionshipProgress();
 if (savedProgress) Object.assign(champ, savedProgress);
 
 const isShowroom = window.location.search.includes('showroom=1');
-const isSplit = window.location.search.includes('split=1') || window.location.search.includes('players=2');
+const splitUrlParam = window.location.search.includes('split=1') || window.location.search.includes('players=2');
+let isSplit = splitUrlParam;
 const hasDirectRaceParam = /[?&](race|planet|showroom|split|players)=/.test(window.location.search);
 // Real players boot into the full 16-bit Title -> Driver -> Dealer -> Hub flow; Playwright default `/` stays on race for smoke/probe
 const isFlow = window.location.search.includes('flow=1') || (!navigator.webdriver && !hasDirectRaceParam);
@@ -73,14 +74,20 @@ const minimap = createMinimap(uiRoot);
 let hudP2: HudHandle | undefined;
 let minimapP2: HTMLCanvasElement | undefined;
 let splitDivider: HTMLElement | undefined;
-if (isSplit) {
-  splitDivider = document.createElement('div');
-  splitDivider.id = 'split-divider';
-  splitDivider.style.cssText = 'position: absolute; left: 0; right: 0; top: 50%; height: 3px; background: #000; box-shadow: 0 0 8px #4a68aa; z-index: 10; pointer-events: none;';
-  uiRoot.appendChild(splitDivider);
-  hudP2 = createHud(uiRoot, 1);
-  minimapP2 = createMinimap(uiRoot, 1);
+function syncSplitUi(active: boolean): void {
+  if (active && !splitDivider) {
+    splitDivider = document.createElement('div');
+    splitDivider.id = 'split-divider';
+    splitDivider.style.cssText = 'position:absolute;left:0;right:0;top:50%;height:3px;background:#000;box-shadow:0 0 8px #4a68aa;z-index:10;pointer-events:none;';
+    uiRoot.appendChild(splitDivider);
+    hudP2 = createHud(uiRoot, 1);
+    minimapP2 = createMinimap(uiRoot, 1);
+  }
+  if (splitDivider) splitDivider.style.display = active ? 'block' : 'none';
+  if (hudP2) hudP2.container.style.display = active ? 'flex' : 'none';
+  if (minimapP2) minimapP2.style.display = active ? 'block' : 'none';
 }
+if (isSplit) syncSplitUi(true);
 const hud: HudHandle = createHud(uiRoot, 0);
 
 const audio = new AudioSystem();
@@ -112,6 +119,8 @@ const photoMode: PhotoModeHandle = createPhotoMode(renderer, uiRoot, () => ({
 }));
 
 function reloadRaceFromChampionship(preserveReplay = false): void {
+  isSplit = (splitUrlParam || champ.players === 2) && !onlineArena.connected;
+  syncSplitUi(isSplit);
   const carCount: 4 | 6 = preserveReplay ? replay.getMetadata().carCount : (onlineArena.connected || optionsOverlay.getEdition() === 'edition2027' ? 6 : 4);
   if (!preserveReplay) resetOnlineRaceSync();
   syncRaceSession(session, renderer, champ, carCount);
@@ -211,23 +220,16 @@ function markReady(): void {
     if (loadEl) { loadEl.style.opacity = '0'; setTimeout(() => loadEl.remove(), 350); }
   }
 }
-
 const camVelScratch = new THREE.Vector3();
 const camPosScratch1 = new THREE.Vector3();
 const camPosScratch2 = new THREE.Vector3();
 
 function renderFrame(dt: number, draw = true, alpha = 1): void {
-  if (photoMode.isActive()) {
-    photoMode.update();
-    markReady();
-    return;
-  }
+  if (photoMode.isActive()) { photoMode.update(); markReady(); return; }
   if (isShowroom && showroom) {
     showroom.update(dt);
     renderer.iso.follow(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), true);
-    renderer.render();
-    markReady();
-    return;
+    renderer.render(); markReady(); return;
   }
   const isRacing = screenManager.getScreen() === 'race';
   mobile.setRacing(isRacing && !isShowroom && session.race.phase !== 'finished', session.cars[0]?.model);
@@ -236,7 +238,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
     renderer.setCanvasVisible(false);
     hud.container.style.display = 'none';
     minimap.style.display = 'none';
-    if (minimapP2) minimapP2.style.display = 'none';
+    syncSplitUi(false);
     raceBanner.update(session.race, session.cars[0]!, false);
     onlineFinishOverlay.update(null);
     markReady();
