@@ -215,7 +215,7 @@ export function placeOf(cars: CarState[], carIndex: number): number {
   return order.length + 1;
 }
 
-export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeometry, race: RaceState, dt: number): void {
+export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeometry, race: RaceState, dt: number, playerIndex = 0): void {
   race.events = [];
   if (race.phase === 'finished') return;
 
@@ -237,18 +237,19 @@ export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeo
   const prevLap = race.lap;
   stepCars(cars, inputs, track, dt);
   stepLaps(cars, track, dt);
-  const player = cars[0]!;
+  const pIdx = Math.max(0, Math.min(cars.length - 1, playerIndex));
+  const player = cars[pIdx]!;
   const order = finishingOrder(cars);
-  const place = placeOf(cars, 0);
+  const place = placeOf(cars, pIdx);
   race.laps = player.lap.lap;
   race.lap = player.lap.lap + 1;
   race.position = place;
 
   if (place === 1 && prevPosition > 1) {
-    race.events.push({ type: 'lap_lead', carIndex: 0 });
+    race.events.push({ type: 'lap_lead', carIndex: pIdx });
   }
   if (place === cars.length && prevPosition > 0 && prevPosition < cars.length) {
-    race.events.push({ type: 'fades_last', carIndex: 0 });
+    race.events.push({ type: 'fades_last', carIndex: pIdx });
   }
 
   // Lead / lag commentary triggers ("is dominating the race", "is in another time zone", "looks lost out there")
@@ -289,12 +290,12 @@ export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeo
   }
 
   if (race.lap === 4 && prevLap === 3) {
-    race.events.push({ type: 'last_lap', carIndex: 0 });
+    race.events.push({ type: 'last_lap', carIndex: pIdx });
   }
 
   // Trigger "is headed the wrong way!" on rising edge (on ground OR in air — fixes previous !grounded bug)
   if (player.lap.wrongWay && !race.wasWrongWay) {
-    race.events.push({ type: 'wrong_way', carIndex: 0 });
+    race.events.push({ type: 'wrong_way', carIndex: pIdx });
   }
   race.wasWrongWay = player.lap.wrongWay;
 
@@ -304,6 +305,6 @@ export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeo
     race.laps = RACE.LAPS;
     race.position = place;
     race.results = computeResults(cars);
-    race.events.push({ type: 'finished', carIndex: 0, place });
+    race.events.push({ type: 'finished', carIndex: pIdx, place });
   }
 }

@@ -32,7 +32,7 @@ export { type ScreenName, type ScreenManagerCallbacks } from './screenTypes';
 
 export class ScreenManager {
   private container: HTMLElement;
-  private currentScreen: ScreenName = 'title';
+  private currentScreen: ScreenName = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('arena') ? 'online' : 'title';
   private champ: ChampionshipState;
   private callbacks: ScreenManagerCallbacks;
   private overlay: HTMLElement;

@@ -26,7 +26,7 @@ import { loadChampionshipProgress, saveChampionshipProgress, clearChampionshipPr
 import { applyCarStats } from './sim/carStats';
 import { buildRaceSession, syncRaceSession, updateSessionVisuals, handleSessionCombatFx, type RaceSessionState } from './core/raceSession';
 import { ReplayController, bindRaceHotkeys } from './core/replay';
-import { onlineArena, gatherRaceInputs } from './net/arenaRuntime';
+import { onlineArena, gatherRaceInputs, resetOnlineRaceSync, syncOnlineRaceState } from './net/arenaRuntime';
 import { mountMobileLifecycle } from './core/mobileLifecycle';
 import { startPodiumCeremony, cancelPodiumCeremony } from './audio/podiumCeremony';
 import { playRespawnClaw } from './audio/uiSfx';
@@ -110,7 +110,8 @@ const photoMode: PhotoModeHandle = createPhotoMode(renderer, uiRoot, () => ({
 }));
 
 function reloadRaceFromChampionship(preserveReplay = false): void {
-  const carCount: 4 | 6 = preserveReplay ? replay.getMetadata().carCount : (optionsOverlay.getEdition() === 'edition2027' ? 6 : 4);
+  const carCount: 4 | 6 = preserveReplay ? replay.getMetadata().carCount : (onlineArena.connected || optionsOverlay.getEdition() === 'edition2027' ? 6 : 4);
+  if (!preserveReplay) resetOnlineRaceSync();
   syncRaceSession(session, renderer, champ, carCount);
   if (!preserveReplay) replay.reset(champ.raceNumber * 1009 + champ.division.charCodeAt(0), carCount, optionsOverlay.getTeamMode());
   lastPhase = undefined;
@@ -241,9 +242,9 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
   minimap.style.display = 'block';
   if (minimapP2) minimapP2.style.display = 'block';
 
-  const focusIdx = onlineArena.isSpectator() ? (onlineArena.spectatorTarget % session.cars.length) : 0;
+  const focusIdx = onlineArena.isSpectator() ? (onlineArena.spectatorTarget % session.cars.length) : (onlineArena.connected && onlineArena.localPlayerIndex >= 0 ? onlineArena.localPlayerIndex % session.cars.length : 0);
   const focusCar = session.cars[focusIdx]!;
-  const player = session.cars[0]!;
+  const player = focusCar;
   session.combatFx.update(session.combat, dt);
   session.particles.update(dt, renderer.iso.getActiveCamera());
   hud.update(focusCar, session.race);
@@ -332,7 +333,8 @@ const loop = new FixedLoop({
     }
     const prevArmors = cars.map((c) => c.armor);
     captureCarPoses(carMeshes, cars);
-    stepRace(cars, inputs, track, race, dt);
+    stepRace(cars, inputs, track, race, dt, onlineArena.connected && !onlineArena.isSpectator() ? onlineArena.localPlayerIndex : 0);
+    syncOnlineRaceState(cars, race, tick);
     const activeTeamMode = replay.isActive() ? replay.getMetadata().teamMode : optionsOverlay.getTeamMode();
     stepCombat(combat, cars, inputs, track, dt, activeTeamMode);
     stepAllCarVisuals(carMeshes, cars, dt);

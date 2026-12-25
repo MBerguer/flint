@@ -1,11 +1,28 @@
-// src/ui/onlineView.ts - WebRTC P2P Online Arena Lobby UI (2-6P + Spectator mode, persistent session)
+// src/ui/onlineView.ts - Clear LAN & Localhost Online Arena Lobby (auto room discovery, roster, Ready, Host launch)
 
 import { onlineArena } from '../net/arenaRuntime';
+import {
+  generateShortId,
+  RoomDiscoveryClient,
+  type DiscoveredRoom,
+  type SignalEnvelope,
+} from '../net/roomDiscovery';
 import type { ChampionshipState } from '../sim/championship';
+import { buildBrowsePanel, buildRoomPanel, PLANET_IDS, type PlanetId } from './onlineViewPanels';
 
 export interface OnlineViewHandle {
   element: HTMLElement;
   dispose(): void;
+}
+
+function loadSavedName(): string {
+  try {
+    const saved = localStorage.getItem('flint_online_name');
+    if (saved && saved.trim()) return saved.trim().slice(0, 16);
+  } catch { /* ignore */ }
+  const gen = `PILOTO-${generateShortId(3)}`;
+  try { localStorage.setItem('flint_online_name', gen); } catch { /* ignore */ }
+  return gen;
 }
 
 export function renderOnlineView(
@@ -16,111 +33,230 @@ export function renderOnlineView(
   const root = document.createElement('div');
   root.id = 'online-arena-view';
   root.style.cssText = `
-    background: rgba(8, 15, 30, 0.92); backdrop-filter: blur(6px);
+    background: rgba(8, 15, 30, 0.94); backdrop-filter: blur(6px);
     border: 4px outset #38bdf8; border-radius: 6px;
     box-shadow: 0 0 36px rgba(14, 165, 233, 0.45);
-    padding: 16px; width: 580px; max-width: 95vw; max-height: 90dvh; overflow-y: auto;
+    padding: 16px; width: 640px; max-width: 96vw; max-height: 92dvh; overflow-y: auto;
     -webkit-overflow-scrolling: touch; touch-action: pan-y;
     color: #fff; font-family: 'Press Start 2P', monospace;
-    display: flex; flex-direction: column; gap: 12px; text-align: center; box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 11px; text-align: center; box-sizing: border-box;
   `;
 
+  let playerName = loadSavedName();
+  onlineArena.localName = playerName;
+  let currentRoomId: string | null = null;
+  let joinedHostName = '';
+  let roomsList: DiscoveredRoom[] = [];
+  let selectedPlanet: PlanetId = champ.planet;
+  let autoJoinTarget = new URLSearchParams(window.location.search).get('arena')?.trim().toUpperCase() || null;
+  let autoJoinTried = false;
+
+  const header = document.createElement('div');
+  header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;';
   const title = document.createElement('div');
-  title.textContent = 'ONLINE ARENA • WEBRTC P2P (2–6P)';
-  title.style.cssText = 'font-size:13px;color:#38bdf8;text-shadow:0 0 10px rgba(56,189,248,0.6);';
+  title.textContent = 'ONLINE / LAN ARENA (2–6P)';
+  title.style.cssText = 'font-size:12px;color:#38bdf8;text-shadow:0 0 10px rgba(56,189,248,0.6);';
+  const netBadge = document.createElement('div');
+  netBadge.id = 'online-transport-badge';
+  netBadge.textContent = 'BUSCANDO RED...';
+  netBadge.style.cssText = 'font-size:7px;padding:4px 7px;border-radius:4px;background:#1e293b;color:#94a3b8;border:1px solid #334155;';
+  header.append(title, netBadge);
+
+  const nameBar = document.createElement('div');
+  nameBar.style.cssText = 'display:flex;align-items:center;gap:8px;background:#0f172a;padding:8px 10px;border:1px solid #334155;border-radius:4px;';
+  const nameLbl = document.createElement('span');
+  nameLbl.textContent = 'TU NOMBRE:';
+  nameLbl.style.cssText = 'font-size:8px;color:#94a3b8;white-space:nowrap;';
+  const nameInput = document.createElement('input');
+  nameInput.type = 'text';
+  nameInput.maxLength = 16;
+  nameInput.value = playerName;
+  nameInput.style.cssText = 'flex:1;background:#020617;color:#facc15;border:1px solid #475569;border-radius:4px;padding:6px 8px;font-family:inherit;font-size:9px;text-transform:uppercase;';
+  nameInput.oninput = () => {
+    playerName = nameInput.value.trim().toUpperCase() || 'PILOTO';
+    onlineArena.localName = playerName;
+    try { localStorage.setItem('flint_online_name', playerName); } catch { /* ignore */ }
+    if (onlineArena.role === 'host') publishHostRoom();
+  };
+  nameBar.append(nameLbl, nameInput);
 
   const statusLine = document.createElement('div');
-  statusLine.style.cssText = 'font-size:8px;color:#facc15;background:#0f172a;padding:8px;border:1px solid #334155;border-radius:4px;';
-  statusLine.textContent = onlineArena.connected
-    ? `CONNECTED — ${onlineArena.getConnectedPeerCount()} PEER(S) LIVE`
-    : 'READY — HOST CAN ADD UP TO 5 PEERS (6P MAX)';
+  statusLine.id = 'online-status-line';
+  statusLine.style.cssText = 'font-size:8px;color:#facc15;background:#0f172a;padding:8px;border:1px solid #334155;border-radius:4px;line-height:1.5;';
+  statusLine.textContent = 'ELEGÍ: CREÁ UNA SALA (HOST) O UNITE A UNA SALA DISPONIBLE';
 
-  const pingBadge = document.createElement('div');
-  pingBadge.style.cssText = 'font-size:8px;color:#4ade80;min-height:12px;';
-  pingBadge.textContent = `PING: ${onlineArena.pingMs || '--'} ms | PEERS: ${onlineArena.getConnectedPeerCount()}/5 | ROLE: ${onlineArena.role.toUpperCase()}`;
+  const bodyBox = document.createElement('div');
+  bodyBox.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
 
-  let spectatorMode = onlineArena.isSpectator();
+  const discovery = new RoomDiscoveryClient({
+    onTransport: (mode) => {
+      if (mode === 'lan+local') {
+        netBadge.textContent = '● LAN + LOCALHOST ACTIVO';
+        netBadge.style.color = '#4ade80';
+        netBadge.style.borderColor = '#16a34a';
+      } else {
+        netBadge.textContent = '● LOCALHOST (MISMO NAVEGADOR)';
+        netBadge.style.color = '#38bdf8';
+        netBadge.style.borderColor = '#0284c7';
+      }
+    },
+    onRooms: (rooms) => {
+      roomsList = rooms;
+      if (autoJoinTarget && !autoJoinTried && onlineArena.role === 'idle') {
+        const match = rooms.find((r) => r.roomId.toUpperCase() === autoJoinTarget && r.status === 'waiting');
+        if (match) {
+          autoJoinTried = true;
+          void joinDiscoveredRoom(match, false);
+          return;
+        }
+      }
+      if (onlineArena.role === 'idle') renderCurrent();
+    },
+    onSignal: (msg) => { void handleSignal(msg); },
+  });
+
+  function publishHostRoom(status: 'waiting' | 'racing' = 'waiting'): void {
+    if (onlineArena.role !== 'host' || !currentRoomId) return;
+    const members = onlineArena.getLobbyMembers();
+    const racers = members.filter((m) => !m.spectator);
+    discovery.announceHostedRoom({
+      roomId: currentRoomId,
+      hostName: playerName,
+      planet: selectedPlanet,
+      playerCount: members.length,
+      maxPlayers: 6,
+      readyCount: racers.filter((m) => m.ready).length,
+      status,
+      updatedAt: Date.now(),
+    });
+  }
+
+  async function handleSignal(msg: SignalEnvelope): Promise<void> {
+    try {
+      if (msg.kind === 'join-req' && onlineArena.role === 'host' && msg.roomId === currentRoomId) {
+        const p = (msg.payload || {}) as { name?: string; spectator?: boolean };
+        statusLine.textContent = `${p.name || 'UN JUGADOR'} SE ESTÁ UNIENDO...`;
+        const offer = await onlineArena.createHostOfferForPeer(msg.from, p.name || 'PILOTO', Boolean(p.spectator));
+        discovery.sendSignal({ roomId: msg.roomId, to: msg.from, from: 'host', kind: 'offer', payload: { offer } });
+      } else if (msg.kind === 'offer' && msg.roomId === currentRoomId && onlineArena.role !== 'host') {
+        const p = (msg.payload || {}) as { offer?: string };
+        if (!p.offer) return;
+        const answer = await onlineArena.joinWithOffer(p.offer, onlineArena.role === 'spectator', playerName);
+        discovery.sendSignal({ roomId: msg.roomId, to: 'host', from: discovery.peerId, kind: 'answer', payload: { answer } });
+      } else if (msg.kind === 'answer' && onlineArena.role === 'host' && msg.roomId === currentRoomId) {
+        const p = (msg.payload || {}) as { answer?: string };
+        if (!p.answer) return;
+        await onlineArena.completeHostHandshakeForPeer(msg.from, p.answer);
+      }
+    } catch (err) {
+      statusLine.textContent = `ERROR DE CONEXIÓN: ${String(err)}`;
+    }
+  }
+
+  function startHosting(): void {
+    currentRoomId = generateShortId(4);
+    joinedHostName = playerName;
+    onlineArena.startHostSession(playerName, selectedPlanet);
+    publishHostRoom('waiting');
+    statusLine.textContent = `SALA #${currentRoomId} ABIERTA — YA APARECE EN LAS SALAS DISPONIBLES`;
+    renderCurrent();
+  }
+
+  async function joinDiscoveredRoom(room: DiscoveredRoom, spectator: boolean): Promise<void> {
+    currentRoomId = room.roomId;
+    joinedHostName = room.hostName;
+    selectedPlanet = (PLANET_IDS.includes(room.planet as PlanetId) ? room.planet : 'chem6') as PlanetId;
+    onlineArena.close();
+    onlineArena.localName = playerName;
+    onlineArena.role = spectator ? 'spectator' : 'guest';
+    onlineArena.localReady = spectator;
+    discovery.setActiveRoom(room.roomId, false);
+    statusLine.textContent = `CONECTANDO A LA SALA DE ${room.hostName} (#${room.roomId})...`;
+    renderCurrent();
+    discovery.sendSignal({
+      roomId: room.roomId,
+      to: 'host',
+      from: discovery.peerId,
+      kind: 'join-req',
+      payload: { name: playerName, spectator },
+    });
+  }
+
+  function leaveRoom(): void {
+    discovery.closeHostedRoom();
+    discovery.setActiveRoom(null, false);
+    onlineArena.close();
+    currentRoomId = null;
+    autoJoinTarget = null;
+    statusLine.textContent = 'SALISTE DE LA SALA. CREÁ UNA NUEVA O UNITE A OTRA.';
+    renderCurrent();
+  }
+
   onlineArena.setListeners({
-    onStatus: (s) => { statusLine.textContent = s; },
-    onPing: (ms, count) => { pingBadge.textContent = `PING: ${ms} ms | PEERS: ${count}/5 | ROLE: ${onlineArena.role.toUpperCase()}`; },
+    onStatus: (s) => {
+      statusLine.textContent = s;
+      if (onlineArena.role !== 'idle') renderCurrent();
+    },
+    onPing: () => { if (onlineArena.role !== 'idle') renderCurrent(); },
+    onLobbyChange: (_members, planet) => {
+      if (PLANET_IDS.includes(planet as PlanetId)) selectedPlanet = planet as PlanetId;
+      if (onlineArena.role === 'host') publishHostRoom('waiting');
+      if (onlineArena.role !== 'idle') renderCurrent();
+    },
     onPacket: (pkt) => {
-      if (pkt.type === 'start') onLaunchRace();
+      if (pkt.type === 'start') {
+        if (PLANET_IDS.includes(pkt.planet as PlanetId)) champ.planet = pkt.planet as PlanetId;
+        onLaunchRace();
+      }
     },
   });
 
-  const codeBox = document.createElement('textarea');
-  codeBox.placeholder = 'PASTE ROOM OFFER OR ANSWER CODE (FR27-...)';
-  codeBox.style.cssText = `
-    width: 100%; height: 74px; background: #020617; color: #38bdf8;
-    border: 2px solid #334155; border-radius: 4px; padding: 8px;
-    font-family: monospace; font-size: 10px; box-sizing: border-box; resize: none;
-  `;
+  function renderCurrent(): void {
+    bodyBox.innerHTML = '';
+    if (onlineArena.role === 'idle') {
+      bodyBox.append(...buildBrowsePanel({
+        selectedPlanet,
+        rooms: roomsList,
+        onPlanetChange: (p) => { selectedPlanet = p; },
+        onCreateRoom: startHosting,
+        onJoinRoom: (room, spec) => { void joinDiscoveredRoom(room, spec); },
+        onStatus: (s) => { statusLine.textContent = s; },
+        onBack: () => { discovery.dispose(); onlineArena.close(); onBack(); },
+      }));
+    } else {
+      bodyBox.append(...buildRoomPanel({
+        roomId: currentRoomId,
+        isHost: onlineArena.role === 'host',
+        isSpectator: onlineArena.isSpectator(),
+        connected: onlineArena.connected,
+        localPlayerIndex: onlineArena.localPlayerIndex,
+        localName: playerName,
+        localReady: onlineArena.localReady,
+        joinedHostName,
+        selectedPlanet,
+        pingMs: onlineArena.pingMs,
+        peerCount: onlineArena.getConnectedPeerCount(),
+        members: onlineArena.getLobbyMembers(),
+        onToggleReady: () => { onlineArena.setLocalReady(!onlineArena.localReady); renderCurrent(); },
+        onLaunch: () => {
+          champ.planet = selectedPlanet;
+          publishHostRoom('racing');
+          onlineArena.send({ type: 'start', planet: selectedPlanet, carCount: 6 });
+          onLaunchRace();
+        },
+        onLeave: leaveRoom,
+      }));
+    }
+  }
 
-  const mkBtn = (label: string, bg: string, onClick: () => void) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = label;
-    b.style.cssText = `background:${bg};border:3px outset #60a5fa;border-radius:4px;color:#fff;font-family:inherit;font-size:9px;padding:9px 10px;cursor:pointer;`;
-    b.onclick = onClick;
-    return b;
-  };
-
-  const row1 = document.createElement('div');
-  row1.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
-  row1.append(
-    mkBtn('1. HOST ADD PEER (OFFER)', '#2563eb', async () => {
-      try {
-        const code = await onlineArena.createHostOffer();
-        codeBox.value = code;
-        navigator.clipboard?.writeText(code).catch(() => {});
-      } catch (err) {
-        statusLine.textContent = `ERROR: ${String(err)}`;
-      }
-    }),
-    mkBtn('2. JOIN ROOM (ANSWER)', '#0d9488', async () => {
-      try {
-        const code = await onlineArena.joinWithOffer(codeBox.value, spectatorMode);
-        codeBox.value = code;
-        navigator.clipboard?.writeText(code).catch(() => {});
-      } catch (err) {
-        statusLine.textContent = `ERROR: ${String(err)}`;
-      }
-    }),
-  );
-
-  const row2 = document.createElement('div');
-  row2.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
-  const specBtn = mkBtn(`SPECTATOR: ${spectatorMode ? 'ON' : 'OFF'}`, spectatorMode ? '#7c3aed' : '#334155', () => {
-    spectatorMode = !spectatorMode;
-    specBtn.textContent = `SPECTATOR: ${spectatorMode ? 'ON' : 'OFF'}`;
-    specBtn.style.background = spectatorMode ? '#7c3aed' : '#334155';
-  });
-  row2.append(
-    mkBtn('3. HOST ACCEPT ANSWER', '#16a34a', async () => {
-      try {
-        await onlineArena.completeHostHandshake(codeBox.value);
-      } catch (err) {
-        statusLine.textContent = `ERROR: ${String(err)}`;
-      }
-    }),
-    specBtn,
-  );
-
-  const launchBtn = mkBtn('LAUNCH ARENA RACE', '#dc2626', () => {
-    onlineArena.send({ type: 'start', planet: champ.planet, carCount: 6 });
-    onLaunchRace();
-  });
-  const backBtn = mkBtn('DISCONNECT & BACK', '#475569', () => {
-    onlineArena.close();
-    onBack();
-  });
-
-  root.append(title, statusLine, pingBadge, codeBox, row1, row2, launchBtn, backBtn);
+  root.append(header, nameBar, statusLine, bodyBox);
+  renderCurrent();
 
   return {
     element: root,
     dispose() {
-      // Detach UI listeners ONLY — keep live P2P WebRTC DataChannels open during the race!
+      discovery.dispose();
+      // Keep live P2P WebRTC DataChannels open during the race!
       onlineArena.setListeners({});
     },
   };

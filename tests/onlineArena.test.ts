@@ -20,8 +20,25 @@ describe('Online Arena WebRTC P2P protocol, multi-peer input sync & spectator mo
     const packets: NetPacket[] = [
       { type: 'input', tick: 120, playerIndex: 2, input: { ...NO_INPUT, throttle: 1, fire: true } },
       { type: 'assign', playerIndex: 3 },
+      { type: 'ready', playerIndex: 1, ready: true, name: 'AMIGO', spectator: false },
+      {
+        type: 'lobby',
+        planet: 'drakonis',
+        members: [
+          { slotIndex: 0, name: 'HOST', ready: true, isHost: true, spectator: false },
+          { slotIndex: 1, name: 'AMIGO', ready: true, isHost: false, spectator: false },
+        ],
+      },
       { type: 'ping', ts: 12345 },
       { type: 'pong', ts: 12345 },
+      {
+        type: 'state',
+        cars: [{ i: 1, x: 10, y: 20, z: 14, vx: 5, vy: 2, vz: 0, h: 1.5, s: 0, a: 100, b: 0, g: true, l: 2, p: 45, k: 1 }],
+      },
+      {
+        type: 'finish',
+        results: [{ carIndex: 1, place: 1, points: 400, prize: 10000 }],
+      },
       { type: 'start', planet: 'inferno', carCount: 6 },
     ];
     for (const pkt of packets) {
