@@ -26,7 +26,9 @@ import { loadChampionshipProgress, saveChampionshipProgress, clearChampionshipPr
 import { applyCarStats } from './sim/carStats';
 import { buildRaceSession, syncRaceSession, updateSessionVisuals, handleSessionCombatFx, type RaceSessionState } from './core/raceSession';
 import { ReplayController, bindRaceHotkeys } from './core/replay';
-import { onlineArena, gatherRaceInputs, resetOnlineRaceSync, syncOnlineRaceState } from './net/arenaRuntime';
+import { onlineArena, gatherRaceInputs, getOnlineWaitStatus, resetOnlineRaceSync, syncOnlineRaceState } from './net/arenaRuntime';
+import { bindOnlineSessionLifecycle, handleOnlineMidRaceQuit, handleOnlinePodiumContinue } from './net/onlineLifecycle';
+import { createOnlineFinishOverlay } from './ui/onlineFinishOverlay';
 import { mountMobileLifecycle } from './core/mobileLifecycle';
 import { startPodiumCeremony, cancelPodiumCeremony } from './audio/podiumCeremony';
 import { playRespawnClaw } from './audio/uiSfx';
@@ -118,9 +120,12 @@ function reloadRaceFromChampionship(preserveReplay = false): void {
   results.hide();
 }
 
+const onlineFinishOverlay = createOnlineFinishOverlay(uiRoot);
+const onlineDeps = { champ, startRace: () => { cancelPodiumCeremony(); reloadRaceFromChampionship(); screenManager.setScreen('race'); audio.nextRaceSong(); audio.setMusicTrack('race'); }, setScreen: (s: ScreenName) => screenManager.setScreen(s), stopMenuAudio: () => audio.setMusicTrack('menu'), hideResults: () => results.hide(), cancelPodium: cancelPodiumCeremony };
 const results = createResultsOverlay(uiRoot, () => {
   cancelPodiumCeremony();
   replay.stopPlayback();
+  if (handleOnlinePodiumContinue(onlineDeps)) return;
   const place = placeOf(session.cars, 0);
   const killBonus = (session.cars[0]?.kills ?? 0) * 1000;
   const prize = (FINISHING_PRIZES[place - 1] ?? 0) + killBonus;
@@ -143,7 +148,7 @@ const results = createResultsOverlay(uiRoot, () => {
   screenManager.setScreen('hub');
   audio.setMusicTrack('menu');
 }, () => {
-  if (!replay.hasRecording()) return;
+  if (onlineArena.connected || !replay.hasRecording()) return;
   reloadRaceFromChampionship(true);
   replay.startPlayback();
 });
@@ -166,9 +171,10 @@ const screenManager = new ScreenManager(uiRoot, champ, {
 
 const raceBanner = createRaceBanner(uiRoot, {
   onOptions: () => optionsOverlay.open(),
-  onReturnToHub: () => { audio.stopEngine(); screenManager.setScreen('hub'); audio.setMusicTrack('menu'); },
-  onQuitToTitle: () => { audio.stopEngine(); screenManager.setScreen('title'); audio.setMusicTrack('menu'); },
+  onReturnToHub: () => { audio.stopEngine(); handleOnlineMidRaceQuit(); screenManager.setScreen('hub'); audio.setMusicTrack('menu'); },
+  onQuitToTitle: () => { audio.stopEngine(); handleOnlineMidRaceQuit(); screenManager.setScreen('title'); audio.setMusicTrack('menu'); },
 });
+bindOnlineSessionLifecycle(onlineDeps);
 
 const mobile = mountMobileLifecycle(uiRoot, input, audio);
 if (isFlow) { screenManager.setScreen('title'); audio.setMusicTrack('menu'); }
@@ -232,6 +238,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
     minimap.style.display = 'none';
     if (minimapP2) minimapP2.style.display = 'none';
     raceBanner.update(session.race, session.cars[0]!, false);
+    onlineFinishOverlay.update(null);
     markReady();
     return;
   }
@@ -255,6 +262,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
       : undefined;
   hud.updateTelemetry(carSpeed(focusCar) * 5.8, renderer.iso.getMode(), audio.getRaceSongTitle(), modeTag);
   raceBanner.update(session.race, player, true);
+  onlineFinishOverlay.update(getOnlineWaitStatus(session.cars, session.race.phase));
   if (isSplit && hudP2) {
     hudP2.container.style.display = 'flex';
     hudP2.update(session.cars[1]!, session.race);
@@ -278,13 +286,7 @@ function renderFrame(dt: number, draw = true, alpha = 1): void {
     results.setVisible(session.race.phase === 'finished');
     if (session.race.phase === 'finished') {
       const boss = PLANET_BOSSES[champ.planet];
-      results.draw(session.race.results, {
-        playerDriverId: champ.driver.id,
-        playerName: champ.driver.name,
-        bossName: boss.name,
-        planetLabel: `${champ.planet.toUpperCase()} DIV ${champ.division}`,
-        killBonus: (player.kills ?? 0) * 1000,
-      });
+      results.draw(session.race.results, { playerDriverId: champ.driver.id, playerName: champ.driver.name, bossName: boss.name, planetLabel: `${champ.planet.toUpperCase()} DIV ${champ.division}`, killBonus: (player.kills ?? 0) * 1000 });
       startPodiumCeremony(session.race.results, [champ.driver.name, 'Rip', 'Shred', boss.name], audio, (p, txt) => results.revealPlace(p, txt));
     }
   }
@@ -307,15 +309,8 @@ function logEvent(name: string): void {
 
 const loop = new FixedLoop({
   step(dt: number) {
-    if (photoMode.isActive() || raceBanner.isPaused()) {
-      audio.stopEngine();
-      return;
-    }
-    if (screenManager.getScreen() !== 'race') {
-      audio.stopEngine();
-      markReady();
-      return;
-    }
+    if (photoMode.isActive() || raceBanner.isPaused()) { audio.stopEngine(); return; }
+    if (screenManager.getScreen() !== 'race') { audio.stopEngine(); markReady(); return; }
     tick++;
     const { cars, track, race, combat, carMeshes, hazards, hazardCooldowns } = session;
     const phase = race.phase;
@@ -333,7 +328,7 @@ const loop = new FixedLoop({
     }
     const prevArmors = cars.map((c) => c.armor);
     captureCarPoses(carMeshes, cars);
-    stepRace(cars, inputs, track, race, dt, onlineArena.connected && !onlineArena.isSpectator() ? onlineArena.localPlayerIndex : 0);
+    stepRace(cars, inputs, track, race, dt, onlineArena.connected && !onlineArena.isSpectator() ? onlineArena.localPlayerIndex : 0, onlineArena.connected);
     syncOnlineRaceState(cars, race, tick);
     const activeTeamMode = replay.isActive() ? replay.getMetadata().teamMode : optionsOverlay.getTeamMode();
     stepCombat(combat, cars, inputs, track, dt, activeTeamMode);

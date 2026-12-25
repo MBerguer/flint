@@ -37,16 +37,25 @@ export interface NetRaceResult {
   prize: number;
 }
 
+export interface NetPlayerFinish {
+  carIndex: number;
+  finishRank: number;
+  timeMs: number;
+}
+
 export type NetPacket =
   | { type: 'input'; tick: number; playerIndex: number; input: InputState }
   | { type: 'state'; cars: NetCarSnapshot[] }
+  | { type: 'player_finished'; carIndex: number; finishRank: number; timeMs: number }
   | { type: 'finish'; results: NetRaceResult[] }
+  | { type: 'return_lobby' }
+  | { type: 'room_closed' }
   | { type: 'ping'; ts: number }
   | { type: 'pong'; ts: number }
   | { type: 'assign'; playerIndex: number }
   | { type: 'ready'; playerIndex: number; ready: boolean; name?: string; spectator?: boolean }
   | { type: 'lobby'; planet: string; members: LobbyMember[] }
-  | { type: 'start'; planet: string; carCount: 4 | 6 };
+  | { type: 'start'; planet: string; carCount: 4 | 6; raceSeq?: number };
 
 export function encodeNetPacket(pkt: NetPacket): string {
   return JSON.stringify(pkt);
@@ -80,6 +89,10 @@ export function decodeNetPacket(raw: string): NetPacket | null {
       if (Array.isArray(parsed.cars)) return parsed as NetPacket;
     } else if (parsed.type === 'finish') {
       if (Array.isArray(parsed.results)) return parsed as NetPacket;
+    } else if (parsed.type === 'player_finished') {
+      if (typeof parsed.carIndex === 'number' && typeof parsed.finishRank === 'number') return parsed as NetPacket;
+    } else if (parsed.type === 'return_lobby' || parsed.type === 'room_closed') {
+      return parsed as NetPacket;
     }
     return null;
   } catch {
@@ -111,6 +124,25 @@ export function waitForIceGathering(pc: RTCPeerConnection): Promise<void> {
     pc.addEventListener('icegatheringstatechange', done);
     setTimeout(resolve, 1800);
   });
+}
+
+export async function gatherOfferCode(pc: RTCPeerConnection): Promise<string> {
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await waitForIceGathering(pc);
+  const local = pc.localDescription;
+  if (!local) throw new Error('Failed to create offer');
+  return encodeSignalCode({ type: local.type, sdp: local.sdp });
+}
+
+export async function gatherAnswerCode(pc: RTCPeerConnection, offer: { type: RTCSdpType; sdp: string }): Promise<string> {
+  await pc.setRemoteDescription(offer);
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await waitForIceGathering(pc);
+  const local = pc.localDescription;
+  if (!local) throw new Error('Failed to create answer');
+  return encodeSignalCode({ type: local.type, sdp: local.sdp });
 }
 
 export function decodeSignalCode(code: string): { type: RTCSdpType; sdp: string } | null {

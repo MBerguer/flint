@@ -1,0 +1,56 @@
+// src/net/onlineLifecycle.ts - App-level Online Arena session lifecycle (synced start, return to lobby, clean room close)
+
+import { onlineArena } from './arenaRuntime';
+import type { ChampionshipState } from '../sim/championship';
+import type { ScreenName } from '../ui/screenTypes';
+
+const VALID_PLANETS = new Set<ChampionshipState['planet']>(['chem6', 'drakonis', 'bogmire', 'newMojave', 'nho', 'inferno']);
+
+export interface OnlineLifecycleDeps {
+  champ: ChampionshipState;
+  startRace: () => void;
+  setScreen: (screen: ScreenName) => void;
+  stopMenuAudio: () => void;
+  hideResults: () => void;
+  cancelPodium: () => void;
+}
+
+export function bindOnlineSessionLifecycle(deps: OnlineLifecycleDeps): void {
+  onlineArena.setSessionCallbacks({
+    onStartRace: (planet) => {
+      if (VALID_PLANETS.has(planet as ChampionshipState['planet'])) {
+        deps.champ.planet = planet as ChampionshipState['planet'];
+      }
+      deps.startRace();
+    },
+    onReturnLobby: () => {
+      deps.cancelPodium();
+      deps.hideResults();
+      deps.setScreen('online');
+      deps.stopMenuAudio();
+    },
+    onRoomClosed: () => {
+      deps.cancelPodium();
+      deps.hideResults();
+      deps.setScreen('online');
+      deps.stopMenuAudio();
+    },
+  });
+}
+
+/** Handles clicking Continue / Next on Podium when in an active Online session: returns everyone cleanly to the Lobby. */
+export function handleOnlinePodiumContinue(deps: Pick<OnlineLifecycleDeps, 'setScreen' | 'stopMenuAudio' | 'hideResults' | 'cancelPodium'>): boolean {
+  if (!onlineArena.connected && onlineArena.role === 'idle') return false;
+  deps.cancelPodium();
+  deps.hideResults();
+  onlineArena.notifyReturnLobby();
+  deps.setScreen('online');
+  deps.stopMenuAudio();
+  return true;
+}
+
+/** Handles quitting mid-race when in an active Online session: Host closes room for all, Guest disconnects cleanly. */
+export function handleOnlineMidRaceQuit(): void {
+  if (onlineArena.role === 'host') onlineArena.closeRoomForAll();
+  else if (onlineArena.role !== 'idle') onlineArena.close();
+}

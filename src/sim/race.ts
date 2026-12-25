@@ -215,7 +215,7 @@ export function placeOf(cars: CarState[], carIndex: number): number {
   return order.length + 1;
 }
 
-export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeometry, race: RaceState, dt: number, playerIndex = 0): void {
+export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeometry, race: RaceState, dt: number, playerIndex = 0, deferFinish = false): void {
   race.events = [];
   if (race.phase === 'finished') return;
 
@@ -299,7 +299,7 @@ export function stepRace(cars: CarState[], inputs: InputState[], track: TrackGeo
   }
   race.wasWrongWay = player.lap.wrongWay;
 
-  if (player.lap.lap >= RACE.LAPS) {
+  if (!deferFinish && player.lap.lap >= RACE.LAPS) {
     race.phase = 'finished';
     race.lap = RACE.LAPS;
     race.laps = RACE.LAPS;

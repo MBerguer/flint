@@ -44,10 +44,10 @@ export function renderOnlineView(
 
   let playerName = loadSavedName();
   onlineArena.localName = playerName;
-  let currentRoomId: string | null = null;
-  let joinedHostName = '';
+  let currentRoomId: string | null = onlineArena.roomId;
+  let joinedHostName = onlineArena.hostName;
   let roomsList: DiscoveredRoom[] = [];
-  let selectedPlanet: PlanetId = champ.planet;
+  let selectedPlanet: PlanetId = (PLANET_IDS.includes(onlineArena.lobbyPlanet as PlanetId) ? onlineArena.lobbyPlanet : champ.planet) as PlanetId;
   let autoJoinTarget = new URLSearchParams(window.location.search).get('arena')?.trim().toUpperCase() || null;
   let autoJoinTried = false;
 
@@ -134,6 +134,7 @@ export function renderOnlineView(
   async function handleSignal(msg: SignalEnvelope): Promise<void> {
     try {
       if (msg.kind === 'join-req' && onlineArena.role === 'host' && msg.roomId === currentRoomId) {
+        if (onlineArena.inRace) return;
         const p = (msg.payload || {}) as { name?: string; spectator?: boolean };
         statusLine.textContent = `${p.name || 'UN JUGADOR'} SE ESTÁ UNIENDO...`;
         const offer = await onlineArena.createHostOfferForPeer(msg.from, p.name || 'PILOTO', Boolean(p.spectator));
@@ -157,6 +158,8 @@ export function renderOnlineView(
     currentRoomId = generateShortId(4);
     joinedHostName = playerName;
     onlineArena.startHostSession(playerName, selectedPlanet);
+    onlineArena.roomId = currentRoomId;
+    onlineArena.hostName = playerName;
     publishHostRoom('waiting');
     statusLine.textContent = `SALA #${currentRoomId} ABIERTA — YA APARECE EN LAS SALAS DISPONIBLES`;
     renderCurrent();
@@ -168,6 +171,8 @@ export function renderOnlineView(
     selectedPlanet = (PLANET_IDS.includes(room.planet as PlanetId) ? room.planet : 'chem6') as PlanetId;
     onlineArena.close();
     onlineArena.localName = playerName;
+    onlineArena.roomId = room.roomId;
+    onlineArena.hostName = room.hostName;
     onlineArena.role = spectator ? 'spectator' : 'guest';
     onlineArena.localReady = spectator;
     discovery.setActiveRoom(room.roomId, false);
@@ -185,7 +190,8 @@ export function renderOnlineView(
   function leaveRoom(): void {
     discovery.closeHostedRoom();
     discovery.setActiveRoom(null, false);
-    onlineArena.close();
+    if (onlineArena.role === 'host') onlineArena.closeRoomForAll();
+    else onlineArena.close();
     currentRoomId = null;
     autoJoinTarget = null;
     statusLine.textContent = 'SALISTE DE LA SALA. CREÁ UNA NUEVA O UNITE A OTRA.';
@@ -240,8 +246,10 @@ export function renderOnlineView(
         onToggleReady: () => { onlineArena.setLocalReady(!onlineArena.localReady); renderCurrent(); },
         onLaunch: () => {
           champ.planet = selectedPlanet;
+          onlineArena.inRace = true;
+          onlineArena.raceSeq += 1;
           publishHostRoom('racing');
-          onlineArena.send({ type: 'start', planet: selectedPlanet, carCount: 6 });
+          onlineArena.send({ type: 'start', planet: selectedPlanet, carCount: 6, raceSeq: onlineArena.raceSeq });
           onLaunchRace();
         },
         onLeave: leaveRoom,
@@ -250,11 +258,17 @@ export function renderOnlineView(
   }
 
   root.append(header, nameBar, statusLine, bodyBox);
+  if (onlineArena.role === 'host' && currentRoomId) {
+    onlineArena.resetLobbyReadiness();
+    publishHostRoom('waiting');
+    statusLine.textContent = `DE VUELTA EN LA SALA #${currentRoomId} — ESPERANDO QUE TODOS MARQUEN LISTO`;
+  }
   renderCurrent();
 
   return {
     element: root,
     dispose() {
+      // If Host is launching a race, mark room closed from discovery so nobody joins mid-race!
       discovery.dispose();
       // Keep live P2P WebRTC DataChannels open during the race!
       onlineArena.setListeners({});

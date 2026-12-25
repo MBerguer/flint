@@ -1,31 +1,8 @@
 // src/net/onlineLobby.ts - Persistent multi-peer WebRTC DataChannel session (2-6P + Spectator)
 
 import type { InputState } from '../sim/types';
-import {
-  decodeNetPacket,
-  decodeSignalCode,
-  encodeNetPacket,
-  encodeSignalCode,
-  ICE_CONFIG,
-  waitForIceGathering,
-  type ArenaRole,
-  type LobbyMember,
-  type NetCarSnapshot,
-  type NetPacket,
-  type NetRaceResult,
-} from './onlineProtocol';
-
-export {
-  decodeNetPacket,
-  decodeSignalCode,
-  encodeNetPacket,
-  encodeSignalCode,
-  type ArenaRole,
-  type LobbyMember,
-  type NetCarSnapshot,
-  type NetPacket,
-  type NetRaceResult,
-};
+import { decodeNetPacket, decodeSignalCode, encodeNetPacket, encodeSignalCode, gatherAnswerCode, gatherOfferCode, ICE_CONFIG, type ArenaRole, type LobbyMember, type NetCarSnapshot, type NetPacket, type NetPlayerFinish, type NetRaceResult } from './onlineProtocol';
+export { decodeNetPacket, decodeSignalCode, encodeNetPacket, encodeSignalCode, type ArenaRole, type LobbyMember, type NetCarSnapshot, type NetPacket, type NetPlayerFinish, type NetRaceResult };
 
 export interface OnlineLobbyListeners {
   onStatus?: (status: string) => void;
@@ -45,18 +22,35 @@ interface PeerSlot {
   open: boolean;
 }
 
+export interface OnlineSessionCallbacks {
+  onStartRace?: (planet: string, carCount: 4 | 6) => void;
+  onReturnLobby?: () => void;
+  onRoomClosed?: () => void;
+}
+
+export interface TimestampedCarState {
+  snap: NetCarSnapshot;
+  rxAt: number;
+}
+
 /** Persistent WebRTC DataChannel mesh (Host supports up to 5 remote peers = 6 players; Guest/Spectator connects to Host). */
 export class OnlineArenaPeer {
   private peers = new Map<number, PeerSlot>();
   private pendingHostSlot: PeerSlot | null = null;
   private pendingByPeer = new Map<string, PeerSlot>();
   private remoteInputs = new Map<number, InputState>();
-  private remoteStates = new Map<number, NetCarSnapshot>();
+  private remoteStates = new Map<number, TimestampedCarState>();
+  private finishedPlayers = new Map<number, NetPlayerFinish>();
   private pendingFinish: NetRaceResult[] | null = null;
   private pingTimer: number | null = null;
   private listeners: OnlineLobbyListeners = {};
+  private sessionCallbacks: OnlineSessionCallbacks = {};
   private lobbyMembers: LobbyMember[] = [];
   public role: ArenaRole = 'idle';
+  public roomId: string | null = null;
+  public hostName = '';
+  public inRace = false;
+  public raceSeq = 0;
   public localPlayerIndex = 0;
   public localName = 'PILOTO';
   public localReady = false;
@@ -69,14 +63,34 @@ export class OnlineArenaPeer {
   }
 
   public setListeners(listeners: OnlineLobbyListeners): void { this.listeners = listeners; }
+  public setSessionCallbacks(cb: OnlineSessionCallbacks): void { this.sessionCallbacks = cb; }
   public get connected(): boolean { return this.getConnectedPeerCount() > 0; }
   public isSpectator(): boolean { return this.role === 'spectator'; }
   public getRemoteInput(carIndex: number): InputState | null { return this.remoteInputs.get(carIndex) ?? null; }
-  public getRemoteStates(): Map<number, NetCarSnapshot> { return this.remoteStates; }
-  public clearRaceSyncState(): void { this.remoteInputs.clear(); this.remoteStates.clear(); this.pendingFinish = null; }
+  public getRemoteStates(): Map<number, TimestampedCarState> { return this.remoteStates; }
+  public getFinishedPlayers(): Map<number, NetPlayerFinish> { return this.finishedPlayers; }
+  public clearRaceSyncState(): void { this.remoteInputs.clear(); this.remoteStates.clear(); this.finishedPlayers.clear(); this.pendingFinish = null; }
   public sendCarStates(cars: NetCarSnapshot[]): void { if (this.connected && cars.length > 0) this.broadcast({ type: 'state', cars }); }
+  public sendPlayerFinished(entry: NetPlayerFinish): void {
+    this.finishedPlayers.set(entry.carIndex, entry);
+    if (this.connected) this.broadcast({ type: 'player_finished', ...entry });
+  }
   public sendRaceFinish(results: NetRaceResult[]): void { if (this.connected) this.broadcast({ type: 'finish', results }); }
   public consumePendingFinish(): NetRaceResult[] | null { const f = this.pendingFinish; this.pendingFinish = null; return f; }
+  public resetLobbyReadiness(): void {
+    this.inRace = false;
+    this.localReady = this.role === 'host';
+    for (const p of this.peers.values()) p.ready = p.spectator;
+    if (this.role === 'host') this.syncHostLobby();
+  }
+  public notifyReturnLobby(): void {
+    this.resetLobbyReadiness();
+    if (this.role === 'host' && this.connected) this.broadcast({ type: 'return_lobby' });
+  }
+  public closeRoomForAll(): void {
+    if (this.role === 'host' && this.connected) this.broadcast({ type: 'room_closed' });
+    this.close();
+  }
 
   public getConnectedPeerCount(): number {
     let n = 0;
@@ -101,17 +115,13 @@ export class OnlineArenaPeer {
 
   public setLocalReady(ready: boolean): void {
     this.localReady = ready;
-    if (this.role === 'host') {
-      this.syncHostLobby();
-    } else if (this.role === 'guest' || this.role === 'spectator') {
+    if (this.role === 'host') this.syncHostLobby();
+    else if (this.role === 'guest' || this.role === 'spectator') {
       this.send({ type: 'ready', playerIndex: this.localPlayerIndex, ready, name: this.localName, spectator: this.role === 'spectator' });
     }
   }
 
-  public getLobbyMembers(): LobbyMember[] {
-    if (this.role === 'host') return this.buildHostLobbyMembers();
-    return this.lobbyMembers;
-  }
+  public getLobbyMembers(): LobbyMember[] { return this.role === 'host' ? this.buildHostLobbyMembers() : this.lobbyMembers; }
 
   private buildHostLobbyMembers(): LobbyMember[] {
     const members: LobbyMember[] = [{ slotIndex: 0, name: this.localName, ready: this.localReady, isHost: true, spectator: false }];
@@ -186,12 +196,27 @@ export class OnlineArenaPeer {
       // Host relays peer inputs to all other connected peers in 3-6P rooms
       if (this.role === 'host') this.broadcast(pkt, fromSlot);
     } else if (pkt.type === 'state') {
+      const rxAt = performance.now();
       for (const c of pkt.cars) {
-        if (c.i !== this.localPlayerIndex || this.isSpectator()) this.remoteStates.set(c.i, c);
+        if (c.i !== this.localPlayerIndex || this.isSpectator()) this.remoteStates.set(c.i, { snap: c, rxAt });
       }
+      if (this.role === 'host') this.broadcast(pkt, fromSlot);
+    } else if (pkt.type === 'player_finished') {
+      this.finishedPlayers.set(pkt.carIndex, { carIndex: pkt.carIndex, finishRank: pkt.finishRank, timeMs: pkt.timeMs });
       if (this.role === 'host') this.broadcast(pkt, fromSlot);
     } else if (pkt.type === 'finish') {
       this.pendingFinish = pkt.results;
+    } else if (pkt.type === 'start') {
+      this.inRace = true;
+      this.lobbyPlanet = pkt.planet;
+      this.sessionCallbacks.onStartRace?.(pkt.planet, pkt.carCount);
+      this.listeners.onPacket?.(pkt);
+    } else if (pkt.type === 'return_lobby') {
+      this.resetLobbyReadiness();
+      this.sessionCallbacks.onReturnLobby?.();
+    } else if (pkt.type === 'room_closed') {
+      this.close();
+      this.sessionCallbacks.onRoomClosed?.();
     } else {
       this.listeners.onPacket?.(pkt);
     }
@@ -260,13 +285,9 @@ export class OnlineArenaPeer {
     const slot: PeerSlot = { slotIndex: nextSlot, name: `P${nextSlot + 1}`, ready: false, spectator: false, pc, dc: null, open: false };
     this.pendingHostSlot = slot;
     this.attachChannel(slot, pc.createDataChannel('flint-racer-2027', { ordered: true }));
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    await waitForIceGathering(pc);
-    const local = pc.localDescription;
-    if (!local) throw new Error('Failed to create offer');
+    const code = await gatherOfferCode(pc);
     this.listeners.onStatus?.(`OFFER FOR P${nextSlot + 1} READY — SHARE CODE`);
-    return encodeSignalCode({ type: local.type, sdp: local.sdp });
+    return code;
   }
 
   /** Host creates an automatic Offer for a specific discovered peerId (supports concurrent joins). */
@@ -274,23 +295,14 @@ export class OnlineArenaPeer {
     if (typeof RTCPeerConnection === 'undefined') throw new Error('WebRTC unavailable');
     if (this.role !== 'host') this.startHostSession(this.localName, this.lobbyPlanet);
     const existing = this.pendingByPeer.get(peerId);
-    if (existing) {
-      existing.dc?.close();
-      existing.pc.close();
-      this.pendingByPeer.delete(peerId);
-    }
+    if (existing) { existing.dc?.close(); existing.pc.close(); this.pendingByPeer.delete(peerId); }
     const nextSlot = this.nextFreeSlot();
     if (nextSlot < 0) throw new Error('Sala llena (máximo 6 jugadores)');
     const pc = new RTCPeerConnection(ICE_CONFIG);
     const slot: PeerSlot = { slotIndex: nextSlot, peerId, name: name.trim() || `P${nextSlot + 1}`, ready: spectator, spectator, pc, dc: null, open: false };
     this.pendingByPeer.set(peerId, slot);
     this.attachChannel(slot, pc.createDataChannel('flint-racer-2027', { ordered: true }));
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    await waitForIceGathering(pc);
-    const local = pc.localDescription;
-    if (!local) throw new Error('No se pudo crear offer');
-    return encodeSignalCode({ type: local.type, sdp: local.sdp });
+    return gatherOfferCode(pc);
   }
 
   /** Host completes automatic handshake for a specific peerId. */
@@ -310,8 +322,12 @@ export class OnlineArenaPeer {
     const parsed = decodeSignalCode(offerCode);
     if (!parsed || parsed.type !== 'offer') throw new Error('Invalid Offer Code');
     const savedName = guestName?.trim() || this.localName;
+    const savedRoom = this.roomId;
+    const savedHost = this.hostName;
     this.close();
     this.localName = savedName;
+    this.roomId = savedRoom;
+    this.hostName = savedHost;
     this.localReady = spectator;
     this.role = spectator ? 'spectator' : 'guest';
     this.localPlayerIndex = spectator ? -1 : 1;
@@ -319,14 +335,9 @@ export class OnlineArenaPeer {
     const slot: PeerSlot = { slotIndex: 0, name: 'HOST', ready: true, spectator: false, pc, dc: null, open: false };
     this.peers.set(0, slot);
     pc.ondatachannel = (ev) => this.attachChannel(slot, ev.channel);
-    await pc.setRemoteDescription(parsed);
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    await waitForIceGathering(pc);
-    const local = pc.localDescription;
-    if (!local) throw new Error('Failed to create answer');
+    const code = await gatherAnswerCode(pc, parsed);
     this.listeners.onStatus?.('CONECTANDO CON EL HOST...');
-    return encodeSignalCode({ type: local.type, sdp: local.sdp });
+    return code;
   }
 
   /** Host accepts a Guest Answer code and commits the peer slot into the active mesh. */
@@ -360,28 +371,23 @@ export class OnlineArenaPeer {
   }
 
   public close(): void {
-    if (this.pingTimer !== null) {
-      window.clearInterval(this.pingTimer);
-      this.pingTimer = null;
-    }
+    if (this.pingTimer !== null) { window.clearInterval(this.pingTimer); this.pingTimer = null; }
     this.pendingHostSlot?.dc?.close();
     this.pendingHostSlot?.pc.close();
     this.pendingHostSlot = null;
-    for (const slot of this.pendingByPeer.values()) {
-      slot.dc?.close();
-      slot.pc.close();
-    }
+    for (const slot of this.pendingByPeer.values()) { slot.dc?.close(); slot.pc.close(); }
     this.pendingByPeer.clear();
-    for (const slot of this.peers.values()) {
-      slot.dc?.close();
-      slot.pc.close();
-    }
+    for (const slot of this.peers.values()) { slot.dc?.close(); slot.pc.close(); }
     this.peers.clear();
     this.remoteInputs.clear();
     this.remoteStates.clear();
+    this.finishedPlayers.clear();
     this.pendingFinish = null;
     this.lobbyMembers = [];
     this.role = 'idle';
+    this.roomId = null;
+    this.hostName = '';
+    this.inRace = false;
     this.localPlayerIndex = 0;
     this.localReady = false;
   }
