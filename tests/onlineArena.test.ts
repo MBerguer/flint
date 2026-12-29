@@ -81,6 +81,15 @@ describe('Online Arena WebRTC P2P protocol, multi-peer input sync & spectator mo
     expect(peer.isSpectator()).toBe(true);
     expect(peer.cycleSpectatorTarget(6)).toBe(1);
     expect(peer.cycleSpectatorTarget(6)).toBe(2);
+
+    // Host auto-advances tracks after each race and wraps to the next planet
+    peer.startHostSession('HOST', 'chem6', 3, 'dirtDevil');
+    peer.advanceLobbyTrack();
+    expect(peer.lobbyPlanet).toBe('chem6');
+    expect(peer.lobbyTrackNum).toBe(4);
+    peer.advanceLobbyTrack();
+    expect(peer.lobbyPlanet).toBe('drakonis');
+    expect(peer.lobbyTrackNum).toBe(1);
     peer.close();
   });
 

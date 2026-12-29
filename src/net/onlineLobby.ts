@@ -1,7 +1,7 @@
 // src/net/onlineLobby.ts - Persistent multi-peer WebRTC DataChannel session (2-6P + Spectator)
 
 import type { InputState } from '../sim/types';
-import { decodeNetPacket, decodeSignalCode, encodeNetPacket, encodeSignalCode, gatherAnswerCode, gatherOfferCode, ICE_CONFIG, type ArenaRole, type LobbyMember, type NetCarSnapshot, type NetPacket, type NetPlayerFinish, type NetRaceResult, type OnlineCarMode } from './onlineProtocol';
+import { decodeNetPacket, decodeSignalCode, encodeNetPacket, encodeSignalCode, gatherAnswerCode, gatherOfferCode, ICE_CONFIG, nextOnlineTrack, type ArenaRole, type LobbyMember, type NetCarSnapshot, type NetPacket, type NetPlayerFinish, type NetRaceResult, type OnlineCarMode } from './onlineProtocol';
 export { decodeNetPacket, decodeSignalCode, encodeNetPacket, encodeSignalCode, type ArenaRole, type LobbyMember, type NetCarSnapshot, type NetPacket, type NetPlayerFinish, type NetRaceResult, type OnlineCarMode };
 
 export interface OnlineLobbyListeners {
@@ -77,7 +77,9 @@ export class OnlineArenaPeer {
   public sendRaceFinish(results: NetRaceResult[]): void { if (this.connected) this.broadcast({ type: 'finish', results }); }
   public consumePendingFinish(): NetRaceResult[] | null { const f = this.pendingFinish; this.pendingFinish = null; return f; }
   public resetLobbyReadiness(): void { this.inRace = false; this.localReady = this.role === 'host'; for (const p of this.peers.values()) p.ready = p.spectator; if (this.role === 'host') this.syncHostLobby(); }
-  public notifyReturnLobby(): void { this.resetLobbyReadiness(); if (this.role === 'host' && this.connected) this.broadcast({ type: 'return_lobby' }); }
+  public notifyReturnLobby(): void { if (this.role === 'host') this.advanceLobbyTrack(); this.resetLobbyReadiness(); if (this.role === 'host' && this.connected) this.broadcast({ type: 'return_lobby' }); }
+  public advanceLobbyTrack(): void { const next = nextOnlineTrack(this.lobbyPlanet, this.lobbyTrackNum); this.lobbyPlanet = next.planet; this.lobbyTrackNum = next.trackNum; }
+  public setLobbyConfig(planet: string, trackNum: number, carMode: OnlineCarMode): void { this.lobbyPlanet = planet; this.lobbyTrackNum = Math.max(1, trackNum); this.lobbyCarMode = carMode; if (this.role === 'host') this.syncHostLobby(); }
   public closeRoomForAll(): void { if (this.role === 'host' && this.connected) this.broadcast({ type: 'room_closed' }); this.close(); }
 
   public getConnectedPeerCount(): number {

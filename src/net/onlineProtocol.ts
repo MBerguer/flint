@@ -45,6 +45,16 @@ export interface NetPlayerFinish {
 
 export type OnlineCarMode = 'dirtDevil' | 'marauder' | 'battleTrak' | 'airBlade' | 'havac' | 'freeMax';
 
+const PLANET_ORDER = ['chem6', 'drakonis', 'bogmire', 'newMojave', 'nho', 'inferno'] as const;
+const PLANET_TRACK_COUNTS: Record<string, number> = { chem6: 4, drakonis: 5, bogmire: 6, newMojave: 7, nho: 7, inferno: 7 };
+
+export function nextOnlineTrack(planet: string, trackNum: number): { planet: string; trackNum: number } {
+  const count = PLANET_TRACK_COUNTS[planet] ?? 4;
+  if (trackNum < count) return { planet, trackNum: trackNum + 1 };
+  const idx = PLANET_ORDER.indexOf(planet as (typeof PLANET_ORDER)[number]);
+  return { planet: PLANET_ORDER[(idx + 1) % PLANET_ORDER.length]!, trackNum: 1 };
+}
+
 export type NetPacket =
   | { type: 'input'; tick: number; playerIndex: number; input: InputState }
   | { type: 'state'; cars: NetCarSnapshot[] }

@@ -265,6 +265,14 @@ export function renderOnlineView(
         pingMs: onlineArena.pingMs,
         peerCount: onlineArena.getConnectedPeerCount(),
         members: onlineArena.getLobbyMembers(),
+        onChangeTrack: (planet, trackNum, carMode) => {
+          selectedPlanet = planet;
+          selectedTrackNum = trackNum;
+          selectedCarMode = carMode;
+          onlineArena.setLobbyConfig(planet, trackNum, carMode);
+          publishHostRoom('waiting');
+          renderCurrent();
+        },
         onToggleReady: () => { onlineArena.setLocalReady(!onlineArena.localReady); renderCurrent(); },
         onLaunch: () => {
           champ.planet = selectedPlanet;

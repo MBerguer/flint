@@ -233,6 +233,7 @@ export interface RoomPanelArgs {
   pingMs: number;
   peerCount: number;
   members: LobbyMember[];
+  onChangeTrack?: (planet: PlanetId, trackNum: number, carMode: OnlineCarMode) => void;
   onToggleReady: () => void;
   onLaunch: () => void;
   onLeave: () => void;
@@ -254,6 +255,47 @@ export function buildRoomPanel(args: RoomPanelArgs): HTMLElement[] {
   rightInfo.textContent = `${PLANET_LABELS[args.selectedPlanet]} #${args.selectedTrackNum} • ${CAR_MODE_LABELS[args.selectedCarMode]} • ${args.pingMs || '--'} ms`;
   banner.append(leftInfo, rightInfo);
   out.push(banner);
+
+  if (args.isHost && args.onChangeTrack) {
+    const cfgRow = document.createElement('div');
+    cfgRow.style.cssText = 'display:grid;grid-template-columns:1fr 105px 1fr;gap:6px;background:#0f172a;padding:7px;border:1px solid #1e293b;border-radius:4px;';
+    const pSel = document.createElement('select');
+    pSel.id = 'room-planet-select';
+    pSel.style.cssText = 'background:#020617;color:#38bdf8;border:1px solid #334155;border-radius:4px;padding:5px;font-family:inherit;font-size:7px;';
+    for (const pid of PLANET_IDS) {
+      const o = document.createElement('option');
+      o.value = pid;
+      o.textContent = PLANET_LABELS[pid];
+      if (pid === args.selectedPlanet) o.selected = true;
+      pSel.appendChild(o);
+    }
+    const tSel = document.createElement('select');
+    tSel.id = 'room-track-select';
+    tSel.style.cssText = 'background:#020617;color:#facc15;border:1px solid #334155;border-radius:4px;padding:5px;font-family:inherit;font-size:7px;';
+    const tCount = PLANET_RACES_COUNT[args.selectedPlanet] || 4;
+    for (let n = 1; n <= tCount; n++) {
+      const o = document.createElement('option');
+      o.value = String(n);
+      o.textContent = `PISTA ${n}/${tCount}`;
+      if (n === args.selectedTrackNum) o.selected = true;
+      tSel.appendChild(o);
+    }
+    const cSel = document.createElement('select');
+    cSel.id = 'room-car-select';
+    cSel.style.cssText = 'background:#020617;color:#4ade80;border:1px solid #334155;border-radius:4px;padding:5px;font-family:inherit;font-size:7px;';
+    for (const m of CAR_MODES) {
+      const o = document.createElement('option');
+      o.value = m;
+      o.textContent = CAR_MODE_LABELS[m];
+      if (m === args.selectedCarMode) o.selected = true;
+      cSel.appendChild(o);
+    }
+    pSel.onchange = () => args.onChangeTrack!(pSel.value as PlanetId, 1, cSel.value as OnlineCarMode);
+    tSel.onchange = () => args.onChangeTrack!(pSel.value as PlanetId, Number(tSel.value) || 1, cSel.value as OnlineCarMode);
+    cSel.onchange = () => args.onChangeTrack!(pSel.value as PlanetId, Number(tSel.value) || 1, cSel.value as OnlineCarMode);
+    cfgRow.append(pSel, tSel, cSel);
+    out.push(cfgRow);
+  }
 
   if (args.isHost && args.roomId) {
     const shareUrl = `${window.location.origin}${window.location.pathname}?arena=${args.roomId}`;
