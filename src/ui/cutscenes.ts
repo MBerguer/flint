@@ -9,7 +9,7 @@ import {
 import { encodePassword } from '../sim/password';
 import { createDriverPortraitEl, createNpcPortraitEl } from './artAssets';
 import { ensureArcadeStyles } from './transitions';
-import { mountSpaceTravelPlanet3D } from './livePreview3d';
+import { getPreviousPlanet, PLANET_VISUALS, startSpaceTravelAnimation } from './spaceTravelAnim';
 import { playPromotionFanfare, playRocketLaunch, playUiClick } from '../audio/uiSfx';
 
 export interface CutsceneHandle {
@@ -42,128 +42,29 @@ function makeActionBtn(label: string, onClick: () => void, bg = '#16a34a'): HTML
   return btn;
 }
 
-/** Animated hyperspace starfield + Captain Braddock's Space Limo + destination planet reveal. */
-export function renderTravelCutscene(champ: ChampionshipState, onArrive: () => void): CutsceneHandle {
+/** Authentic 4-act SNES-faithful space travel: Bay 2 Liftoff -> Departure -> Hyperspace Warp -> Arrival. */
+export function renderTravelCutscene(champ: ChampionshipState, onArrive: () => void, originOverride?: PlanetType): CutsceneHandle {
   playRocketLaunch();
-  const box = makeCard('640px');
-  const meta = PLANET_META[champ.planet];
+  const box = makeCard('680px');
+  const originPlanet = originOverride ?? getPreviousPlanet(champ.planet);
+  const meta = PLANET_VISUALS[champ.planet];
+  const originMeta = PLANET_VISUALS[originPlanet];
   const boss = PLANET_BOSSES[champ.planet];
 
   const header = document.createElement('div');
-  header.innerText = `HYPERSPACE TRANSIT — DESTINATION: ${meta.title}`;
+  header.innerText = `INTERPLANETARY TRANSIT — ${originMeta.title} → ${meta.title}`;
   header.style.cssText = 'font-size: 12px; color: #facc15; text-shadow: 0 0 10px rgba(250,204,21,0.7);';
   box.appendChild(header);
 
   const stageWrap = document.createElement('div');
-  stageWrap.style.cssText = 'position: relative; width: 100%; height: 220px;';
+  stageWrap.style.cssText = 'position: relative; width: 100%; height: 260px;';
   const canvas = document.createElement('canvas');
-  canvas.width = 580;
-  canvas.height = 220;
-  canvas.style.cssText = 'width: 100%; height: 220px; border: 2px solid #38bdf8; border-radius: 4px; background: #02040a; image-rendering: pixelated;';
+  canvas.id = 'space-travel-canvas';
+  canvas.width = 640;
+  canvas.height = 260;
+  canvas.style.cssText = 'width: 100%; height: 260px; border: 2px solid #38bdf8; border-radius: 4px; background: #02040a; display: block;';
   stageWrap.appendChild(canvas);
-  const disposePlanet3D = mountSpaceTravelPlanet3D(stageWrap, champ.planet);
   box.appendChild(stageWrap);
-
-  const ctx = canvas.getContext('2d');
-  const stars = Array.from({ length: 90 }, (_, i) => ({
-    x: ((i * 73) % 580),
-    y: ((i * 41) % 220),
-    speed: 2 + (i % 5) * 1.8,
-    size: i % 4 === 0 ? 2.5 : 1.5,
-  }));
-
-  let rafId = 0;
-  let t = 0;
-  const drawFrame = () => {
-    rafId = requestAnimationFrame(drawFrame);
-    t += 1 / 60;
-    if (!ctx) return;
-
-    ctx.fillStyle = '#030612';
-    ctx.fillRect(0, 0, 580, 220);
-
-    // Hyperspace warp streaks
-    for (const s of stars) {
-      s.x -= s.speed * 3.2;
-      if (s.x < -30) {
-        s.x = 590;
-        s.y = (s.y + 37) % 220;
-      }
-      ctx.fillStyle = s.speed > 6 ? '#38bdf8' : '#e2e8f0';
-      ctx.fillRect(s.x, s.y, s.speed * 4.5, s.size);
-    }
-
-    // Destination planet zooming in on the right
-    const progress = Math.min(1, t / 3.2);
-    const pr = 18 + progress * 46;
-    const px = 465 - progress * 25;
-    const py = 105;
-
-    const grad = ctx.createRadialGradient(px - pr * 0.3, py - pr * 0.3, pr * 0.15, px, py, pr * 1.35);
-    grad.addColorStop(0, meta.ring);
-    grad.addColorStop(0.55, meta.primary);
-    grad.addColorStop(0.82, meta.glow);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(px, py, pr * 1.35, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Planet orbital ring
-    ctx.strokeStyle = meta.ring;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(px, py, pr * 1.45, pr * 0.32, -0.22, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Captain Braddock's Space Limo streaking left-to-right
-    const shipX = 95 + Math.sin(t * 2.4) * 18 + progress * 70;
-    const shipY = 112 + Math.cos(t * 3.1) * 9;
-
-    // Thruster flame
-    const flameLen = 28 + Math.sin(t * 45) * 12;
-    const fGrad = ctx.createLinearGradient(shipX - 36 - flameLen, shipY, shipX - 30, shipY);
-    fGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-    fGrad.addColorStop(0.5, '#38bdf8');
-    fGrad.addColorStop(1, '#fef08a');
-    ctx.fillStyle = fGrad;
-    ctx.beginPath();
-    ctx.moveTo(shipX - 28, shipY - 7);
-    ctx.lineTo(shipX - 32 - flameLen, shipY);
-    ctx.lineTo(shipX - 28, shipY + 7);
-    ctx.closePath();
-    ctx.fill();
-
-    // Space Limo hull
-    ctx.fillStyle = '#cbd5e1';
-    ctx.beginPath();
-    ctx.moveTo(shipX + 42, shipY + 2);
-    ctx.lineTo(shipX + 8, shipY - 12);
-    ctx.lineTo(shipX - 32, shipY - 10);
-    ctx.lineTo(shipX - 26, shipY + 10);
-    ctx.lineTo(shipX + 26, shipY + 10);
-    ctx.closePath();
-    ctx.fill();
-
-    // Cockpit canopy + blue stripe
-    ctx.fillStyle = '#2563eb';
-    ctx.fillRect(shipX - 24, shipY - 1, 56, 4);
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.moveTo(shipX + 22, shipY - 3);
-    ctx.lineTo(shipX + 6, shipY - 10);
-    ctx.lineTo(shipX - 4, shipY - 3);
-    ctx.closePath();
-    ctx.fill();
-
-    // Telemetry text on canvas
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = '10px "Press Start 2P", monospace';
-    ctx.fillText(`WARP FACTOR 9 // ${meta.subtitle}`, 14, 24);
-    ctx.fillStyle = '#facc15';
-    ctx.fillText(`DIV ${champ.division} — ${PLANET_RACES_COUNT[champ.planet]} RACES`, 14, 206);
-  };
-  rafId = requestAnimationFrame(drawFrame);
 
   // Dossier row: Braddock radio + Local Boss warning
   const infoRow = document.createElement('div');
@@ -172,23 +73,40 @@ export function renderTravelCutscene(champ: ChampionshipState, onArrive: () => v
 
   const brief = document.createElement('div');
   brief.style.cssText = 'flex: 1; font-size: 8px; line-height: 1.6; color: #e2e8f0;';
-  brief.innerHTML = `
-    <div style="color:#facc15; margin-bottom:4px;">CAPT. BRADDOCK: "TOUCHING DOWN ON ${meta.title}!"</div>
-    <div>LOCAL BOSS: <span style="color:#f87171;">${boss.name.toUpperCase()}</span> (${boss.carModel.toUpperCase()})</div>
-    <div style="color:#38bdf8; margin-top:4px;">NEW PASSWORD: ${encodePassword(champ)}</div>
-  `;
+  const quoteEl = document.createElement('div');
+  quoteEl.style.cssText = 'color:#facc15; margin-bottom:4px;';
+  quoteEl.textContent = 'CAPT. BRADDOCK: "SIT DOWN, STRAP IN, AND SHUT UP!"';
+  const bossEl = document.createElement('div');
+  bossEl.innerHTML = `LOCAL BOSS: <span style="color:#f87171;">${boss.name.toUpperCase()}</span> (${boss.carModel.toUpperCase()})`;
+  const pwdEl = document.createElement('div');
+  pwdEl.style.cssText = 'color:#38bdf8; margin-top:4px;';
+  pwdEl.textContent = `NEW PASSWORD: ${encodePassword(champ)}`;
+  brief.append(quoteEl, bossEl, pwdEl);
   infoRow.appendChild(brief);
   box.appendChild(infoRow);
 
-  const btn = makeActionBtn('ENTER NEW PLANET', onArrive, '#16a34a');
+  const disposeAnim = startSpaceTravelAnimation(canvas, {
+    originPlanet,
+    destPlanet: champ.planet,
+    division: champ.division,
+    raceCount: PLANET_RACES_COUNT[champ.planet],
+    onActChange: (act) => {
+      if (act === 1) quoteEl.textContent = 'CAPT. BRADDOCK: "SIT DOWN, STRAP IN, AND SHUT UP!"';
+      else if (act === 2) quoteEl.textContent = `CAPT. BRADDOCK: "LEAVING ${originMeta.title} IN OUR DUST!"`;
+      else if (act === 3) quoteEl.textContent = 'CAPT. BRADDOCK: "PUNCHING HYPERSPACE — HANG ON!"';
+      else quoteEl.textContent = `CAPT. BRADDOCK: "TOUCHING DOWN ON ${meta.title}!"`;
+    },
+  });
+
+  const btn = makeActionBtn(`ENTER ${meta.title}`, onArrive, '#16a34a');
+  btn.id = 'btn-travel-arrive';
   btn.classList.add('rnr-btn-pulse');
   box.appendChild(btn);
 
   return {
     element: box,
     dispose() {
-      cancelAnimationFrame(rafId);
-      disposePlanet3D();
+      disposeAnim();
     },
   };
 }

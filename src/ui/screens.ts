@@ -14,6 +14,7 @@ import { renderShopView } from './shopView';
 import { renderDealerView, type DealerViewHandle } from './dealerView';
 import { renderPasswordView } from './passwordView';
 import { renderOnlineView, type OnlineViewHandle } from './onlineView';
+import { onlineArena } from '../net/arenaRuntime';
 import { buildBossPickerStrip } from './driverBossPicker';
 import {
   renderTravelCutscene,
@@ -86,7 +87,7 @@ export class ScreenManager {
       case 'hub': this.renderHub(); break;
       case 'shop': this.renderShop(); break;
       case 'bay2': this.renderBay2(); break;
-      case 'travel': this.mountCutscene(renderTravelCutscene(this.champ, () => this.setScreen('hub'))); break;
+      case 'travel': this.mountCutscene(renderTravelCutscene(this.champ, () => this.setScreen(onlineArena.role !== 'idle' ? 'online' : 'hub'))); break;
       case 'promotion': this.mountCutscene(renderPromotionCutscene(this.champ, () => this.setScreen('hub'))); break;
       case 'seasonEnd': this.mountCutscene(renderSeasonEndCutscene(this.champ, () => this.setScreen('hub'))); break;
       case 'ending':

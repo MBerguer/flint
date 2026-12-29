@@ -29,7 +29,13 @@ export function bindOnlineSessionLifecycle(deps: OnlineLifecycleDeps): void {
     onReturnLobby: () => {
       deps.cancelPodium();
       deps.hideResults();
-      deps.setScreen('online');
+      const nextP = onlineArena.lobbyPlanet as ChampionshipState['planet'];
+      if (VALID_PLANETS.has(nextP) && nextP !== deps.champ.planet) {
+        deps.champ.planet = nextP;
+        deps.setScreen('travel');
+      } else {
+        deps.setScreen('online');
+      }
       deps.stopMenuAudio();
     },
     onRoomClosed: () => {
@@ -41,13 +47,20 @@ export function bindOnlineSessionLifecycle(deps: OnlineLifecycleDeps): void {
   });
 }
 
-/** Handles clicking Continue / Next on Podium when in an active Online session: returns everyone cleanly to the Lobby. */
-export function handleOnlinePodiumContinue(deps: Pick<OnlineLifecycleDeps, 'setScreen' | 'stopMenuAudio' | 'hideResults' | 'cancelPodium'>): boolean {
+/** Handles clicking Continue / Next on Podium when in an active Online session: returns everyone cleanly to the Lobby (or Travel cutscene on planet change!). */
+export function handleOnlinePodiumContinue(deps: Pick<OnlineLifecycleDeps, 'champ' | 'setScreen' | 'stopMenuAudio' | 'hideResults' | 'cancelPodium'>): boolean {
   if (!onlineArena.connected && onlineArena.role === 'idle') return false;
+  const prevPlanet = onlineArena.lobbyPlanet;
   deps.cancelPodium();
   deps.hideResults();
   onlineArena.notifyReturnLobby();
-  deps.setScreen('online');
+  const changedPlanet = onlineArena.lobbyPlanet !== prevPlanet;
+  if (changedPlanet && VALID_PLANETS.has(onlineArena.lobbyPlanet as ChampionshipState['planet'])) {
+    deps.champ.planet = onlineArena.lobbyPlanet as ChampionshipState['planet'];
+    deps.setScreen('travel');
+  } else {
+    deps.setScreen('online');
+  }
   deps.stopMenuAudio();
   return true;
 }
