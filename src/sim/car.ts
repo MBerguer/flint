@@ -1,5 +1,6 @@
 import { COLLIDE, DRIVE, JUMP, PLATEAU_BASE, WEAPON } from '../data/tuning';
 import { projectOnTrack, type TrackGeometry } from './track';
+import { findSafeRespawnSample } from './trackStateMachine';
 import { createLapData, type LapData, type InputState, type Vec2 } from './types';
 import type { CarPhysicsStats } from './stats';
 import type { CarModelType } from '../render/carMesh';
@@ -138,7 +139,8 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
     if (car.grounded && input.throttle > 0) {
       thrust = maxAccel * input.throttle * (input.hardTurn ? 1 - DRIVE.HARD_TURN_COST : 1);
     }
-    let accel = -DRIVE.DRAG * speed;
+    const dragFactor = car.grounded ? DRIVE.DRAG : DRIVE.DRAG * 0.12;
+    let accel = -dragFactor * speed;
     if (car.grounded && input.throttle > 0) accel += thrust;
     else if (car.grounded && input.throttle < 0) accel = -DRIVE.BRAKE;
 
@@ -203,11 +205,11 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
     if (car.vz > 0) {
       car.grounded = false;
     } else if (proj.gap) {
-      // Launch off gap edge: ramp pitch + high-speed takeoff arc (too slow => drops into void!)
+      // Launch off gap edge: ramp pitch + calibrated arcade arc (clears gaps at >=70% racing speed; crawling <=16 u/s drops into void!)
       car.grounded = false;
       car.wasOverGap = true;
       const rampVz = prevTrackSlope > 0.04 ? fwdSpeed * Math.sin(prevTrackSlope) * 1.15 : 0;
-      const speedArcVz = fwdSpeed >= JUMP.CREST_LAUNCH ? Math.min(11.0, (fwdSpeed - 10) * 0.36) : 0;
+      const speedArcVz = fwdSpeed >= 18 ? Math.min(16.8, 14.0 + (fwdSpeed - 18) * 0.22) : 0;
       car.vz = Math.max(car.vz, rampVz, speedArcVz);
     } else if (
       prevTrackSlope > 0.11 &&
@@ -230,22 +232,20 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
     if (car.z <= 0) {
       const fallDamage = 100; // tuned: RESEARCH line 497, no number given
       car.armor = Math.max(0, car.armor - fallDamage);
-      // Respawn safely on the nearest non-gap road sample
-      let safeIdx = proj.index;
-      for (let step = 0; step < sampleCount; step++) {
-        const cand = track.samples[(proj.index - step + sampleCount) % sampleCount]!;
-        if (!cand.gap) { safeIdx = (proj.index - step + sampleCount) % sampleCount; break; }
-      }
-      const safeRail = track.samples[safeIdx]!;
-      car.trackIndex = safeIdx;
+      // Respawn safely on a verified non-gap centerline sample with full runway (zero edge death-loops!)
+      const safe = findSafeRespawnSample(track, proj.index);
+      const safeRail = safe.sample;
+      car.trackIndex = safe.index;
       car.pos.x = safeRail.pos.x;
       car.pos.y = safeRail.pos.y;
       car.z = PLATEAU_BASE + safeRail.z;
+      car.heading = safeRail.heading;
       car.vz = 0;
       car.grounded = true;
       car.wasOverGap = false;
-      car.vel.x *= 0.4;
-      car.vel.y *= 0.4;
+      car.spinTimer = 0;
+      car.vel.x = 0;
+      car.vel.y = 0;
     } else if (overDeck && car.z <= roadZ) {
       if (!car.wasOverGap || car.z >= roadZ - 2.2) {
         // Clean landing on top of the plateau deck!

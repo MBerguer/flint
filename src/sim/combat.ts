@@ -4,6 +4,7 @@ import type { CarState } from './car';
 import { carSpeed } from './car';
 import type { TrackGeometry } from './track';
 import { projectOnTrack } from './track';
+import { findSafeRespawnSample } from './trackStateMachine';
 import type { SimEvent } from './events';
 import { areTeammates, type TeamMode } from './edition2027';
 
@@ -359,14 +360,16 @@ export function stepCombat(
       } else {
         car.respawnTimer -= dt;
         if (car.respawnTimer <= 0) {
-          // Fast Eddie drops a fresh replacement car onto the centerline from above
+          // Fast Eddie drops a fresh replacement car onto a verified safe centerline sample (never into a gap!)
           const proj = projectOnTrack(track, car.pos, car.trackIndex);
-          car.trackIndex = proj.index;
-          const smp = track.samples[proj.index]!;
+          const safe = findSafeRespawnSample(track, proj.index);
+          car.trackIndex = safe.index;
+          const smp = safe.sample;
           car.pos.x = smp.pos.x;
           car.pos.y = smp.pos.y;
           car.z = PLATEAU_BASE + smp.z + 5.0;
           car.grounded = false;
+          car.wasOverGap = false;
           car.vz = 0;
           car.heading = smp.heading;
           car.vel.x = 0;
