@@ -47,6 +47,19 @@ export interface RaceSessionState {
   hazardCooldowns: Map<string, number>;
 }
 
+function disposeObject3D(obj: THREE.Object3D): void {
+  obj.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (mesh.geometry && typeof mesh.geometry.dispose === 'function') {
+      mesh.geometry.dispose();
+    }
+    const mats = mesh.material ? (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) : [];
+    for (const m of mats) {
+      if (m && typeof m.dispose === 'function') m.dispose();
+    }
+  });
+}
+
 /** Clears non-light children from the Three.js scene and mounts a fresh race for the current championship planet/car. */
 export function buildRaceSession(
   renderer: Renderer,
@@ -56,11 +69,12 @@ export function buildRaceSession(
   carCount: 4 | 6 = 4,
   onlineCarMode?: OnlineCarMode,
 ): RaceSessionState {
-  // Remove previous world objects while keeping lights
+  // Remove & dispose previous world objects while keeping lights (prevents WebGL buffer leaks across 5+ races!)
   for (let i = renderer.scene.children.length - 1; i >= 0; i--) {
     const child = renderer.scene.children[i]!;
     if (!(child instanceof THREE.Light)) {
       renderer.scene.remove(child);
+      disposeObject3D(child);
     }
   }
 
@@ -173,7 +187,13 @@ export function syncRaceSession(
 ): void {
   const next = buildRaceSession(renderer, champ, undefined, true, carCount, onlineCarMode);
   session.cars.splice(0, session.cars.length, ...next.cars);
+  // Clear optional flags so stale state from previous races never leaks into the new race
+  session.race.announcedTimeZone = false;
+  session.race.announcedDominating = false;
+  session.race.announcedLooksLost = false;
   Object.assign(session.race, next.race);
+  session.combat.rapidFireCounts = undefined;
+  session.combat.rapidFireTimers = undefined;
   Object.assign(session.combat, next.combat);
   session.activePlanet = next.activePlanet;
   session.track = next.track;

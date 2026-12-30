@@ -151,30 +151,33 @@ export function syncOnlineRaceState(cars: CarState[], race: RaceState, tick: num
     onlineArena.sendCarStates(out);
   }
 
-  // 2. Smooth 60 Hz dead-reckoning reconciliation for remote cars
-  const remoteStates = onlineArena.getRemoteStates();
-  for (const [idx, entry] of remoteStates) {
-    if (idx === localSlot || idx < 0 || idx >= cars.length) continue;
-    const car = cars[idx]!;
-    const s = entry.snap;
-    const ageSec = Math.min(0.12, Math.max(0, (now - entry.rxAt) / 1000));
-    const tx = s.x + s.vx * ageSec;
-    const ty = s.y + s.vy * ageSec;
-    const dist = Math.hypot(tx - car.pos.x, ty - car.pos.y);
-    const blend = dist > 36 ? 1 : 0.28;
-    car.pos.x += (tx - car.pos.x) * blend;
-    car.pos.y += (ty - car.pos.y) * blend;
-    car.z += (s.z - car.z) * blend;
-    car.vel.x += (s.vx - car.vel.x) * 0.5;
-    car.vel.y += (s.vy - car.vel.y) * 0.5;
-    car.vz = s.vz;
-    car.heading += angleDiff(s.h, car.heading) * 0.35;
-    car.armor = s.a;
-    car.boostTimer = s.b;
-    car.grounded = s.g;
-    car.lap.lap = s.l;
-    car.lap.progress = s.p;
-    car.kills = s.k;
+  // 2. Smooth 60 Hz dead-reckoning reconciliation for remote cars (ONLY while actively racing & ignoring stale pre-race packets!)
+  if (race.phase === 'race') {
+    const remoteStates = onlineArena.getRemoteStates();
+    for (const [idx, entry] of remoteStates) {
+      if (idx === localSlot || idx < 0 || idx >= cars.length) continue;
+      if (entry.rxAt < raceStartedAtMs) continue;
+      const car = cars[idx]!;
+      const s = entry.snap;
+      const ageSec = Math.min(0.12, Math.max(0, (now - entry.rxAt) / 1000));
+      const tx = s.x + s.vx * ageSec;
+      const ty = s.y + s.vy * ageSec;
+      const dist = Math.hypot(tx - car.pos.x, ty - car.pos.y);
+      const blend = dist > 36 ? 1 : 0.28;
+      car.pos.x += (tx - car.pos.x) * blend;
+      car.pos.y += (ty - car.pos.y) * blend;
+      car.z += (s.z - car.z) * blend;
+      car.vel.x += (s.vx - car.vel.x) * 0.5;
+      car.vel.y += (s.vy - car.vel.y) * 0.5;
+      car.vz = s.vz;
+      car.heading += angleDiff(s.h, car.heading) * 0.35;
+      car.armor = s.a;
+      car.boostTimer = s.b;
+      car.grounded = s.g;
+      car.lap.lap = s.l;
+      car.lap.progress = s.p;
+      car.kills = s.k;
+    }
   }
 
   // 3. Apply authoritative final podium when received from Host

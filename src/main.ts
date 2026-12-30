@@ -32,6 +32,7 @@ import { createOnlineFinishOverlay } from './ui/onlineFinishOverlay';
 import { mountMobileLifecycle } from './core/mobileLifecycle';
 import { startPodiumCeremony, cancelPodiumCeremony } from './audio/podiumCeremony';
 import { playRespawnClaw } from './audio/uiSfx';
+import { RaceBlackBox, attachBlackBoxHotkey } from './core/raceBlackBox';
 
 const bootStartTime = typeof performance !== 'undefined' ? performance.now() : 0;
 let bootDurationMs = 0;
@@ -64,6 +65,7 @@ const isFlow = window.location.search.includes('flow=1') || (!navigator.webdrive
 let showroom: ShowroomHandle | undefined;
 let session: RaceSessionState = buildRaceSession(renderer, champ, window.location.search, false);
 const hazardEvents: SimEvent[] = [];
+const blackBox = new RaceBlackBox(); attachBlackBoxHotkey(blackBox);
 let autopilotEnabled = false;
 let tick = 0;
 let lastFrame = performance.now();
@@ -124,7 +126,7 @@ function reloadRaceFromChampionship(preserveReplay = false): void {
   const carCount: 4 | 6 = preserveReplay ? replay.getMetadata().carCount : (onlineArena.connected || optionsOverlay.getEdition() === 'edition2027' ? 6 : 4);
   if (!preserveReplay) resetOnlineRaceSync();
   syncRaceSession(session, renderer, champ, carCount, onlineArena.role !== 'idle' ? onlineArena.lobbyCarMode : undefined);
-  if (!preserveReplay) replay.reset(champ.raceNumber * 1009 + champ.division.charCodeAt(0), carCount, optionsOverlay.getTeamMode());
+  if (!preserveReplay) { replay.reset(champ.raceNumber * 1009 + champ.division.charCodeAt(0), carCount, optionsOverlay.getTeamMode()); blackBox.reset(); }
   lastPhase = undefined;
   results.hide();
 }
@@ -333,14 +335,15 @@ const loop = new FixedLoop({
     stepRace(cars, inputs, track, race, dt, onlineArena.connected && !onlineArena.isSpectator() ? onlineArena.localPlayerIndex : 0, onlineArena.connected);
     syncOnlineRaceState(cars, race, tick);
     const activeTeamMode = replay.isActive() ? replay.getMetadata().teamMode : optionsOverlay.getTeamMode();
-    stepCombat(combat, cars, inputs, track, dt, activeTeamMode);
+    if (phase !== 'countdown') stepCombat(combat, cars, inputs, track, dt, activeTeamMode);
     stepAllCarVisuals(carMeshes, cars, dt);
+    blackBox.record(tick, race.phase, track, champ.raceNumber, cars, carMeshes);
     for (let i = 0; i < cars.length; i++) {
       if (prevArmors[i]! > 0 && cars[i]!.armor <= 0) logEvent('wreck');
       else if (prevArmors[i]! <= 0 && cars[i]!.armor > 0) { logEvent('respawn'); if (i === 0) playRespawnClaw(); }
     }
     handleSessionCombatFx(session, renderer, logEvent);
-    if (hazards.length > 0) {
+    if (phase !== 'countdown' && hazards.length > 0) {
       hazardEvents.length = 0;
       stepHazards(hazards, cars, hazardCooldowns, dt, hazardEvents);
       if (hazardEvents.length > 0) audio.handleEvents(hazardEvents);
@@ -364,7 +367,7 @@ const loop = new FixedLoop({
 });
 
 const api: DebugApi = buildDebugApi({
-  errors, loop, audio, renderFrame, drawScene, minimap, optionsOverlay, photoMode, renderer, toThree, logEvent,
+  errors, loop, audio, renderFrame, drawScene, minimap, optionsOverlay, photoMode, renderer, toThree, logEvent, dumpBlackBox: () => blackBox.dump(),
   setAutopilot: (e) => { autopilotEnabled = e; },
   setInputOverride: (p, v) => input.setOverride(p, v),
   getNeedsDraw: () => needsDraw,

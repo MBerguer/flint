@@ -60,6 +60,8 @@ export interface DebugApi {
   getProgramCount?(): number;
   /** measure performance and frame times for durationSec after warmupSec */
   measurePerformance?(durationSec?: number, warmupSec?: number): Promise<PerfMetrics>;
+  /** dump the last 60 ticks of flight-recorder telemetry or latest physics anomaly */
+  dumpBlackBox?(): unknown;
   /**
    * Reads the rendered colour at sim-world points (x, y, z). This is how you "look" at the screen: probe a car's
    * position to see its paint, the road centerline to check the road shading, a point beside the plateau to check
@@ -258,6 +260,7 @@ export interface DebugApiContext {
   toThree(x: number, y: number, z: number): THREE.Vector3;
   getRecentEvents?: () => string[];
   logEvent?: (name: string) => void;
+  dumpBlackBox?: () => unknown;
 }
 
 export function buildDebugApi(ctx: DebugApiContext): DebugApi {
@@ -358,6 +361,7 @@ export function buildDebugApi(ctx: DebugApiContext): DebugApi {
       getSamples: () => ctx.photoMode.getSamples(),
     },
     measurePerformance: (durationSec = 10, warmupSec = 2) => measureFrameTimes(durationSec, warmupSec, ctx.getRecentEvents),
+    dumpBlackBox: () => ctx.dumpBlackBox?.(),
     probe(points) {
       ctx.drawScene();
       return probePixels(ctx.renderer.gl.domElement, points, (p) => ctx.toThree(p.x, p.y, p.z).project(ctx.renderer.iso.camera));

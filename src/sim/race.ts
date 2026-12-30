@@ -19,19 +19,20 @@ const BACK_ROW_GAP = 8.5;
 const THIRD_ROW_GAP = 13.5;
 const COLUMN_LATERAL = 2.3;
 
-/** Finds the closest centerline sample at wrapped arc-length `s`. */
+/** Finds the closest centerline sample and its exact index at wrapped arc-length `s`. */
 function sampleAtS(track: TrackGeometry, targetS: number) {
   const s = ((targetS % track.length) + track.length) % track.length;
-  let best = track.samples[0]!;
+  let bestIdx = 0;
   let bestDiff = Infinity;
-  for (const smp of track.samples) {
+  for (let i = 0; i < track.samples.length; i++) {
+    const smp = track.samples[i]!;
     const diff = Math.abs(smp.s - s);
     if (diff < bestDiff) {
       bestDiff = diff;
-      best = smp;
+      bestIdx = i;
     }
   }
-  return best;
+  return { sample: track.samples[bestIdx]!, index: bestIdx };
 }
 
 /** Half-lap checkpoint distance along the centerline, in world units (DESIGN.md D6). */
@@ -59,23 +60,23 @@ export function createStartGrid(track: TrackGeometry, carCount: 4 | 6 = 4): CarS
   }
   const cars: CarState[] = [];
   for (const row of rows) {
-    const smp = sampleAtS(track, track.length - row.gap);
+    const { sample: smp, index: smpIdx } = sampleAtS(track, track.length - row.gap);
     const heading = row.alignStart ? start.heading : smp.heading;
     const forward = { x: Math.cos(smp.heading), y: Math.sin(smp.heading) };
     const right = { x: -forward.y, y: forward.x };
     const maxLat = Math.max(1.6, smp.width / 2 - 2.1);
     for (const lateral of row.laterals) {
       const clampedLat = Math.max(-maxLat, Math.min(maxLat, lateral));
-      cars.push(
-        createCar({
-          pos: {
-            x: smp.pos.x - right.x * clampedLat,
-            y: smp.pos.y - right.y * clampedLat,
-          },
-          z: START_Z + smp.z,
-          heading,
-        }),
-      );
+      const car = createCar({
+        pos: {
+          x: smp.pos.x - right.x * clampedLat,
+          y: smp.pos.y - right.y * clampedLat,
+        },
+        z: START_Z + smp.z,
+        heading,
+      });
+      car.trackIndex = smpIdx;
+      cars.push(car);
     }
   }
   return cars;
