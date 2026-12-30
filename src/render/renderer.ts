@@ -248,8 +248,17 @@ export class Renderer {
   render(): void {
     const activeCam = this.iso.getActiveCamera();
     if (this.backendName === 'webgpu' && this.webgpu?.isReady()) {
-      this.webgpu.render(this.scene, activeCam);
-      return;
+      try {
+        this.webgpu.render(this.scene, activeCam, this.quality !== 'low');
+        return;
+      } catch (err) {
+        console.warn('[Renderer] WebGPU render failed, falling back seamlessly to WebGL2:', err);
+        this.webgpu.domElement.style.display = 'none';
+        this.gl.domElement.style.display = 'block';
+        this.backendName = 'webgl2';
+        this.webgpu = undefined;
+        if (this.sun.shadow.shadowNode) this.sun.shadow.shadowNode = undefined as never;
+      }
     }
     const w = this.gl.domElement.clientWidth || window.innerWidth;
     const h = this.gl.domElement.clientHeight || window.innerHeight;

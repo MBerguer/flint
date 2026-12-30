@@ -16,7 +16,7 @@ export interface WebGpuBackendHandle {
   attachCsm(sun: THREE.DirectionalLight, camera: THREE.Camera): void;
   setPixelRatio(dpr: number): void;
   setSize(w: number, h: number): void;
-  render(scene: THREE.Scene, camera: THREE.Camera): void;
+  render(scene: THREE.Scene, camera: THREE.Camera, usePost?: boolean): void;
   dispose(): void;
 }
 
@@ -70,6 +70,7 @@ export function createWebGpuBackend(container: HTMLElement): WebGpuBackendHandle
 
   let initialized = false;
   let postProcessing: PostProcessing | null = null;
+  let postFailed = false;
   let postCamera: THREE.Camera | null = null;
   let postScene: THREE.Scene | null = null;
   let csmNode: CSMShadowNode | null = null;
@@ -176,7 +177,7 @@ export function createWebGpuBackend(container: HTMLElement): WebGpuBackendHandle
     setSize(w: number, h: number): void {
       renderer.setSize(w, h);
     },
-    render(scene: THREE.Scene, camera: THREE.Camera): void {
+    render(scene: THREE.Scene, camera: THREE.Camera, usePost = true): void {
       if (!initialized) return;
       if (postScene !== scene || scene.children.length !== lastTaggedChildren) {
         tagNonPbrMaterialsForMrt(scene);
@@ -185,14 +186,22 @@ export function createWebGpuBackend(container: HTMLElement): WebGpuBackendHandle
       if (trackedSun && postCamera !== camera) {
         this.attachCsm(trackedSun, camera);
       }
-      if (!postProcessing || postScene !== scene || postCamera !== camera) {
-        buildPostGraph(scene, camera);
+      if (usePost && !postFailed) {
+        try {
+          if (!postProcessing || postScene !== scene || postCamera !== camera) {
+            buildPostGraph(scene, camera);
+          }
+          if (postProcessing) {
+            postProcessing.render();
+            return;
+          }
+        } catch (err) {
+          console.warn('[WebGPU] TSL PostProcessing failed, falling back to direct render:', err);
+          postFailed = true;
+          postProcessing = null;
+        }
       }
-      if (postProcessing) {
-        postProcessing.render();
-      } else {
-        renderer.render(scene, camera);
-      }
+      renderer.render(scene, camera);
     },
     dispose(): void {
       csmNode?.dispose();
