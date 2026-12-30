@@ -233,6 +233,25 @@ export function kitBuildSpineMeshes(
       }
       continue;
     }
+    // Sheer one-way SNES cliff drop: emit a crisp vertical wall face down to the lower road instead of a sloped quad!
+    if (sa.cliffDrop && sa.z > sb.z + 0.6) {
+      const fa = kitFrameOf(sa);
+      const fb = kitFrameOf(sb);
+      const hw = fa.s.width / 2;
+      const topZ = fa.z;
+      const botZ = fb.z - 0.1;
+      kitQuad(wallPos, kitAt(fa, -hw, topZ), kitAt(fa, -hw, botZ), kitAt(fa, hw, botZ), kitAt(fa, hw, topZ));
+      kitUvQuad(wallUv, 0, fa.s.width / wallUvScale, 0, Math.max(0.5, (topZ - botZ) / wallUvScale));
+      for (const side of [1, -1]) {
+        const aD = side * (hw - curbWidth);
+        const bD = side * hw;
+        const c0 = Math.min(aD, bD);
+        const c1 = Math.max(aD, bD);
+        kitQuad(curbPos, kitAt(fa, c0, topZ + curbHeight), kitAt(fa, c0, topZ), kitAt(fa, c1, topZ), kitAt(fa, c1, topZ + curbHeight));
+        kitUvQuad(curbUv, 0, curbWidth / wallUvScale, 0, 0.5);
+      }
+      continue;
+    }
     const a = kitFrameOf(sa);
     const b = kitFrameOf(sb);
     const liftA = (flatMask[i]! & 4) ? 0.015 : 0;

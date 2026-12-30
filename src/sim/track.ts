@@ -61,6 +61,8 @@ export interface TrackSample {
   gap: boolean;
   /** True at the launch lip of a subtle SNES micro-rampita (before a gap or X-crossing jump). */
   rampLip?: boolean;
+  /** True at the sheer vertical drop edge of a one-way SNES cliff crossing (impassable in reverse). */
+  cliffDrop?: boolean;
 }
 
 export interface TrackGeometry {

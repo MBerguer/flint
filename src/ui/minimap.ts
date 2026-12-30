@@ -5,16 +5,17 @@ import { CAR_COLORS } from '../render/carMesh';
 /**
  * SNES 1993 authentic 1P minimap:
  *  - Flat 90° top-down view (NOT squashed isometric)
- *  - Draws ONLY the left & right track boundaries (transparent interior so the game shows through
- *    and crossings/overlaps read cleanly just like the SNES original)
- *  - Draws transverse jump/rampita cut lines wherever a gap or rampLip exists, revealing which
- *    direction has a jump at intersections!
+ *  - Draws ONLY the left & right track boundaries (transparent interior so the game shows through)
+ *  - At every X-intersection with a one-way cliff/rampita, the CONTINUOUS arm (underArm, j) cleanly
+ *    interrupts/cuts the CLIFF arm's lines (overArm, i) — ZERO `#` grid box inside the intersection —
+ *    so just glancing at the minimap tells you immediately which direction is continuous and which
+ *    direction drops/jumps!
  */
 export const MINIMAP_SIZE = 168;
 const PAD = 14;
 const EDGE_LIGHT = '#cfd4dc';
 const EDGE_SHADOW = 'rgba(0, 0, 0, 0.88)';
-const HALF_TRACK_PX = 3.2;
+const HALF_TRACK_PX = 3.4;
 
 /** Flat 90° top-down projection matching the SNES minimap grid (+x right, +y up -> -v). */
 const topDown = (x: number, y: number) => ({ u: x, v: -y });
@@ -73,34 +74,52 @@ export function createMinimap(parent: HTMLElement, playerId = 0): HTMLCanvasElem
 function edgePt(track: TrackGeometry, idx: number, side: -1 | 1): { x: number; y: number } {
   const s = track.samples[idx]!;
   const p = minimapPoint(track, s.pos.x, s.pos.y);
-  // Heading in sim is (cos h, sin h); in top-down canvas (u=x, v=-y), tangent is (cos h, -sin h)
-  // Left/right normal in canvas coords is (sin h, cos h)
   const nx = Math.sin(s.heading);
   const ny = Math.cos(s.heading);
   return { x: p.x + nx * HALF_TRACK_PX * side, y: p.y + ny * HALF_TRACK_PX * side };
 }
 
-function strokeTrackBoundaries(
+/**
+ * Finds all 2D self-crossings (i < j). In SNES convention, the continuous arm `j` draws unbroken
+ * across the crossing while the cliff/jump arm `i` stops cleanly at `j`'s outer boundary rails.
+ */
+function findContinuousCrossingRanges(track: TrackGeometry): Array<{ start: number; end: number }> {
+  const smps = track.samples;
+  const n = smps.length;
+  const centers: number[] = [];
+  for (let i = 0; i < n; i += 2) {
+    for (let j = i + 40; j < n; j += 2) {
+      if (n - (j - i) < 40) continue;
+      if (Math.hypot(smps[i]!.pos.x - smps[j]!.pos.x, smps[i]!.pos.y - smps[j]!.pos.y) < 4.5) {
+        if (!centers.some((c) => Math.abs(c - j) < 25)) {
+          centers.push(j);
+        }
+      }
+    }
+  }
+  return centers.map((c) => ({ start: c - 24, end: c + 24 }));
+}
+
+function strokeBoundaryRange(
   ctx: CanvasRenderingContext2D,
   track: TrackGeometry,
+  startIdx: number,
+  endIdx: number,
   lineWidth: number,
   color: string,
 ): void {
   const smps = track.samples;
   const n = smps.length;
-  if (n < 2) return;
-
   ctx.lineWidth = lineWidth;
   ctx.strokeStyle = color;
-  ctx.lineJoin = 'round';
+  ctx.lineJoin = 'miter';
   ctx.lineCap = 'butt';
 
-  // Stroke left and right boundary rails separately, breaking cleanly across void gaps
   for (const side of [-1, 1] as const) {
     ctx.beginPath();
     let pen = false;
-    for (let i = 0; i <= n; i++) {
-      const idx = i % n;
+    for (let i = startIdx; i <= endIdx; i++) {
+      const idx = ((i % n) + n) % n;
       if (smps[idx]!.gap) {
         pen = false;
         continue;
@@ -112,23 +131,65 @@ function strokeTrackBoundaries(
     }
     ctx.stroke();
   }
+}
 
-  // Draw SNES-style transverse jump/rampita cut bars at gap lips and crossing rampLips
-  ctx.beginPath();
-  for (let i = 0; i < n; i++) {
-    const cur = smps[i]!;
-    const prev = smps[(i - 1 + n) % n]!;
-    const next = smps[(i + 1) % n]!;
-    const isGapEdge = !cur.gap && (prev.gap || next.gap);
-    const isRampCut = Boolean(cur.rampLip) && !cur.gap;
-    if (isGapEdge || isRampCut) {
-      const L = edgePt(track, i, -1);
-      const R = edgePt(track, i, 1);
-      ctx.moveTo(L.x, L.y);
-      ctx.lineTo(R.x, R.y);
+function renderSnEsMinimapLayer(ctx: CanvasRenderingContext2D, track: TrackGeometry): void {
+  const smps = track.samples;
+  const n = smps.length;
+  if (n < 2) return;
+
+  // 1. Draw full track boundaries (shadow + crisp metallic rail outline, transparent interior)
+  strokeBoundaryRange(ctx, track, 0, n, 3.6, EDGE_SHADOW);
+  strokeBoundaryRange(ctx, track, 0, n, 1.4, EDGE_LIGHT);
+
+  // 2. Draw gap end-caps (transverse cut lines at real void gaps)
+  for (const [lw, col] of [[3.6, EDGE_SHADOW], [1.4, EDGE_LIGHT]] as const) {
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = col;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const cur = smps[i]!;
+      const prev = smps[(i - 1 + n) % n]!;
+      const next = smps[(i + 1) % n]!;
+      if (!cur.gap && (prev.gap || next.gap)) {
+        const L = edgePt(track, i, -1);
+        const R = edgePt(track, i, 1);
+        ctx.moveTo(L.x, L.y);
+        ctx.lineTo(R.x, R.y);
+      }
     }
+    ctx.stroke();
   }
-  ctx.stroke();
+
+  // 3. SNES crossing cutout: erase the interior of each continuous arm (underArm) across the intersection
+  //    so the perpendicular cliff arm's lines stop cleanly at the continuous arm's outer rails!
+  const continuousRanges = findContinuousCrossingRanges(track);
+  for (const r of continuousRanges) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineWidth = HALF_TRACK_PX * 2 - 0.4;
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'miter';
+    ctx.beginPath();
+    let pen = false;
+    for (let i = r.start; i <= r.end; i++) {
+      const idx = ((i % n) + n) % n;
+      if (smps[idx]!.gap) {
+        pen = false;
+        continue;
+      }
+      const p = minimapPoint(track, smps[idx]!.pos.x, smps[idx]!.pos.y);
+      if (pen) ctx.lineTo(p.x, p.y);
+      else ctx.moveTo(p.x, p.y);
+      pen = true;
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Re-stroke the continuous arm's unbroken rails cleanly on top
+    strokeBoundaryRange(ctx, track, r.start, r.end, 3.6, EDGE_SHADOW);
+    strokeBoundaryRange(ctx, track, r.start, r.end, 1.4, EDGE_LIGHT);
+  }
 }
 
 const trackCaches = new WeakMap<TrackGeometry, HTMLCanvasElement>();
@@ -142,9 +203,7 @@ function getTrackLayer(track: TrackGeometry): HTMLCanvasElement | null {
   off.height = MINIMAP_SIZE;
   const octx = off.getContext('2d');
   if (!octx) return null;
-  // Dark outer shadow behind boundary lines + crisp metallic SNES rail outline (interior stays transparent!)
-  strokeTrackBoundaries(octx, track, 3.6, EDGE_SHADOW);
-  strokeTrackBoundaries(octx, track, 1.4, EDGE_LIGHT);
+  renderSnEsMinimapLayer(octx, track);
   trackCaches.set(track, off);
   return off;
 }
@@ -157,8 +216,7 @@ export function drawMinimap(canvas: HTMLCanvasElement, track: TrackGeometry, car
   if (layer) {
     ctx.drawImage(layer, 0, 0);
   } else {
-    strokeTrackBoundaries(ctx, track, 3.6, EDGE_SHADOW);
-    strokeTrackBoundaries(ctx, track, 1.4, EDGE_LIGHT);
+    renderSnEsMinimapLayer(ctx, track);
   }
   // Draw the player last so its dot is always on top
   for (let i = cars.length - 1; i >= 0; i -= 1) {

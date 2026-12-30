@@ -105,11 +105,12 @@ function applySnesGapMicroRamps(track: TrackGeometry): void {
 }
 
 /**
- * Sculpts subtle SNES-authentic micro-rampitas right BEFORE 4-way X-intersections
- * (instead of tall 3.6u pyramids!). Must run AFTER reverseTrackDirection so each arm's
- * micro-rampita sits ~2-3 m BEFORE the crossing edge in the actual driving direction:
- *  - gentle +0.76u launch lip over 3.5u leading into the crossing edge (triggers real airtime + nitro boost)
- *  - subtle speed-bump / lomo de burro across the crossing itself so both arms meet flush near base height
+ * Sculpts authentic SNES one-way cliff crossings on 4-way X-intersections (must run AFTER reverseTrackDirection):
+ *  - The FIRST crossing pass (overArm, c.i) gently climbs to a +2.4u upper deck lip right at the edge
+ *    of the perpendicular road and drops in a sheer ONE-WAY VERTICAL CLIFF (`cliffDrop = true`, `rampLip = true`).
+ *    Cars driving forward launch off the cliff lip over the crossing; driving backward hits the sheer cliff wall!
+ *  - The SECOND crossing pass (underArm, c.j) stays flat & continuous at z=0 passing cleanly along the cliff base
+ *    (matching the SNES minimap where the continuous arm cuts across the cliff arm's lines).
  */
 function applySnesCrossingRamps(track: TrackGeometry): void {
   if (!RAMPED_CROSSING_TRACKS.has(track.def.id)) return;
@@ -128,46 +129,32 @@ function applySnesCrossingRamps(track: TrackGeometry): void {
   }
   if (crossings.length === 0) return;
 
-  const lipOffset = 7; // 3.5 world units BEFORE crossing center
-  const rampSmp = 7; // 3.5 world units of gentle ~11° micro-rampita leading to lip
-  const peakZ = 0.78; // low, subtle SNES micro-rampita (NOT a 3.6u pyramid!)
+  const peakZ = 2.4; // crisp SNES one-way cliff step height
+  const rampSmp = 18; // 9.0 world units gentle climb up to the cliff lip
   const boost = new Float32Array(n);
 
-  const stampArm = (center: number): void => {
-    const lipIdx = (center - lipOffset + n) % n;
-    // 1. Subtle micro-rampita rising up to lipIdx (before the crossing)
+  for (const c of crossings) {
+    // Align cliff edge right at the entry border of the perpendicular road (~halfWidth = 7.2u -> 15 samples before center)
+    const halfW = (s[c.j]!.width || 14.4) * 0.5;
+    const lipOffset = Math.max(10, Math.round(halfW / 0.5) + 1);
+    const lipIdx = (c.i - lipOffset + n) % n;
+
     for (let k = 0; k < rampSmp; k++) {
       const idx = (lipIdx - k + n) % n;
       const distStart = Math.min(idx, n - idx);
       if (distStart < 10 || s[idx]!.gap) continue;
-      const t = (rampSmp - k) / rampSmp; // 1.0 at lipIdx, tapers down to 0
+      // Smooth ease-in rise from 0 up to peakZ at lipIdx (k=0)
+      const t = (rampSmp - k) / rampSmp;
       const h = peakZ * t;
       if (h > boost[idx]!) boost[idx] = h;
     }
-    // 2. Smooth descent from lip back down to a subtle 0.22u speed-bump flush across the crossing
-    for (let d = 1; d <= 5; d++) {
-      const idx = (lipIdx + d) % n;
-      const distStart = Math.min(idx, n - idx);
-      if (distStart < 10 || s[idx]!.gap) continue;
-      const t = 1 - d / 5;
-      const h = 0.22 + (peakZ - 0.22) * t;
-      if (h > boost[idx]!) boost[idx] = h;
-    }
-    // 3. Gentle tail out of the crossing back to 0
-    for (let d = 1; d <= 8; d++) {
-      const idx = (center + d) % n;
-      const distStart = Math.min(idx, n - idx);
-      if (distStart < 10 || s[idx]!.gap) continue;
-      const h = 0.22 * (1 - d / 8);
-      if (h > boost[idx]!) boost[idx] = h;
-    }
-    if (!s[lipIdx]!.gap) s[lipIdx]!.rampLip = true;
-  };
 
-  for (const c of crossings) {
-    stampArm(c.i);
-    stampArm(c.j);
+    if (!s[lipIdx]!.gap) {
+      s[lipIdx]!.rampLip = true;
+      s[lipIdx]!.cliffDrop = true;
+    }
   }
+
   for (let i = 0; i < n; i++) {
     if (boost[i]! > 0 && !s[i]!.gap) s[i]!.z += boost[i]!;
   }

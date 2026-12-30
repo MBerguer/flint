@@ -9,6 +9,7 @@ export type TrackSegmentState =
   | 'DOWNHILL'
   | 'TURN'
   | 'LAUNCH_RAMP'
+  | 'CLIFF_DROP'
   | 'VOID_GAP'
   | 'LANDING_ZONE';
 
@@ -104,6 +105,10 @@ export function analyzeTrackStateMachine(
     const cur = samples[i]!;
     if (cur.gap) {
       states[i] = 'VOID_GAP';
+      continue;
+    }
+    if (cur.cliffDrop) {
+      states[i] = 'CLIFF_DROP';
       continue;
     }
     const prev = samples[wrapIdx(i - 2, n)]!;

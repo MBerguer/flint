@@ -186,25 +186,39 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   const prevSmp = track.samples[(proj.index - 3 + sampleCount) % sampleCount]!;
   const nextSmp = track.samples[(proj.index + 3) % sampleCount]!;
   const backSmp = track.samples[(proj.index - 6 + sampleCount) % sampleCount]!;
-  // Prevent front/rear axle from sinking into concave ramp bases by lifting roadZ to the tire-chord height
-  const chordZ = !proj.gap && !prevSmp.gap && !nextSmp.gap ? (prevSmp.z + nextSmp.z) * 0.5 : proj.z;
+  // Prevent front/rear axle from sinking into concave ramp bases (skip across sheer cliffDrops!)
+  const crossesCliff = Boolean(
+    rail.cliffDrop ||
+      track.samples[(proj.index - 1 + sampleCount) % sampleCount]?.cliffDrop ||
+      track.samples[(proj.index - 2 + sampleCount) % sampleCount]?.cliffDrop ||
+      track.samples[(proj.index + 1) % sampleCount]?.cliffDrop ||
+      track.samples[(proj.index + 2) % sampleCount]?.cliffDrop,
+  );
+  const chordZ = !proj.gap && !prevSmp.gap && !nextSmp.gap && !crossesCliff ? (prevSmp.z + nextSmp.z) * 0.5 : proj.z;
   const maxAxleZ = !proj.gap && !prevSmp.gap && !nextSmp.gap ? Math.max(proj.z, chordZ) : proj.z;
   const roadZ = PLATEAU_BASE + maxAxleZ;
   car.groundZ = roadZ;
 
   // Compute smoothed track slope along & across the car's heading for realistic ramp pitch/roll & crest launch
   const ds = Math.hypot(nextSmp.pos.x - prevSmp.pos.x, nextSmp.pos.y - prevSmp.pos.y);
-  const trackSlope = !proj.gap && !prevSmp.gap && !nextSmp.gap && ds > 0.5 ? Math.atan2(nextSmp.z - prevSmp.z, ds) : 0;
+  const trackSlope =
+    !proj.gap && !prevSmp.gap && !nextSmp.gap && !crossesCliff && ds > 0.5
+      ? Math.atan2(nextSmp.z - prevSmp.z, ds)
+      : 0;
   const backDs = Math.hypot(prevSmp.pos.x - backSmp.pos.x, prevSmp.pos.y - backSmp.pos.y);
   const prevTrackSlope = !backSmp.gap && !prevSmp.gap && backDs > 0.5 ? Math.atan2(prevSmp.z - backSmp.z, backDs) : 0;
   const relAngle = car.heading - rail.heading;
   car.roadSlope = trackSlope * Math.cos(relAngle);
   car.roadRoll = trackSlope * Math.sin(relAngle);
 
-  // Check if car just crossed a micro-rampita launch lip (within ±1 sample so fast cars never skip it)
+  // Check if car just crossed a micro-rampita / one-way cliff launch lip
   const hitRampLip = Boolean(
     rail.rampLip ||
       track.samples[(proj.index - 1 + sampleCount) % sampleCount]?.rampLip,
+  );
+  const hitCliffDrop = Boolean(
+    rail.cliffDrop ||
+      track.samples[(proj.index - 1 + sampleCount) % sampleCount]?.cliffDrop,
   );
   const gapAhead = Boolean(
     track.samples[(proj.index + 1) % sampleCount]?.gap ||
@@ -212,9 +226,19 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   );
 
   if (car.grounded) {
-    const fwdSpeed = Math.max(0, car.vel.x * Math.cos(rail.heading) + car.vel.y * Math.sin(rail.heading));
+    const signedFwdSpeed = car.vel.x * Math.cos(rail.heading) + car.vel.y * Math.sin(rail.heading);
+    const fwdSpeed = Math.max(0, signedFwdSpeed);
     const nitroVzBonus = car.boostTimer > 0 ? 3.6 : 0;
-    if (car.vz > 0) {
+    // One-way cliff wall enforcement: driving in reverse against a sheer cliff step blocks the car!
+    if (hitCliffDrop && signedFwdSpeed < -1.0 && car.z < roadZ - 0.9) {
+      const tx = Math.cos(rail.heading);
+      const ty = Math.sin(rail.heading);
+      car.pos.x += tx * 1.2;
+      car.pos.y += ty * 1.2;
+      car.vel.x = tx * Math.abs(signedFwdSpeed) * 0.25;
+      car.vel.y = ty * Math.abs(signedFwdSpeed) * 0.25;
+      car.vz = 0;
+    } else if (car.vz > 0) {
       car.grounded = false;
     } else if (proj.gap || (hitRampLip && gapAhead)) {
       // Launch off gap micro-rampita: pitch + calibrated arcade arc + nitro flight boost!
@@ -223,6 +247,11 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
       const rampVz = prevTrackSlope > 0.04 ? fwdSpeed * Math.sin(prevTrackSlope) * 1.2 : 0;
       const speedArcVz = fwdSpeed >= 18 ? Math.min(17.2, 14.2 + (fwdSpeed - 18) * 0.22) + nitroVzBonus : 0;
       car.vz = Math.max(car.vz, rampVz, speedArcVz);
+    } else if (hitCliffDrop && fwdSpeed >= 12) {
+      // Launch cleanly off a one-way SNES cliff drop over the perpendicular lower road!
+      car.grounded = false;
+      const cliffVz = Math.min(11.5, 5.2 + fwdSpeed * 0.12);
+      car.vz = Math.max(car.vz, cliffVz + nitroVzBonus);
     } else if (hitRampLip && fwdSpeed >= 20) {
       // Launch off SNES micro-rampita right before an X-intersection: real airtime over the crossing!
       car.grounded = false;
