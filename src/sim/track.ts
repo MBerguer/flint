@@ -63,6 +63,8 @@ export interface TrackSample {
   rampLip?: boolean;
   /** True at the sheer vertical drop edge of a one-way SNES cliff crossing (impassable in reverse). */
   cliffDrop?: boolean;
+  /** True on the short non-drivable drop strip between a one-way cliff lip and the lower road's continuous curb. */
+  cliffVoid?: boolean;
 }
 
 export interface TrackGeometry {

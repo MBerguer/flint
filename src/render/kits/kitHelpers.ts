@@ -142,10 +142,26 @@ export function kitComputeFlatCrossingMask(track: TrackGeometry): Uint8Array {
       const dIdx = Math.min(Math.abs(i - j), n - Math.abs(i - j));
       if (dIdx < 40) continue;
       const b = track.samples[j]!;
-      if (b.gap || Math.abs(a.z - b.z) > 1.8) continue;
+      if (b.gap || b.cliffVoid || Math.abs(a.z - b.z) > 1.8) continue;
       const thr = b.width / 2 + 1.5;
-      if (Math.hypot(lx - b.pos.x, ly - b.pos.y) < thr) bits |= 1;
-      if (Math.hypot(rx - b.pos.x, ry - b.pos.y) < thr) bits |= 2;
+      // If a perpendicular road arrives from a one-way cliffDrop+gap, keep this side's curb/wall unbroken!
+      const isCliffSide = (px: number, py: number): boolean => {
+        for (let k = -20; k <= -1; k++) {
+          const prev = track.samples[(j + k + n) % n]!;
+          if (prev.cliffDrop) {
+            // Check if (px, py) is on the cliff-facing side of b (between b and prev)
+            const toCliffX = prev.pos.x - b.pos.x;
+            const toCliffY = prev.pos.y - b.pos.y;
+            const toSideX = px - b.pos.x;
+            const toSideY = py - b.pos.y;
+            if (toCliffX * toSideX + toCliffY * toSideY > 0) return true;
+            break;
+          }
+        }
+        return false;
+      };
+      if (Math.hypot(lx - b.pos.x, ly - b.pos.y) < thr && !isCliffSide(lx, ly)) bits |= 1;
+      if (Math.hypot(rx - b.pos.x, ry - b.pos.y) < thr && !isCliffSide(rx, ry)) bits |= 2;
       if (i > j && Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y) < b.width / 2 + 2.5) bits |= 4;
       if (bits === 7) break;
     }
@@ -233,22 +249,23 @@ export function kitBuildSpineMeshes(
       }
       continue;
     }
-    // Sheer one-way SNES cliff drop: emit a crisp vertical wall face down to the lower road instead of a sloped quad!
-    if (sa.cliffDrop && sa.z > sb.z + 0.6) {
-      const fa = kitFrameOf(sa);
-      const fb = kitFrameOf(sb);
-      const hw = fa.s.width / 2;
-      const topZ = fa.z;
-      const botZ = fb.z - 0.1;
-      kitQuad(wallPos, kitAt(fa, -hw, topZ), kitAt(fa, -hw, botZ), kitAt(fa, hw, botZ), kitAt(fa, hw, topZ));
-      kitUvQuad(wallUv, 0, fa.s.width / wallUvScale, 0, Math.max(0.5, (topZ - botZ) / wallUvScale));
-      for (const side of [1, -1]) {
-        const aD = side * (hw - curbWidth);
-        const bD = side * hw;
-        const c0 = Math.min(aD, bD);
-        const c1 = Math.max(aD, bD);
-        kitQuad(curbPos, kitAt(fa, c0, topZ + curbHeight), kitAt(fa, c0, topZ), kitAt(fa, c1, topZ), kitAt(fa, c1, topZ + curbHeight));
-        kitUvQuad(curbUv, 0, curbWidth / wallUvScale, 0, 0.5);
+    // Non-drivable drop strip between a one-way cliff lip and the lower road's continuous curb: emit sheer cliff face, no road deck!
+    if (sa.cliffVoid || sb.cliffVoid) {
+      if (sa.cliffDrop && sb.cliffVoid) {
+        const fa = kitFrameOf(sa);
+        const hw = fa.s.width / 2;
+        const topZ = fa.z;
+        const botZ = PLATEAU_BASE - 0.1;
+        kitQuad(wallPos, kitAt(fa, -hw, topZ), kitAt(fa, -hw, botZ), kitAt(fa, hw, botZ), kitAt(fa, hw, topZ));
+        kitUvQuad(wallUv, 0, fa.s.width / wallUvScale, 0, Math.max(0.5, (topZ - botZ) / wallUvScale));
+        for (const side of [1, -1]) {
+          const aD = side * (hw - curbWidth);
+          const bD = side * hw;
+          const c0 = Math.min(aD, bD);
+          const c1 = Math.max(aD, bD);
+          kitQuad(curbPos, kitAt(fa, c0, topZ + curbHeight), kitAt(fa, c0, topZ), kitAt(fa, c1, topZ), kitAt(fa, c1, topZ + curbHeight));
+          kitUvQuad(curbUv, 0, curbWidth / wallUvScale, 0, 0.5);
+        }
       }
       continue;
     }

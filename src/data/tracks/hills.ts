@@ -89,7 +89,7 @@ function applySnesGapMicroRamps(track: TrackGeometry): void {
 
   for (let i = 0; i < n; i++) {
     const prev = s[(i - 1 + n) % n]!;
-    if (s[i]!.gap && !prev.gap) {
+    if (s[i]!.gap && !prev.gap && !prev.cliffDrop) {
       for (let k = 1; k <= rampSmp; k++) {
         const idx = (i - k + n) % n;
         if (s[idx]!.gap) break;
@@ -130,20 +130,20 @@ function applySnesCrossingRamps(track: TrackGeometry): void {
   if (crossings.length === 0) return;
 
   const peakZ = 2.4; // crisp SNES one-way cliff step height
-  const rampSmp = 18; // 9.0 world units gentle climb up to the cliff lip
+  const rampSmp = 16; // 8.0 world units gentle climb up to the cliff lip
+  const cliffGapSmp = 6; // 3.0 world units empty void between cliff drop and lower road's continuous curb
   const boost = new Float32Array(n);
 
   for (const c of crossings) {
-    // Align cliff edge right at the entry border of the perpendicular road (~halfWidth = 7.2u -> 15 samples before center)
+    // Place cliff lip ~3u BEFORE the lower road's outer curb, leaving a clean void gap between them
     const halfW = (s[c.j]!.width || 14.4) * 0.5;
-    const lipOffset = Math.max(10, Math.round(halfW / 0.5) + 1);
-    const lipIdx = (c.i - lipOffset + n) % n;
+    const edgeOffset = Math.max(12, Math.round(halfW / 0.5));
+    const lipIdx = (c.i - edgeOffset - cliffGapSmp + n) % n;
 
     for (let k = 0; k < rampSmp; k++) {
       const idx = (lipIdx - k + n) % n;
       const distStart = Math.min(idx, n - idx);
       if (distStart < 10 || s[idx]!.gap) continue;
-      // Smooth ease-in rise from 0 up to peakZ at lipIdx (k=0)
       const t = (rampSmp - k) / rampSmp;
       const h = peakZ * t;
       if (h > boost[idx]!) boost[idx] = h;
@@ -152,6 +152,14 @@ function applySnesCrossingRamps(track: TrackGeometry): void {
     if (!s[lipIdx]!.gap) {
       s[lipIdx]!.rampLip = true;
       s[lipIdx]!.cliffDrop = true;
+    }
+
+    // Mark the non-drivable strip between the cliff lip and the lower road's curb as cliffVoid
+    // so neither 3D pavement nor minimap lines appear in that strip, while keeping real VOID_GAPs distinct!
+    for (let g = 1; g <= cliffGapSmp; g++) {
+      const gIdx = (lipIdx + g) % n;
+      const distStart = Math.min(gIdx, n - gIdx);
+      if (distStart >= 10) s[gIdx]!.cliffVoid = true;
     }
   }
 

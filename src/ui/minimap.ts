@@ -120,7 +120,7 @@ function strokeBoundaryRange(
     let pen = false;
     for (let i = startIdx; i <= endIdx; i++) {
       const idx = ((i % n) + n) % n;
-      if (smps[idx]!.gap) {
+      if (smps[idx]!.gap || smps[idx]!.cliffVoid) {
         pen = false;
         continue;
       }
@@ -142,7 +142,7 @@ function renderSnEsMinimapLayer(ctx: CanvasRenderingContext2D, track: TrackGeome
   strokeBoundaryRange(ctx, track, 0, n, 3.6, EDGE_SHADOW);
   strokeBoundaryRange(ctx, track, 0, n, 1.4, EDGE_LIGHT);
 
-  // 2. Draw gap end-caps (transverse cut lines at real void gaps)
+  // 2. Draw end-caps at real void gaps AND at one-way cliff lips (closing the green U before the cliffVoid!)
   for (const [lw, col] of [[3.6, EDGE_SHADOW], [1.4, EDGE_LIGHT]] as const) {
     ctx.lineWidth = lw;
     ctx.strokeStyle = col;
@@ -151,7 +151,9 @@ function renderSnEsMinimapLayer(ctx: CanvasRenderingContext2D, track: TrackGeome
       const cur = smps[i]!;
       const prev = smps[(i - 1 + n) % n]!;
       const next = smps[(i + 1) % n]!;
-      if (!cur.gap && (prev.gap || next.gap)) {
+      const isGapEnd = !cur.gap && (prev.gap || next.gap);
+      const isCliffEnd = Boolean(cur.cliffDrop) && Boolean(next.cliffVoid);
+      if (isGapEnd || isCliffEnd) {
         const L = edgePt(track, i, -1);
         const R = edgePt(track, i, 1);
         ctx.moveTo(L.x, L.y);
