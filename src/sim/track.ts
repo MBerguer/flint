@@ -59,6 +59,8 @@ export interface TrackSample {
   /** road width in world units */
   width: number;
   gap: boolean;
+  /** True at the launch lip of a subtle SNES micro-rampita (before a gap or X-crossing jump). */
+  rampLip?: boolean;
 }
 
 export interface TrackGeometry {

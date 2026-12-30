@@ -75,11 +75,41 @@ const RAMPED_CROSSING_TRACKS = new Set([
 ]);
 
 /**
- * Raises both crossing arms of SNES ramped 4-way X-intersections into a flush launch rampita:
- *  - ramp UP (+4.2 u over 9 u) right into the crossing edge
- *  - flush flat X-plaza (+4.2 u) across the crossing so both arms meet at identical height (zero bridge/tunnel!)
- *  - ramp DOWN (-4.2 u over 9 u) exiting the crossing
- * Fast cars launch airborne off the upward rampita lip and fly right over the X-intersection!
+ * Sculpts subtle SNES-authentic micro-rampitas right BEFORE every void gap takeoff lip
+ * (must run AFTER reverseTrackDirection so the rampita is always on the driving entry side!).
+ * Gives a gentle ~9-10° nose-up tilt and natural launch lip without giant exaggerated ramps.
+ */
+function applySnesGapMicroRamps(track: TrackGeometry): void {
+  const s = track.samples;
+  const n = s.length;
+  if (n < 20) return;
+
+  const rampSmp = 8; // 4.0 world units (~2.5 m) before the gap edge
+  const peakZ = 0.72; // subtle micro-rampita lip
+
+  for (let i = 0; i < n; i++) {
+    const prev = s[(i - 1 + n) % n]!;
+    if (s[i]!.gap && !prev.gap) {
+      for (let k = 1; k <= rampSmp; k++) {
+        const idx = (i - k + n) % n;
+        if (s[idx]!.gap) break;
+        const distStart = Math.min(idx, n - idx);
+        if (distStart < 6) continue;
+        // t goes from 0 (start of rampita) to 1 (right at the gap lip, k=1)
+        const t = (rampSmp - k + 1) / rampSmp;
+        s[idx]!.z += peakZ * t * t;
+      }
+      prev.rampLip = true;
+    }
+  }
+}
+
+/**
+ * Sculpts subtle SNES-authentic micro-rampitas right BEFORE 4-way X-intersections
+ * (instead of tall 3.6u pyramids!). Must run AFTER reverseTrackDirection so each arm's
+ * micro-rampita sits ~2-3 m BEFORE the crossing edge in the actual driving direction:
+ *  - gentle +0.76u launch lip over 3.5u leading into the crossing edge (triggers real airtime + nitro boost)
+ *  - subtle speed-bump / lomo de burro across the crossing itself so both arms meet flush near base height
  */
 function applySnesCrossingRamps(track: TrackGeometry): void {
   if (!RAMPED_CROSSING_TRACKS.has(track.def.id)) return;
@@ -98,26 +128,45 @@ function applySnesCrossingRamps(track: TrackGeometry): void {
   }
   if (crossings.length === 0) return;
 
-  const peakZ = 3.6;
-  const halfFlat = 12; // ±6 world units (flush crossing crest)
-  const rampSmp = 15; // 7.5 world units of crisp ~25° launch rampita on each side
+  const lipOffset = 7; // 3.5 world units BEFORE crossing center
+  const rampSmp = 7; // 3.5 world units of gentle ~11° micro-rampita leading to lip
+  const peakZ = 0.78; // low, subtle SNES micro-rampita (NOT a 3.6u pyramid!)
   const boost = new Float32Array(n);
 
-  const stampCenter = (center: number): void => {
-    for (let d = -(halfFlat + rampSmp); d <= halfFlat + rampSmp; d++) {
-      const idx = (center + d + n) % n;
-      // Never disturb start-grid zone (±12 samples around s = 0)
+  const stampArm = (center: number): void => {
+    const lipIdx = (center - lipOffset + n) % n;
+    // 1. Subtle micro-rampita rising up to lipIdx (before the crossing)
+    for (let k = 0; k < rampSmp; k++) {
+      const idx = (lipIdx - k + n) % n;
       const distStart = Math.min(idx, n - idx);
-      if (distStart < 10) continue;
-      const ad = Math.abs(d);
-      const h = ad <= halfFlat ? peakZ : peakZ * (1 - (ad - halfFlat) / rampSmp);
+      if (distStart < 10 || s[idx]!.gap) continue;
+      const t = (rampSmp - k) / rampSmp; // 1.0 at lipIdx, tapers down to 0
+      const h = peakZ * t;
       if (h > boost[idx]!) boost[idx] = h;
     }
+    // 2. Smooth descent from lip back down to a subtle 0.22u speed-bump flush across the crossing
+    for (let d = 1; d <= 5; d++) {
+      const idx = (lipIdx + d) % n;
+      const distStart = Math.min(idx, n - idx);
+      if (distStart < 10 || s[idx]!.gap) continue;
+      const t = 1 - d / 5;
+      const h = 0.22 + (peakZ - 0.22) * t;
+      if (h > boost[idx]!) boost[idx] = h;
+    }
+    // 3. Gentle tail out of the crossing back to 0
+    for (let d = 1; d <= 8; d++) {
+      const idx = (center + d) % n;
+      const distStart = Math.min(idx, n - idx);
+      if (distStart < 10 || s[idx]!.gap) continue;
+      const h = 0.22 * (1 - d / 8);
+      if (h > boost[idx]!) boost[idx] = h;
+    }
+    if (!s[lipIdx]!.gap) s[lipIdx]!.rampLip = true;
   };
 
   for (const c of crossings) {
-    stampCenter(c.i);
-    stampCenter(c.j);
+    stampArm(c.i);
+    stampArm(c.j);
   }
   for (let i = 0; i < n; i++) {
     if (boost[i]! > 0 && !s[i]!.gap) s[i]!.z += boost[i]!;
@@ -166,13 +215,17 @@ export function enrichTrackWithSnesHills(base: TrackGeometry): TrackGeometry {
   const pieces = base.def.pieces;
   if (!pieces || pieces.length < 4) return base;
   if (base.def.heights && Object.keys(base.def.heights).length > 0) {
-    return needsSnesDirectionFlip(base.samples[0]!.heading) ? reverseTrackDirection(base) : base;
+    const oriented = needsSnesDirectionFlip(base.samples[0]!.heading) ? reverseTrackDirection(base) : base;
+    applySnesGapMicroRamps(oriented);
+    return oriented;
   }
 
   const features = SNES_TRACK_ELEVATIONS[base.def.id];
   if (!features || features.length === 0) {
-    applySnesCrossingRamps(base);
-    return needsSnesDirectionFlip(base.samples[0]!.heading) ? reverseTrackDirection(base) : base;
+    const oriented = needsSnesDirectionFlip(base.samples[0]!.heading) ? reverseTrackDirection(base) : base;
+    applySnesCrossingRamps(oriented);
+    applySnesGapMicroRamps(oriented);
+    return oriented;
   }
 
   // Map each pieceIdx -> elevation action (symmetric feature or terrace step)
@@ -217,6 +270,8 @@ export function enrichTrackWithSnesHills(base: TrackGeometry): TrackGeometry {
   }
 
   const result = applied === 0 ? base : buildTrack({ ...base.def, pieces: sculpted });
-  applySnesCrossingRamps(result);
-  return needsSnesDirectionFlip(result.samples[0]!.heading) ? reverseTrackDirection(result) : result;
+  const oriented = needsSnesDirectionFlip(result.samples[0]!.heading) ? reverseTrackDirection(result) : result;
+  applySnesCrossingRamps(oriented);
+  applySnesGapMicroRamps(oriented);
+  return oriented;
 }

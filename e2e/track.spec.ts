@@ -56,12 +56,12 @@ test('chem6-3 elevated overpass renders cleanly and climbs above the lower road 
       g.step(20);
       const p = g.snapshot().player as { z: number };
       if (p.z > maxZ) maxZ = p.z;
-      if (p.z > 19) break;
+      if (p.z > 16.0) break;
     }
     return maxZ;
   });
 
-  expect(reachedPeakZ, 'car should climb onto the elevated overpass bridge (z > 19)').toBeGreaterThan(19);
+  expect(reachedPeakZ, 'car should launch airborne off the SNES micro-rampita X-crossing (z > 15.5)').toBeGreaterThan(15.5);
   mkdirSync('.run/shots', { recursive: true });
   await page.screenshot({ path: '.run/shots/latest-chem6-overpass.png' });
 

@@ -242,6 +242,18 @@ export function buildSnesHazardsForTrack(track: TrackGeometry): SurfaceHazard[] 
     const idx = ((Math.floor(f * n) % n) + n) % n;
     const smp = track.samples[idx];
     if (!smp || smp.gap) continue;
+    // Never drop lava/oil/slime hazards right on top of a jump/gap landing lip or X-crossing rampLip
+    if (spec.kind !== 'turbo' && spec.kind !== 'warp') {
+      let nearJumpOrCross = false;
+      for (let d = -14; d <= 14; d++) {
+        const sNear = track.samples[(idx + d + n) % n];
+        if (sNear && (sNear.gap || sNear.rampLip)) {
+          nearJumpOrCross = true;
+          break;
+        }
+      }
+      if (nearJumpOrCross) continue;
+    }
     const nx = -Math.sin(smp.heading);
     const ny = Math.cos(smp.heading);
     const lat = (spec.lat ?? 0) * (flipped ? -1 : 1);

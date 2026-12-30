@@ -188,7 +188,8 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   const backSmp = track.samples[(proj.index - 6 + sampleCount) % sampleCount]!;
   // Prevent front/rear axle from sinking into concave ramp bases by lifting roadZ to the tire-chord height
   const chordZ = !proj.gap && !prevSmp.gap && !nextSmp.gap ? (prevSmp.z + nextSmp.z) * 0.5 : proj.z;
-  const roadZ = PLATEAU_BASE + Math.max(proj.z, chordZ);
+  const maxAxleZ = !proj.gap && !prevSmp.gap && !nextSmp.gap ? Math.max(proj.z, chordZ) : proj.z;
+  const roadZ = PLATEAU_BASE + maxAxleZ;
   car.groundZ = roadZ;
 
   // Compute smoothed track slope along & across the car's heading for realistic ramp pitch/roll & crest launch
@@ -200,25 +201,41 @@ export function stepCar(car: CarState, input: InputState, track: TrackGeometry, 
   car.roadSlope = trackSlope * Math.cos(relAngle);
   car.roadRoll = trackSlope * Math.sin(relAngle);
 
+  // Check if car just crossed a micro-rampita launch lip (within ±1 sample so fast cars never skip it)
+  const hitRampLip = Boolean(
+    rail.rampLip ||
+      track.samples[(proj.index - 1 + sampleCount) % sampleCount]?.rampLip,
+  );
+  const gapAhead = Boolean(
+    track.samples[(proj.index + 1) % sampleCount]?.gap ||
+      track.samples[(proj.index + 2) % sampleCount]?.gap,
+  );
+
   if (car.grounded) {
     const fwdSpeed = Math.max(0, car.vel.x * Math.cos(rail.heading) + car.vel.y * Math.sin(rail.heading));
+    const nitroVzBonus = car.boostTimer > 0 ? 3.6 : 0;
     if (car.vz > 0) {
       car.grounded = false;
-    } else if (proj.gap) {
-      // Launch off gap edge: ramp pitch + calibrated arcade arc (clears gaps at >=70% racing speed; crawling <=16 u/s drops into void!)
+    } else if (proj.gap || (hitRampLip && gapAhead)) {
+      // Launch off gap micro-rampita: pitch + calibrated arcade arc + nitro flight boost!
       car.grounded = false;
       car.wasOverGap = true;
-      const rampVz = prevTrackSlope > 0.04 ? fwdSpeed * Math.sin(prevTrackSlope) * 1.15 : 0;
-      const speedArcVz = fwdSpeed >= 18 ? Math.min(16.8, 14.0 + (fwdSpeed - 18) * 0.22) : 0;
+      const rampVz = prevTrackSlope > 0.04 ? fwdSpeed * Math.sin(prevTrackSlope) * 1.2 : 0;
+      const speedArcVz = fwdSpeed >= 18 ? Math.min(17.2, 14.2 + (fwdSpeed - 18) * 0.22) + nitroVzBonus : 0;
       car.vz = Math.max(car.vz, rampVz, speedArcVz);
+    } else if (hitRampLip && fwdSpeed >= 20) {
+      // Launch off SNES micro-rampita right before an X-intersection: real airtime over the crossing!
+      car.grounded = false;
+      const baseRampVz = Math.min(13.8, 9.6 + (fwdSpeed - 20) * 0.14);
+      car.vz = Math.max(car.vz, baseRampVz + nitroVzBonus);
     } else if (
       prevTrackSlope > 0.11 &&
       (trackSlope < -0.04 || (prevTrackSlope > 0.2 && trackSlope < prevTrackSlope - 0.14)) &&
       fwdSpeed >= JUMP.CREST_LAUNCH
     ) {
-      // Authentic SNES arcade airtime when cresting a hill/bump or launching off an intersection rampita!
+      // Authentic SNES arcade airtime when cresting a hill/bump!
       car.grounded = false;
-      car.vz = Math.min(7.8, fwdSpeed * Math.sin(prevTrackSlope) * 0.65);
+      car.vz = Math.min(7.8, fwdSpeed * Math.sin(prevTrackSlope) * 0.65) + nitroVzBonus * 0.5;
     } else {
       car.z = roadZ;
       car.vz = 0;

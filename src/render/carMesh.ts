@@ -134,12 +134,16 @@ export function updateCar(handle: CarMeshHandle, car: CarState, dt: number, alph
   const heading = canLerp ? lerpAngle(prev!.heading, car.heading, a) : car.heading;
 
   const pitchRad = handle.visualPhysics?.vehiclePitch ?? 0;
-  const slopeClearance = car.grounded ? 0.05 + Math.abs(Math.sin(pitchRad)) * 0.36 : 0;
+  const rollRad = handle.visualPhysics?.vehicleRoll ?? 0;
+  // Lift chassis by half-wheelbase*sin(|pitch|) + half-track*sin(|roll|) so nose/tail/wheels NEVER clip into ascending ramps
+  const slopeClearance = car.grounded
+    ? 0.09 + Math.abs(Math.sin(pitchRad)) * 1.15 + Math.abs(Math.sin(rollRad)) * 0.55
+    : 0;
   handle.group.position.copy(toThree(x, y, z + slopeClearance, updatePosScratch));
   if (handle.group.rotation.order !== 'YZX') handle.group.rotation.order = 'YZX';
   handle.group.rotation.y = heading;
   handle.group.rotation.z = pitchRad;
-  handle.group.rotation.x = handle.visualPhysics?.vehicleRoll ?? 0;
+  handle.group.rotation.x = rollRad;
 
   const signedSpeed = handle.visualPhysics?.forwardSpeed ?? carSpeed(car);
   const wheelSpin = ((car.grounded ? signedSpeed : signedSpeed * 0.45) * dt) / 0.35;
@@ -165,13 +169,17 @@ export function updateCar(handle: CarMeshHandle, car: CarState, dt: number, alph
   if (handle.shadow) {
     const groundZ = car.groundZ ?? PLATEAU_BASE;
     const airHeight = car.grounded ? 0 : Math.max(0, z - groundZ);
-    handle.shadow.position.y = 0.06 - airHeight;
-    // Counter-rotate shadow on airborne pitch so it stays flat over the road below
-    handle.shadow.rotation.y = car.grounded ? 0 : -(handle.visualPhysics?.vehiclePitch ?? 0);
-    const scale = Math.max(0.5, 1 - airHeight * 0.06);
+    // Drop shadow straight down in world vertical even while the car pitches up/down in mid-air
+    const cosP = Math.cos(pitchRad);
+    const sinP = Math.sin(pitchRad);
+    handle.shadow.position.set(-airHeight * sinP, 0.06 - airHeight * cosP, 0);
+    // Counter-rotate shadow on pitch so it lies flat on the road below
+    handle.shadow.rotation.set(-Math.PI / 2, 0, 0);
+    const scale = Math.max(0.62, 1 - airHeight * 0.045);
     handle.shadow.scale.set(scale, scale, 1);
     const mat = handle.shadow.material as THREE.MeshBasicMaterial;
-    mat.opacity = Math.max(0.18, 0.72 - airHeight * 0.08);
+    // Keep SNES-clear dark shadow on the road so players can accurately judge jump height & landing spot
+    mat.opacity = car.grounded ? 0.72 : Math.max(0.45, 0.8 - airHeight * 0.035);
     if (handle.claw) {
       handle.claw.visible = !car.grounded && (car.invulnTimer ?? 0) > 1.0 && airHeight > 0.45;
     }

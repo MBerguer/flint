@@ -3,17 +3,21 @@ import type { CarState } from '../sim/car';
 import { CAR_COLORS } from '../render/carMesh';
 
 /**
- * The 1P minimap of the original (docs/ART-TARGET.md "HUD"): the track centreline drawn as a thick light-grey
- * line with a dark outline, no box, and one dot per car in the car's paint colour. It is drawn in the same
- * isometric orientation as the camera, so "up the screen" on the map is "up the screen" in the race.
+ * SNES 1993 authentic 1P minimap:
+ *  - Flat 90° top-down view (NOT squashed isometric)
+ *  - Draws ONLY the left & right track boundaries (transparent interior so the game shows through
+ *    and crossings/overlaps read cleanly just like the SNES original)
+ *  - Draws transverse jump/rampita cut lines wherever a gap or rampLip exists, revealing which
+ *    direction has a jump at intersections!
  */
 export const MINIMAP_SIZE = 168;
-const PAD = 12;
-const LINE = '#c9ccd3';
-const OUTLINE = 'rgba(0, 0, 0, 0.75)';
+const PAD = 14;
+const EDGE_LIGHT = '#cfd4dc';
+const EDGE_SHADOW = 'rgba(0, 0, 0, 0.88)';
+const HALF_TRACK_PX = 3.2;
 
-/** Isometric projection matching the camera: grid x/y to screen, before fitting into the canvas. */
-const iso = (x: number, y: number) => ({ u: (x + y) * 0.7071, v: (x - y) * 0.7071 * Math.sin(Math.atan(0.5)) });
+/** Flat 90° top-down projection matching the SNES minimap grid (+x right, +y up -> -v). */
+const topDown = (x: number, y: number) => ({ u: x, v: -y });
 
 interface Fit {
   scale: number;
@@ -31,7 +35,7 @@ function fitFor(track: TrackGeometry): Fit {
   let minV = Infinity;
   let maxV = -Infinity;
   for (const s of track.samples) {
-    const p = iso(s.pos.x, s.pos.y);
+    const p = topDown(s.pos.x, s.pos.y);
     minU = Math.min(minU, p.u);
     maxU = Math.max(maxU, p.u);
     minV = Math.min(minV, p.v);
@@ -48,10 +52,10 @@ function fitFor(track: TrackGeometry): Fit {
   return fit;
 }
 
-/** Canvas pixel position of a sim-space point on the minimap. */
+/** Canvas pixel position of a sim-space point on the 90° top-down minimap. */
 export function minimapPoint(track: TrackGeometry, x: number, y: number): { x: number; y: number } {
   const f = fitFor(track);
-  const p = iso(x, y);
+  const p = topDown(x, y);
   return { x: f.ox + p.u * f.scale, y: f.oy + p.v * f.scale };
 }
 
@@ -66,24 +70,64 @@ export function createMinimap(parent: HTMLElement, playerId = 0): HTMLCanvasElem
   return canvas;
 }
 
-function strokeTrack(ctx: CanvasRenderingContext2D, track: TrackGeometry, width: number, color: string): void {
-  ctx.lineWidth = width;
+function edgePt(track: TrackGeometry, idx: number, side: -1 | 1): { x: number; y: number } {
+  const s = track.samples[idx]!;
+  const p = minimapPoint(track, s.pos.x, s.pos.y);
+  // Heading in sim is (cos h, sin h); in top-down canvas (u=x, v=-y), tangent is (cos h, -sin h)
+  // Left/right normal in canvas coords is (sin h, cos h)
+  const nx = Math.sin(s.heading);
+  const ny = Math.cos(s.heading);
+  return { x: p.x + nx * HALF_TRACK_PX * side, y: p.y + ny * HALF_TRACK_PX * side };
+}
+
+function strokeTrackBoundaries(
+  ctx: CanvasRenderingContext2D,
+  track: TrackGeometry,
+  lineWidth: number,
+  color: string,
+): void {
+  const smps = track.samples;
+  const n = smps.length;
+  if (n < 2) return;
+
+  ctx.lineWidth = lineWidth;
   ctx.strokeStyle = color;
   ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  let pen = false;
-  for (const s of track.samples) {
-    if (s.gap) {
-      pen = false;
-      continue;
+  ctx.lineCap = 'butt';
+
+  // Stroke left and right boundary rails separately, breaking cleanly across void gaps
+  for (const side of [-1, 1] as const) {
+    ctx.beginPath();
+    let pen = false;
+    for (let i = 0; i <= n; i++) {
+      const idx = i % n;
+      if (smps[idx]!.gap) {
+        pen = false;
+        continue;
+      }
+      const pt = edgePt(track, idx, side);
+      if (pen) ctx.lineTo(pt.x, pt.y);
+      else ctx.moveTo(pt.x, pt.y);
+      pen = true;
     }
-    const p = minimapPoint(track, s.pos.x, s.pos.y);
-    if (pen) ctx.lineTo(p.x, p.y);
-    else ctx.moveTo(p.x, p.y);
-    pen = true;
+    ctx.stroke();
   }
-  ctx.closePath();
+
+  // Draw SNES-style transverse jump/rampita cut bars at gap lips and crossing rampLips
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const cur = smps[i]!;
+    const prev = smps[(i - 1 + n) % n]!;
+    const next = smps[(i + 1) % n]!;
+    const isGapEdge = !cur.gap && (prev.gap || next.gap);
+    const isRampCut = Boolean(cur.rampLip) && !cur.gap;
+    if (isGapEdge || isRampCut) {
+      const L = edgePt(track, i, -1);
+      const R = edgePt(track, i, 1);
+      ctx.moveTo(L.x, L.y);
+      ctx.lineTo(R.x, R.y);
+    }
+  }
   ctx.stroke();
 }
 
@@ -98,8 +142,9 @@ function getTrackLayer(track: TrackGeometry): HTMLCanvasElement | null {
   off.height = MINIMAP_SIZE;
   const octx = off.getContext('2d');
   if (!octx) return null;
-  strokeTrack(octx, track, 9, OUTLINE);
-  strokeTrack(octx, track, 5, LINE);
+  // Dark outer shadow behind boundary lines + crisp metallic SNES rail outline (interior stays transparent!)
+  strokeTrackBoundaries(octx, track, 3.6, EDGE_SHADOW);
+  strokeTrackBoundaries(octx, track, 1.4, EDGE_LIGHT);
   trackCaches.set(track, off);
   return off;
 }
@@ -112,21 +157,21 @@ export function drawMinimap(canvas: HTMLCanvasElement, track: TrackGeometry, car
   if (layer) {
     ctx.drawImage(layer, 0, 0);
   } else {
-    strokeTrack(ctx, track, 9, OUTLINE);
-    strokeTrack(ctx, track, 5, LINE);
+    strokeTrackBoundaries(ctx, track, 3.6, EDGE_SHADOW);
+    strokeTrackBoundaries(ctx, track, 1.4, EDGE_LIGHT);
   }
-  // draw the player last so its dot is always on top
+  // Draw the player last so its dot is always on top
   for (let i = cars.length - 1; i >= 0; i -= 1) {
     const car = cars[i]!;
     if (car.armor <= 0) continue;
     const p = minimapPoint(track, car.pos.x, car.pos.y);
     ctx.fillStyle = '#000';
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 4.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = `#${(CAR_COLORS[i] ?? 0xffffff).toString(16).padStart(6, '0')}`;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, 3.3, 0, Math.PI * 2);
     ctx.fill();
   }
 }
