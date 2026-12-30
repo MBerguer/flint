@@ -131,14 +131,15 @@ function applySnesCrossingRamps(track: TrackGeometry): void {
 
   const peakZ = 2.4; // crisp SNES one-way cliff step height
   const rampSmp = 16; // 8.0 world units gentle climb up to the cliff lip
-  const cliffGapSmp = 8; // 4.0 world units empty void from cliff lip cleanly up to inside the lower road's continuous curb
   const boost = new Float32Array(n);
 
   for (const c of crossings) {
-    // Place cliff lip ~3u BEFORE the lower road's outer curb; cliffVoid runs cleanly under the curb so zero tiles peek out!
+    // Place cliff lip 3u BEFORE the lower road's outer curb; mark cliffVoid all the way across
+    // the lower road's own deck so ZERO stray tiles or micro-lines appear on/behind the upper curb!
     const halfW = (s[c.j]!.width || 14.4) * 0.5;
     const edgeOffset = Math.max(12, Math.round(halfW / 0.5));
     const lipIdx = (c.i - edgeOffset - 6 + n) % n;
+    const voidLen = 6 + edgeOffset * 2 - 2; // from lipIdx+1 cleanly to the lower road's far exit edge
 
     for (let k = 0; k < rampSmp; k++) {
       const idx = (lipIdx - k + n) % n;
@@ -154,9 +155,8 @@ function applySnesCrossingRamps(track: TrackGeometry): void {
       s[lipIdx]!.cliffDrop = true;
     }
 
-    // Mark the non-drivable strip between the cliff lip and the lower road's curb as cliffVoid
-    // so neither 3D pavement nor minimap lines appear in that strip, while keeping real VOID_GAPs distinct!
-    for (let g = 1; g <= cliffGapSmp; g++) {
+    // Non-drivable cliffVoid strip + overlap under lower road deck: eliminates stray tiles & minimap micro-ticks
+    for (let g = 1; g <= voidLen; g++) {
       const gIdx = (lipIdx + g) % n;
       const distStart = Math.min(gIdx, n - gIdx);
       if (distStart >= 10) s[gIdx]!.cliffVoid = true;
