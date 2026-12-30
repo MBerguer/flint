@@ -50,7 +50,7 @@ export function buildInfernoTrackKit(track: TrackGeometry): THREE.Group {
   const flatMask = kitComputeFlatCrossingMask(track);
   for (let siIdx = 0; siIdx < track.samples.length; siIdx++) {
     const s = track.samples[siIdx]!;
-    if (s.s < nextS || s.gap) continue;
+    if (s.s < nextS || s.gap || s.cliffVoid) continue;
     nextS = s.s + 2.32;
     const f = kitFrameOf(s);
     for (const side of [1, -1]) {

@@ -131,14 +131,14 @@ function applySnesCrossingRamps(track: TrackGeometry): void {
 
   const peakZ = 2.4; // crisp SNES one-way cliff step height
   const rampSmp = 16; // 8.0 world units gentle climb up to the cliff lip
-  const cliffGapSmp = 6; // 3.0 world units empty void between cliff drop and lower road's continuous curb
+  const cliffGapSmp = 8; // 4.0 world units empty void from cliff lip cleanly up to inside the lower road's continuous curb
   const boost = new Float32Array(n);
 
   for (const c of crossings) {
-    // Place cliff lip ~3u BEFORE the lower road's outer curb, leaving a clean void gap between them
+    // Place cliff lip ~3u BEFORE the lower road's outer curb; cliffVoid runs cleanly under the curb so zero tiles peek out!
     const halfW = (s[c.j]!.width || 14.4) * 0.5;
     const edgeOffset = Math.max(12, Math.round(halfW / 0.5));
-    const lipIdx = (c.i - edgeOffset - cliffGapSmp + n) % n;
+    const lipIdx = (c.i - edgeOffset - 6 + n) % n;
 
     for (let k = 0; k < rampSmp; k++) {
       const idx = (lipIdx - k + n) % n;

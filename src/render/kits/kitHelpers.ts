@@ -144,16 +144,15 @@ export function kitComputeFlatCrossingMask(track: TrackGeometry): Uint8Array {
       const b = track.samples[j]!;
       if (b.gap || b.cliffVoid || Math.abs(a.z - b.z) > 1.8) continue;
       const thr = b.width / 2 + 1.5;
-      // If a perpendicular road arrives from a one-way cliffDrop+gap, keep this side's curb/wall unbroken!
+      // If perpendicular road `b` arrives from a one-way cliffDrop, keep the cliff-facing curb of road `a` 100% unbroken!
       const isCliffSide = (px: number, py: number): boolean => {
-        for (let k = -20; k <= -1; k++) {
+        for (let k = -38; k <= -1; k++) {
           const prev = track.samples[(j + k + n) % n]!;
           if (prev.cliffDrop) {
-            // Check if (px, py) is on the cliff-facing side of b (between b and prev)
-            const toCliffX = prev.pos.x - b.pos.x;
-            const toCliffY = prev.pos.y - b.pos.y;
-            const toSideX = px - b.pos.x;
-            const toSideY = py - b.pos.y;
+            const toCliffX = prev.pos.x - a.pos.x;
+            const toCliffY = prev.pos.y - a.pos.y;
+            const toSideX = px - a.pos.x;
+            const toSideY = py - a.pos.y;
             if (toCliffX * toSideX + toCliffY * toSideY > 0) return true;
             break;
           }
