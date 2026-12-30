@@ -4,7 +4,7 @@ export type ControlAction = 'up' | 'down' | 'left' | 'right' | 'fire' | 'drop' |
 
 export type PlayerKeyBindings = Record<ControlAction, string>;
 
-const STORAGE_KEY = 'flint_racer_key_bindings_v1';
+const STORAGE_KEY = 'flint_racer_key_bindings_v2';
 
 export const DEFAULT_KEY_BINDINGS: [PlayerKeyBindings, PlayerKeyBindings] = [
   {
@@ -12,9 +12,9 @@ export const DEFAULT_KEY_BINDINGS: [PlayerKeyBindings, PlayerKeyBindings] = [
     down: 'ArrowDown',
     left: 'ArrowLeft',
     right: 'ArrowRight',
-    fire: 'Space',
-    drop: 'Period',
-    boost: 'ShiftRight',
+    fire: 'KeyM',
+    drop: 'Comma',
+    boost: 'Period',
     hard: 'KeyQ',
   },
   {
@@ -93,6 +93,7 @@ export function formatKeyCode(code: string): string {
     ArrowLeft: '←',
     ArrowRight: '→',
     Space: 'SPACE',
+    Comma: ',',
     Period: '.',
     Slash: '/',
     ShiftRight: 'R-SHIFT',
