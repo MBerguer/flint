@@ -50,10 +50,20 @@ export function buildCombatFx(): CombatFxHandle {
   beamAuraGeo.rotateZ(Math.PI / 2);
   const beamAuraMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false });
 
-  // BF's Slip Sauce organic textured oil puddle drop
-  const oilPlaneGeo = new THREE.PlaneGeometry(4.8, 4.8);
+  // BF's Slip Sauce organic textured oil puddle drop (bright iridescent sheen visible even on LOW)
+  const oilTex = getOilTexture();
+  const oilPlaneGeo = new THREE.PlaneGeometry(5.0, 5.0);
   const oilPlaneMat = new THREE.MeshStandardMaterial({
-    map: getOilTexture(), transparent: true, alphaTest: 0.04, roughness: 0.05, metalness: 0.92, polygonOffset: true, polygonOffsetFactor: -1,
+    map: oilTex,
+    emissiveMap: oilTex,
+    emissive: new THREE.Color(0x93c5fd),
+    emissiveIntensity: 0.72,
+    transparent: true,
+    alphaTest: 0.04,
+    roughness: 0.12,
+    metalness: 0.42,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
   });
 
   // SNES-faithful electric-blue metallic Bear Claw / Scatter mines with silver antenna & spikes

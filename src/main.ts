@@ -99,7 +99,7 @@ let currentHudStyle = initialSettings.hudStyle ?? 'classic';
 hud.setStyle(currentHudStyle);
 const replay = new ReplayController();
 const optionsOverlay: OptionsHandle = createOptionsOverlay(uiRoot, audio, {
-  onQualityChange: (q) => { renderer.setQuality(q); session.dynamicLights.setEnabled(q !== 'low'); session.weather.setEnabled(q !== 'low'); },
+  onQualityChange: (q) => { renderer.setQuality(q); session.dynamicLights.setEnabled(q === 'high' || q === 'ultra' || q === 'extreme'); session.weather.setEnabled(q === 'ultra' || q === 'extreme'); },
   onCameraModeChange: (m) => renderer.iso.setMode(m),
   onHudStyleChange: (s) => { currentHudStyle = s; hud.setStyle(s); },
   onEditionChange: () => { if (screenManager.getScreen() === 'race') reloadRaceFromChampionship(); },

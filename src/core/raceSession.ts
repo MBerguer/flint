@@ -113,15 +113,17 @@ export function buildRaceSession(
   const combatFx = buildCombatFx();
   const particles = createParticlesSystem();
   const dynamicLights = createDynamicLights();
-  dynamicLights.setEnabled(renderer.getQuality() !== 'low');
+  const q = renderer.getQuality();
+  dynamicLights.setEnabled(q === 'high' || q === 'ultra' || q === 'extreme');
   const debris = createWreckDebris();
   const weather = createWeatherFx(activePlanet);
-  weather.setEnabled(renderer.getQuality() !== 'low');
+  weather.setEnabled(q === 'ultra' || q === 'extreme');
   const decals = createBlastDecals();
   const positionNumbers = buildPositionNumbers(cars);
 
   renderer.scene.add(buildGround(ground, activePlanet));
   renderer.scene.add(buildTrackKit(track, getTrackKitStyle(activePlanet)));
+  renderer.setQuality(q);
   if (activePlanet === 'chem6') {
     renderer.scene.add(buildTrackDecorations(track));
   }

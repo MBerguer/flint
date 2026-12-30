@@ -34,15 +34,23 @@ export interface OptionsHandle {
   domElement: HTMLElement;
 }
 
-const QUALITY_ORDER: QualityPreset[] = ['low', 'medium', 'high', 'ultra'];
+const QUALITY_ORDER: QualityPreset[] = ['low', 'medium', 'high', 'ultra', 'extreme'];
 const CAMERA_ORDER: CameraMode[] = ['iso', 'cinematic', 'chase'];
 const TEAM_ORDER: TeamMode[] = ['ffa', 'coop_ai', 'teams_2v2', 'teams_3v3'];
 const TEAM_LABELS: Record<TeamMode, string> = { ffa: 'FFA', coop_ai: 'CO-OP AI', teams_2v2: '2V2 TEAMS', teams_3v3: '3V3 TEAMS' };
 const QUALITY_COLORS: Record<QualityPreset, string> = {
-  low: '#fb923c',
-  medium: '#facc15',
-  high: '#38bdf8',
-  ultra: '#c084fc',
+  low: '#94a3b8',
+  medium: '#fbbf24',
+  high: '#4ade80',
+  ultra: '#38bdf8',
+  extreme: '#c084fc',
+};
+const QUALITY_LABELS: Record<QualityPreset, string> = {
+  low: 'LOW',
+  medium: 'MED (ROAD)',
+  high: 'HIGH (+CARS)',
+  ultra: 'ULTRA (RT)',
+  extreme: 'EXTREME (GLOW)',
 };
 
 export function createOptionsOverlay(
@@ -163,7 +171,7 @@ export function createOptionsOverlay(
   const customMusicRow = createCustomMusicRow(audio);
   if (!isMobile) box.appendChild(customMusicRow);
   const updateQualityLabel = () => {
-    qualityBtn.innerHTML = `<span>QUALITY</span><span style="color: ${QUALITY_COLORS[currentQuality]}">${currentQuality.toUpperCase()}</span>`;
+    qualityBtn.innerHTML = `<span>QUALITY</span><span style="color: ${QUALITY_COLORS[currentQuality]}">${QUALITY_LABELS[currentQuality]}</span>`;
   };
   qualityBtn.onclick = () => {
     const idx = QUALITY_ORDER.indexOf(currentQuality);

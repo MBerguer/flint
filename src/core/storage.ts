@@ -1,7 +1,7 @@
 import type { ChampionshipState } from '../sim/championship';
 import type { TeamMode } from '../sim/edition2027';
 
-export type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
+export type QualityPreset = 'low' | 'medium' | 'high' | 'ultra' | 'extreme';
 export type HudStyle = 'classic' | 'tactical';
 export type CameraMode = 'iso' | 'cinematic' | 'chase';
 
@@ -34,7 +34,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   legendAi: false,
 };
 
-const VALID_QUALITIES = new Set<string>(['low', 'medium', 'high', 'ultra']);
+const VALID_QUALITIES = new Set<string>(['low', 'medium', 'high', 'ultra', 'extreme']);
 const VALID_TEAMS = new Set<string>(['ffa', 'coop_ai', 'teams_2v2', 'teams_3v3']);
 
 export function loadSettings(): GameSettings {

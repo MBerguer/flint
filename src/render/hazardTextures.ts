@@ -162,33 +162,34 @@ export function getWaterTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** New Mojave / BF's Slip Sauce oil slick: glossy obsidian petroleum spill with iridescent rainbow petrol swirls. */
+/** New Mojave / Chem VI / BF's Slip Sauce oil slick: glossy obsidian petroleum spill with bright iridescent petrol swirls (readable even on LOW). */
 export function getOilTexture(): THREE.CanvasTexture {
   const cached = texCache.get('oil');
   if (cached) return cached;
   const [c, ctx] = makeCanvas(256);
 
-  // Deep glossy black oil body
-  traceOrganicBlob(ctx, 128, 128, 94, 3.8, 7, 0.25);
-  const base = ctx.createRadialGradient(120, 118, 10, 128, 128, 96);
-  base.addColorStop(0, '#1e1b2e');
-  base.addColorStop(0.55, '#090912');
-  base.addColorStop(1, '#020205');
+  // Glossy dark-indigo petrol body with bright rim so oil pops clearly over dark Chem VI asphalt even on LOW
+  traceOrganicBlob(ctx, 128, 128, 96, 3.8, 7, 0.25);
+  const base = ctx.createRadialGradient(118, 114, 12, 128, 128, 98);
+  base.addColorStop(0, '#3b2e6e');
+  base.addColorStop(0.45, '#1e1b3a');
+  base.addColorStop(0.82, '#0f1224');
+  base.addColorStop(1, '#1e293b');
   ctx.fillStyle = base;
   ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(139, 92, 246, 0.55)';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(167, 139, 250, 0.92)';
   ctx.stroke();
 
-  // Iridescent petrol rainbow bands clipped inside spill
+  // Bright iridescent petrol rainbow bands + crisp glossy sheen clipped inside spill
   ctx.save();
-  traceOrganicBlob(ctx, 128, 128, 90, 3.8, 7, 0.25);
+  traceOrganicBlob(ctx, 128, 128, 92, 3.8, 7, 0.25);
   ctx.clip();
   const swirls = [
-    [106, 102, 52, 'rgba(56, 189, 248, 0.34)'],
-    [148, 134, 58, 'rgba(168, 85, 247, 0.38)'],
-    [118, 152, 42, 'rgba(236, 72, 153, 0.32)'],
-    [146, 94, 34, 'rgba(52, 211, 153, 0.28)'],
+    [102, 98, 56, 'rgba(56, 189, 248, 0.72)'],
+    [150, 136, 62, 'rgba(192, 132, 252, 0.72)'],
+    [116, 154, 46, 'rgba(244, 114, 182, 0.62)'],
+    [148, 92, 40, 'rgba(52, 211, 153, 0.58)'],
   ] as const;
   for (const [sx, sy, sr, col] of swirls) {
     const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, sr);
@@ -199,11 +200,17 @@ export function getOilTexture(): THREE.CanvasTexture {
     ctx.arc(sx, sy, sr, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Sharp glossy wet highlight crescent
-  ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+  // Crisp white-cyan glossy wet specular arcs so player spots oil instantly on dark road
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.88)';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(124, 124, 58, 3.35, 4.45);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(196, 181, 253, 0.65)';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.arc(108, 104, 34, 3.4, 4.7);
+  ctx.arc(130, 132, 40, 0.3, 1.45);
   ctx.stroke();
   ctx.restore();
 

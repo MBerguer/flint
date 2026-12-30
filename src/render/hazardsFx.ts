@@ -126,15 +126,18 @@ export function buildHazardsFx(hazards: SurfaceHazard[]): HazardsFxHandle {
       const g = new THREE.Group();
       const mat = new THREE.MeshStandardMaterial({
         map: oilTex,
+        emissiveMap: oilTex,
+        emissive: new THREE.Color(0x93c5fd),
+        emissiveIntensity: 0.72,
         transparent: true,
         alphaTest: 0.04,
-        roughness: 0.05,
-        metalness: 0.92,
+        roughness: 0.12,
+        metalness: 0.42,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       });
-      const decal = makeDecalPlane(h.radius * 1.05, mat, 0.07);
+      const decal = makeDecalPlane(h.radius * 1.12, mat, 0.08);
       decal.rotation.z = seedRot;
       g.add(decal);
       g.position.set(tPos.x, tPos.y, tPos.z);

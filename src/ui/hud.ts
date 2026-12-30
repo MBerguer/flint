@@ -2,6 +2,7 @@ import '@fontsource/press-start-2p/400.css';
 import type { CarState } from '../sim/car';
 import type { RaceState } from '../sim/race';
 import type { CameraMode, HudStyle } from '../core/storage';
+import { formatKeyCode, getKeyBindings } from '../core/keyBindings';
 import { isTouchDevice } from './touchControls';
 
 export interface HudHandle {
@@ -30,10 +31,13 @@ const ICONS = {
   nitro: `<svg width="28" height="26" viewBox="0 0 28 26"><rect x="8" y="4" width="12" height="14" rx="3" fill="#38bdf8" stroke="#000" stroke-width="2"/><rect x="11" y="1" width="6" height="4" fill="#e2e8f0" stroke="#000" stroke-width="1.5"/><path d="M9 18 L14 25 L19 18 Z" fill="#f97316"/><path d="M11 18 L14 23 L17 18 Z" fill="#fef08a"/></svg>`,
 };
 
-function slot(id: string, icon: string): HTMLDivElement {
+function slot(id: string, icon: string, showKeyHint: boolean): HTMLDivElement {
   const el = document.createElement('div');
-  el.style.cssText = 'display:flex;align-items:center;gap:8px;';
-  el.innerHTML = `<span class="hud-icon">${icon}</span><span id="${id}" style="font-size:18px">0</span>`;
+  el.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:3px;';
+  const hintHtml = showKeyHint
+    ? `<span class="hud-key-hint" style="font-size:7px;line-height:1.1;color:#cbd5e1;background:rgba(15,23,42,0.78);border:1px solid rgba(148,163,184,0.55);border-radius:3px;padding:2px 5px;text-shadow:none;white-space:nowrap;"></span>`
+    : '';
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><span class="hud-icon">${icon}</span><span id="${id}" style="font-size:18px">0</span></div>${hintHtml}`;
   return el;
 }
 
@@ -51,14 +55,26 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
     user-select: none; pointer-events: none; box-sizing: border-box;
   `;
 
+  const leftCol = document.createElement('div');
+  leftCol.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;gap:5px;';
+
   const charges = document.createElement('div');
   charges.id = 'hud-charges';
-  charges.style.cssText = 'display:flex;gap:26px;align-items:center;margin-top:6px;';
-  const fwdSlot = slot('charge-forward', ICONS.plasma);
-  const dropSlot = slot('charge-drop', ICONS.oil);
-  const boostSlot = slot('charge-boost', ICONS.jump);
+  charges.style.cssText = 'display:flex;gap:14px;align-items:flex-start;margin-top:4px;';
+  const fwdSlot = slot('charge-forward', ICONS.plasma, !isMobile);
+  const dropSlot = slot('charge-drop', ICONS.oil, !isMobile);
+  const boostSlot = slot('charge-boost', ICONS.jump, !isMobile);
   charges.append(fwdSlot, dropSlot, boostSlot);
-  container.appendChild(charges);
+  leftCol.appendChild(charges);
+
+  // Compact drive & drift legend (visible on desktop for both 1P and 2P split-screen)
+  const driveHint = document.createElement('div');
+  driveHint.className = 'hud-drive-legend';
+  driveHint.style.cssText = isMobile
+    ? 'display:none;'
+    : 'font-size:7px;color:#94a3b8;background:rgba(15,23,42,0.68);border:1px solid rgba(100,116,139,0.4);border-radius:3px;padding:3px 7px;text-shadow:none;letter-spacing:0.4px;white-space:nowrap;';
+  leftCol.appendChild(driveHint);
+  container.appendChild(leftCol);
 
   const status = document.createElement('div');
   status.id = 'hud-status';
@@ -97,6 +113,28 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
   let hudStyle: HudStyle = 'classic';
   let lastSpeed = -1;
   let lastMeta = '';
+  let lastLegendKey = '';
+
+  const fwdHintEl = fwdSlot.querySelector('.hud-key-hint');
+  const dropHintEl = dropSlot.querySelector('.hud-key-hint');
+  const boostHintEl = boostSlot.querySelector('.hud-key-hint');
+
+  const syncKeyLegends = (model: string) => {
+    if (isMobile) return;
+    const b = getKeyBindings()[playerId] ?? getKeyBindings()[0];
+    const dropLabel = (model === 'battleTrak' || model === 'havac') ? 'SCATTER' : model === 'airBlade' ? 'MINE' : 'OIL';
+    const boostLabel = (model === 'dirtDevil' || model === 'marauder') ? 'JUMP' : 'NITRO';
+    const sig = `${b.up}|${b.down}|${b.left}|${b.right}|${b.fire}|${b.drop}|${b.boost}|${b.hard}|${dropLabel}|${boostLabel}`;
+    if (sig === lastLegendKey) return;
+    lastLegendKey = sig;
+    if (fwdHintEl) fwdHintEl.textContent = `[${formatKeyCode(b.fire)}] FIRE`;
+    if (dropHintEl) dropHintEl.textContent = `[${formatKeyCode(b.drop)}] ${dropLabel}`;
+    if (boostHintEl) boostHintEl.textContent = `[${formatKeyCode(b.boost)}] ${boostLabel}`;
+    const pTag = playerId === 1 ? 'P2 ' : '';
+    const driveKeys = `${formatKeyCode(b.up)}${formatKeyCode(b.left)}${formatKeyCode(b.down)}${formatKeyCode(b.right)}`;
+    driveHint.textContent = `${pTag}${driveKeys} DRIVE • [${formatKeyCode(b.hard)}] DRIFT`;
+  };
+  syncKeyLegends('dirtDevil');
 
   // 2027 Tactical telemetry dock (positioned cleanly without colliding with Dynamic Island, banner or touch buttons)
   const dock = document.createElement('div');
@@ -177,6 +215,7 @@ export function createHud(parent: HTMLElement, playerId = 0): HudHandle {
     },
     update(player: CarState) {
       const m = player.model ?? 'dirtDevil';
+      syncKeyLegends(m);
       if (m !== lastModel) {
         lastModel = m;
         const fwdIcon = m === 'havac' ? ICONS.beam : (m === 'airBlade' || m === 'battleTrak') ? ICONS.missile : ICONS.plasma;

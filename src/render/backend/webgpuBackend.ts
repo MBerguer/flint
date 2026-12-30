@@ -16,7 +16,7 @@ export interface WebGpuBackendHandle {
   attachCsm(sun: THREE.DirectionalLight, camera: THREE.Camera): void;
   setPixelRatio(dpr: number): void;
   setSize(w: number, h: number): void;
-  render(scene: THREE.Scene, camera: THREE.Camera, usePost?: boolean): void;
+  render(scene: THREE.Scene, camera: THREE.Camera, quality?: string): void;
   dispose(): void;
 }
 
@@ -71,6 +71,7 @@ export function createWebGpuBackend(container: HTMLElement): WebGpuBackendHandle
   let initialized = false;
   let postProcessing: PostProcessing | null = null;
   let postFailed = false;
+  let postQuality = '';
   let postCamera: THREE.Camera | null = null;
   let postScene: THREE.Scene | null = null;
   let csmNode: CSMShadowNode | null = null;
@@ -88,15 +89,17 @@ export function createWebGpuBackend(container: HTMLElement): WebGpuBackendHandle
       return false;
     });
 
-  function buildPostGraph(scene: THREE.Scene, camera: THREE.Camera): void {
+  function buildPostGraph(scene: THREE.Scene, camera: THREE.Camera, quality: string): void {
     postScene = scene;
     postCamera = camera;
+    postQuality = quality;
     tagNonPbrMaterialsForMrt(scene);
 
     // Three.js 0.180 SSRNode/GTAONode pass uniform(camera.isPerspectiveCamera) which is undefined on OrthographicCamera
     const camFlag = camera as { isPerspectiveCamera?: boolean };
     if (camFlag.isPerspectiveCamera === undefined) camFlag.isPerspectiveCamera = false;
 
+    const isExtreme = quality === 'extreme';
     const pp = new PostProcessing(renderer);
     const scenePass = pass(scene, camera);
     scenePass.setMRT(
@@ -112,18 +115,17 @@ export function createWebGpuBackend(container: HTMLElement): WebGpuBackendHandle
     const sceneNormal = scenePass.getTextureNode('normal');
     const sceneMetalRough = scenePass.getTextureNode('metalrough');
 
-    // 1. GTAO (Ground-Truth Ambient Occlusion — crevice darkening clamped safely to [0.38, 1.0])
+    // 1. GTAO (Ground-Truth Ambient Occlusion — subtle crevice depth on Ultra, richer on Extreme)
     const aoPass = ao(sceneDepth, sceneNormal, camera);
-    aoPass.resolutionScale = 0.75;
-    aoPass.radius.value = 0.9;
-    aoPass.scale.value = 1.35;
-    aoPass.samples.value = 16;
+    aoPass.resolutionScale = isExtreme ? 0.75 : 0.65;
+    aoPass.radius.value = 0.85;
+    aoPass.scale.value = isExtreme ? 1.35 : 1.05;
+    aoPass.samples.value = isExtreme ? 16 : 12;
 
-    const aoFactor = aoPass.getTextureNode().r.clamp(0.38, 1.0);
+    const aoFactor = aoPass.getTextureNode().r.clamp(isExtreme ? 0.38 : 0.55, 1.0);
     const occludedRgb = sceneColor.rgb.mul(aoFactor);
 
-    // 2. Per-pixel PBR SSR: reads true per-pixel metalness (r) & roughness (g) from MRT
-    // Only wet chemical puddles (roughness ~0.10), chrome & clearcoat reflect; matte rubber tires do NOT!
+    // 2. Per-pixel PBR SSR: refined & restrained on Ultra (no blown-out glare), full arcade reflections on Extreme
     const ssrPass = ssr(
       sceneColor,
       sceneDepth,
@@ -132,18 +134,18 @@ export function createWebGpuBackend(container: HTMLElement): WebGpuBackendHandle
       sceneMetalRough.g,
       camera,
     );
-    ssrPass.resolutionScale = 0.75;
-    ssrPass.maxDistance.value = 28;
+    ssrPass.resolutionScale = isExtreme ? 0.75 : 0.65;
+    ssrPass.maxDistance.value = isExtreme ? 28 : 20;
     ssrPass.thickness.value = 0.45;
-    ssrPass.opacity.value = 0.72;
+    ssrPass.opacity.value = isExtreme ? 0.72 : 0.32;
 
     const ssrTex = ssrPass.getTextureNode();
-    const glossMask = sceneMetalRough.g.oneMinus().clamp(0.0, 1.0).pow(1.6);
-    const reflectedRgb = occludedRgb.add(ssrTex.rgb.mul(ssrTex.a).mul(glossMask).mul(0.85));
+    const glossMask = sceneMetalRough.g.oneMinus().clamp(0.0, 1.0).pow(isExtreme ? 1.6 : 2.1);
+    const reflectedRgb = occludedRgb.add(ssrTex.rgb.mul(ssrTex.a).mul(glossMask).mul(isExtreme ? 0.85 : 0.4));
     const litNode = vec4(reflectedRgb, 1.0);
 
-    // 3. Physical Bloom on plasma fire, refinery lights, headlights & nitro (opaque alpha=1 for Metal)
-    const bloomPass = bloom(litNode, 0.48, 0.38, 0.8);
+    // 3. Physical Bloom: restrained cinematic glow on Ultra (threshold 0.92), full hyper-glow on Extreme
+    const bloomPass = bloom(litNode, isExtreme ? 0.48 : 0.18, isExtreme ? 0.38 : 0.25, isExtreme ? 0.8 : 0.92);
     pp.outputNode = vec4(reflectedRgb.add(bloomPass.rgb), 1.0);
     postProcessing = pp;
   }
@@ -177,7 +179,7 @@ export function createWebGpuBackend(container: HTMLElement): WebGpuBackendHandle
     setSize(w: number, h: number): void {
       renderer.setSize(w, h);
     },
-    render(scene: THREE.Scene, camera: THREE.Camera, usePost = true): void {
+    render(scene: THREE.Scene, camera: THREE.Camera, quality = 'low'): void {
       if (!initialized) return;
       if (postScene !== scene || scene.children.length !== lastTaggedChildren) {
         tagNonPbrMaterialsForMrt(scene);
@@ -186,10 +188,11 @@ export function createWebGpuBackend(container: HTMLElement): WebGpuBackendHandle
       if (trackedSun && postCamera !== camera) {
         this.attachCsm(trackedSun, camera);
       }
+      const usePost = quality === 'ultra' || quality === 'extreme';
       if (usePost && !postFailed) {
         try {
-          if (!postProcessing || postScene !== scene || postCamera !== camera) {
-            buildPostGraph(scene, camera);
+          if (!postProcessing || postScene !== scene || postCamera !== camera || postQuality !== quality) {
+            buildPostGraph(scene, camera, quality);
           }
           if (postProcessing) {
             postProcessing.render();

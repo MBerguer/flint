@@ -189,17 +189,62 @@ export class Renderer {
     }
   }
 
-  /** Applies 4-tier quality preset (low / medium / high / ultra) without GPU thrashing. */
+  /**
+   * Applies 5 clearly segmented quality presets without GPU thrashing:
+   *  - low:     clean retro (no bloom, no dynamic car lights, crisp shadows 512, bright oil puddles)
+   *  - medium:  road PBR boost (rich road specular/IBL reflections + shadows 1024, no car lights, no bloom)
+   *  - high:    road PBR + real car headlights/nitro/combat lights + subtle headlight bloom (strength 0.28)
+   *  - ultra:   full-scene polished RT/SSR/GTAO + restrained cinematic bloom (strength 0.36, threshold 0.92)
+   *  - extreme: full hyper-glow arcade look (previous ultra: strength 1.05, threshold 0.84, max SSR/glow)
+   */
   setQuality(quality: string): void {
     this.quality = quality;
     const hasBloomParam = typeof window !== 'undefined' && window.location.search.includes('bloom=1');
     const allowBloom = !navigator.webdriver || hasBloomParam;
-    this.setBloom(quality !== 'low' && allowBloom);
-    const maxDpr = quality === 'ultra' ? 2.0 : quality === 'high' ? 1.5 : quality === 'medium' ? 1.25 : 1.0;
+    const useBloom = (quality === 'high' || quality === 'ultra' || quality === 'extreme') && allowBloom;
+    this.setBloom(useBloom);
+
+    // Segment bloom intensity cleanly so High / Ultra / Extreme look unmistakably distinct
+    if (this.bloomPass) {
+      if (quality === 'extreme') {
+        this.bloomPass.strength = 1.05;
+        this.bloomPass.radius = 0.42;
+        this.bloomPass.threshold = 0.84;
+      } else if (quality === 'ultra') {
+        this.bloomPass.strength = 0.36;
+        this.bloomPass.radius = 0.28;
+        this.bloomPass.threshold = 0.92;
+      } else {
+        // high: subtle glow only on brightest car headlights & fire
+        this.bloomPass.strength = 0.22;
+        this.bloomPass.radius = 0.22;
+        this.bloomPass.threshold = 0.95;
+      }
+    }
+
+    // Segment road PBR & scene IBL reflections: Low = matte clean, Med = road sheen, High/Ultra = balanced, Extreme = vivid
+    this.scene.environmentIntensity =
+      quality === 'extreme' ? 0.82 : quality === 'ultra' ? 0.68 : quality === 'high' ? 0.60 : quality === 'medium' ? 0.72 : 0.36;
+    const roadObj = this.scene.getObjectByName('road') as THREE.Mesh | undefined;
+    if (roadObj?.material instanceof THREE.MeshStandardMaterial) {
+      roadObj.material.envMapIntensity =
+        quality === 'low' ? 0.55 : quality === 'medium' ? 1.35 : quality === 'high' ? 1.25 : quality === 'ultra' ? 1.15 : 1.55;
+      roadObj.material.needsUpdate = false;
+    }
+
+    const maxDpr =
+      quality === 'extreme' ? 2.0 : quality === 'ultra' ? 1.75 : quality === 'high' ? 1.5 : quality === 'medium' ? 1.25 : 1.0;
     const dpr = navigator.webdriver ? 1 : Math.min(window.devicePixelRatio, maxDpr);
     this.gl.setPixelRatio(dpr);
+    this.webgpu?.setPixelRatio(dpr);
     this.composer?.setPixelRatio(dpr);
-    const targetShadow = navigator.webdriver ? 512 : quality === 'ultra' ? 2048 : quality === 'low' ? 512 : 1024;
+    const targetShadow = navigator.webdriver
+      ? 512
+      : quality === 'extreme' || quality === 'ultra'
+        ? 2048
+        : quality === 'low'
+          ? 512
+          : 1024;
     if (this.sun.shadow.mapSize.width !== targetShadow) {
       this.sun.shadow.mapSize.set(targetShadow, targetShadow);
       this.sun.shadow.map?.dispose();
@@ -249,7 +294,7 @@ export class Renderer {
     const activeCam = this.iso.getActiveCamera();
     if (this.backendName === 'webgpu' && this.webgpu?.isReady()) {
       try {
-        this.webgpu.render(this.scene, activeCam, this.quality !== 'low');
+        this.webgpu.render(this.scene, activeCam, this.quality);
         return;
       } catch (err) {
         console.warn('[Renderer] WebGPU render failed, falling back seamlessly to WebGL2:', err);
