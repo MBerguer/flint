@@ -3,6 +3,7 @@ import { buildTrackFromSpec } from '../../sim/trackGrid';
 import type { PlanetType } from '../../sim/championship';
 import type { SurfaceHazard } from '../../sim/hazards';
 import { enrichTrackWithSnesHills } from './hills';
+import { buildRomTrack } from './romTrackBuilder';
 import { buildSnesHazardsForTrack } from './snesHazards';
 
 // Chem VI
@@ -121,7 +122,7 @@ export function getTrackForRace(planet: PlanetType, raceNumber: number): TrackGe
   const idx = getTrackIndexForRace(planet, raceNumber);
   const entry = entries[idx];
   if (!entry) throw new Error(`Invalid track entry for ${planet} race ${raceNumber}`);
-  return enrichTrackWithSnesHills(entry.builder());
+  return buildRomTrack(`${planet}-${idx + 1}`) ?? enrichTrackWithSnesHills(entry.builder());
 }
 
 /** Builds and returns the exact 1:1 SNES surface hazards for a track (zero arbitrary auto-injection). */
@@ -134,8 +135,9 @@ export function getAllTracks(): TrackGeometry[] {
   const all: TrackGeometry[] = [];
   const planets: PlanetType[] = ['chem6', 'drakonis', 'bogmire', 'newMojave', 'nho', 'inferno'];
   for (const p of planets) {
-    for (const entry of PLANET_TRACK_ENTRIES[p]) {
-      all.push(enrichTrackWithSnesHills(entry.builder()));
+    const entries = PLANET_TRACK_ENTRIES[p];
+    for (let idx = 0; idx < entries.length; idx++) {
+      all.push(buildRomTrack(`${p}-${idx + 1}`) ?? enrichTrackWithSnesHills(entries[idx]!.builder()));
     }
   }
   return all;

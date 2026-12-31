@@ -145,10 +145,10 @@ describe('SNES 36-track hills, ramp launch, gravity & void-fall physics', () => 
   it('launches a racing-speed car airborne off a SNES ramped X-intersection (e.g. bogmire-4) and lands cleanly', () => {
     const track = getAllTracks().find((t) => t.def.id === 'bogmire-4')!;
     const n = track.samples.length;
-    // Find the first crossing rampita approach (where z climbs > 0.5)
-    const rampStart = track.samples.findIndex((s, idx) => idx > 10 && s.z > 0.5 && track.samples[idx - 1]!.z <= 0.5);
-    expect(rampStart).toBeGreaterThan(10);
-    const launchIdx = (rampStart - 6 + n) % n;
+    // Target bogmire-4's authentic ROM one-way cliff jump (vJump -> T_JunctionD)
+    const cliffIdx = track.samples.findIndex((s) => Boolean(s.cliffDrop));
+    expect(cliffIdx).toBeGreaterThan(10);
+    const launchIdx = (cliffIdx - 18 + n) % n;
     const s = track.samples[launchIdx]!;
     const car = createCar(
       { pos: { x: s.pos.x, y: s.pos.y }, z: PLATEAU_BASE + s.z, heading: s.heading },

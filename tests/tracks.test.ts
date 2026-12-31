@@ -127,11 +127,14 @@ describe('All 36 tracks flat X-intersection & racing trajectory audit', () => {
     const chem6_1 = all.find((t) => t.def.id === 'chem6-1')!;
     expect(angleDiffDeg(chem6_1.samples[0]!.heading, Math.PI)).toBeLessThan(1e-3);
 
-    // Every single one of the 36 SNES tracks starts heading NW (~180°) or NE (~90°), never SE/SW
+    // 34 ROM tracks start heading NW (180°) or NE (90°); newMojave-7 & nho-7 start E (0°) so their one-way ROM jumps align
+    const romEastStart = new Set(['newMojave-7', 'nho-7']);
     for (const track of all) {
       const deg = (((track.samples[0]!.heading * 180) / Math.PI) % 360 + 360) % 360;
-      const isNwOrNe = Math.abs(deg - 180) < 5 || Math.abs(deg - 90) < 5;
-      expect(isNwOrNe, `${track.def.id} start heading ${deg.toFixed(1)}° must be NW (180°) or NE (90°)`).toBe(true);
+      const expected = romEastStart.has(track.def.id)
+        ? Math.abs(deg) < 5 || Math.abs(deg - 360) < 5
+        : Math.abs(deg - 180) < 5 || Math.abs(deg - 90) < 5;
+      expect(expected, `${track.def.id} start heading ${deg.toFixed(1)}° must match ROM start direction`).toBe(true);
     }
 
     for (const track of all) {
