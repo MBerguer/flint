@@ -1,6 +1,7 @@
 // src/data/tracks/snesHazards.ts - 1:1 SNES 1993 per-track surface hazards transcribed from all 36 VGMaps (zero auto-injection)
 
 import { PLATEAU_BASE } from '../tuning';
+import { ROM_CONSTANTS, ROM_TRACK_META } from './romData';
 import {
   createLavaPool,
   createOilPuddle,
@@ -227,13 +228,40 @@ const FLIPPED_TO_SNES_DIR = new Set([
   'inferno-1', 'inferno-2', 'inferno-3', 'inferno-4', 'inferno-5', 'inferno-7',
 ]);
 
-/** Builds the exact SNES surface hazards for a track, snapped cleanly onto real road elevation & heading. */
+const PLANET_PUDDLE_KIND: Record<string, SurfaceHazard['kind'] | null> = {
+  chem6: null,
+  drakonis: 'slime',
+  bogmire: 'water',
+  newMojave: 'oil',
+  nho: 'snow',
+  inferno: 'lava',
+};
+
+/** Lateral lane scale derived from Obstacle.cs (6.75m / 27.1529m = 0.2486 of block width, kept inside curbs). */
+const ROM_LANE_RATIO = (ROM_CONSTANTS.OBSTACLE_LATERAL_M / ROM_CONSTANTS.BLOCK_SIZE_M) * 0.65;
+
+/** Builds the exact ROM/SNES surface hazards for a track, snapped cleanly onto real road elevation & heading. */
 export function buildSnesHazardsForTrack(track: TrackGeometry): SurfaceHazard[] {
-  const specs = SNES_TRACK_HAZARDS[track.def.id];
-  if (!specs || specs.length === 0 || track.samples.length === 0) return [];
+  if (track.samples.length === 0) return [];
+  const romMeta = ROM_TRACK_META[track.def.id];
+  const planetKey = track.def.id.split('-')[0] ?? '';
+  const puddleKind = PLANET_PUDDLE_KIND[planetKey] ?? 'oil';
+
+  // Prefer exact ROM obstacle placements (fixes 5 missing hazards + authentic 3-lane offsets from Obstacle.cs)
+  const specs: SnesHazardSpec[] = romMeta
+    ? romMeta.hazards
+        .map((h): SnesHazardSpec | null => {
+          const kind = h.kind === 'turbo' ? 'turbo' : puddleKind;
+          if (!kind) return null;
+          return { frac: h.frac, lat: h.lane * 14.4 * ROM_LANE_RATIO, kind };
+        })
+        .filter((x): x is SnesHazardSpec => x !== null)
+    : [...(SNES_TRACK_HAZARDS[track.def.id] ?? [])];
+
+  if (specs.length === 0) return [];
 
   const n = track.samples.length;
-  const flipped = FLIPPED_TO_SNES_DIR.has(track.def.id);
+  const flipped = !romMeta && FLIPPED_TO_SNES_DIR.has(track.def.id);
   const list: SurfaceHazard[] = [];
   let nextId = 1;
 
@@ -241,13 +269,13 @@ export function buildSnesHazardsForTrack(track: TrackGeometry): SurfaceHazard[] 
     const f = flipped ? (1 - spec.frac + 1) % 1 : spec.frac;
     const idx = ((Math.floor(f * n) % n) + n) % n;
     const smp = track.samples[idx];
-    if (!smp || smp.gap) continue;
+    if (!smp || smp.gap || smp.cliffVoid) continue;
     // Never drop lava/oil/slime hazards right on top of a jump/gap landing lip or X-crossing cliff/plaza
     if (spec.kind !== 'turbo' && spec.kind !== 'warp') {
       let nearJumpOrCross = false;
       for (let d = -24; d <= 24; d++) {
         const sNear = track.samples[(idx + d + n) % n];
-        if (sNear && (sNear.gap || sNear.rampLip || sNear.cliffDrop)) {
+        if (sNear && (sNear.gap || sNear.rampLip || sNear.cliffDrop || sNear.cliffVoid)) {
           nearJumpOrCross = true;
           break;
         }

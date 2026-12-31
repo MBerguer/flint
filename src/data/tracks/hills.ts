@@ -1,6 +1,7 @@
 // src/data/tracks/hills.ts - Applies exact per-track SNES 1993 elevation features (dips/baches, hills/lomaditas, waves, terraces)
 
-import { buildTrack, type Piece, type TrackGeometry } from '../../sim/track';
+import { buildTrack, TILE, type Piece, type TrackGeometry } from '../../sim/track';
+import { ROM_CONSTANTS, ROM_TRACK_META } from './romData';
 import { SNES_TRACK_ELEVATIONS, type SnesElevationFeature } from './snesElevations';
 
 function pushFlat(out: Piece[], len: number, width: number): void {
@@ -201,6 +202,83 @@ function reverseTrackDirection(track: TrackGeometry): TrackGeometry {
   return { ...track, samples: rev };
 }
 
+/** Height of 1 ROM elevation unit scaled to our TILE world units (RRR_Info.cs: 0.8 * CATHETUS / 27.1529m * TILE). */
+const ROM_HEIGHT_STEP_U = (ROM_CONSTANTS.HEIGHT_STEP_M / ROM_CONSTANTS.BLOCK_SIZE_M) * TILE;
+
+/**
+ * Applies the exact 32-point ROM elevation profile (from all_tracks.json heights[0..6])
+ * with smoothstep interpolation, damped to 0 near the start grid, gaps, and both arms of
+ * any 2D crossing so start lines stay level and X-intersections/cliff jumps remain exact.
+ */
+function applyRomElevationProfile(track: TrackGeometry, scale = 1): void {
+  const meta = ROM_TRACK_META[track.def.id];
+  if (!meta) return;
+  const prof = meta.elev;
+  const m = prof.length;
+  const s = track.samples;
+  const n = s.length;
+  if (m < 4 || n < 32) return;
+
+  // Precompute proximity mask to start line, gaps, cliff crossings, and both crossing arms
+  const mask = new Float32Array(n);
+  mask.fill(1);
+  const fadeRadius = 22;
+  const dampAt = (center: number) => {
+    for (let k = -fadeRadius; k <= fadeRadius; k++) {
+      const idx = (center + k + n) % n;
+      const w = Math.abs(k) / fadeRadius;
+      mask[idx] = Math.min(mask[idx]!, w * w * (3 - 2 * w));
+    }
+  };
+
+  for (let i = 0; i < n; i++) {
+    const smp = s[i]!;
+    if (i < 16 || i > n - 16) {
+      const d = Math.min(i, n - i);
+      mask[i] = Math.min(mask[i]!, Math.max(0, (d - 4) / 12));
+    }
+    if (smp.gap || smp.cliffDrop || smp.cliffVoid) dampAt(i);
+    // Authentic ROM rule (TrackBlock.cs): turn blocks are always flat, only straights have slopes
+    const next = s[(i + 1) % n]!;
+    let dh = Math.abs(next.heading - smp.heading);
+    if (dh > Math.PI) dh = Math.PI * 2 - dh;
+    if (dh > 0.03) mask[i] = Math.min(mask[i]!, 0.25);
+  }
+  for (let i = 0; i < n; i += 4) {
+    for (let j = i + 40; j < n; j += 4) {
+      if (n - (j - i) < 40) continue;
+      if (Math.hypot(s[i]!.pos.x - s[j]!.pos.x, s[i]!.pos.y - s[j]!.pos.y) < 6.0) {
+        dampAt(i);
+        dampAt(j);
+      }
+    }
+  }
+
+  const rawZ = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const smp = s[i]!;
+    if (smp.gap || smp.cliffVoid) continue;
+    const f = (i / n) * m;
+    const i0 = Math.floor(f) % m;
+    const i1 = (i0 + 1) % m;
+    const t = f - Math.floor(f);
+    const st = t * t * (3 - 2 * t);
+    const hRom = prof[i0]! * (1 - st) + prof[i1]! * st;
+    rawZ[i] = Math.max(-2.6, Math.min(3.2, hRom * ROM_HEIGHT_STEP_U * scale)) * mask[i]!;
+  }
+  // Smooth elevation transitions (matching flat-turn ROM blocks) to prevent sharp grade kinks in corners
+  const win = 8;
+  for (let i = 0; i < n; i++) {
+    const smp = s[i]!;
+    if (smp.gap || smp.cliffVoid) continue;
+    // Never double-stack ROM elevation on top of already-sculpted slopes/hills
+    const freeFactor = Math.abs(smp.z) < 0.15 ? 1 : 0.25;
+    let sum = 0;
+    for (let k = -win; k <= win; k++) sum += rawZ[(i + k + n) % n]!;
+    smp.z += (sum / (win * 2 + 1)) * mask[i]! * freeFactor;
+  }
+}
+
 /**
  * Applies the exact transcribed SNES 1993 elevation profile (dips/baches, hills/lomaditas,
  * rolling waves, terraces, and ramped 4-way X-intersection launch crests) and ensures
@@ -219,6 +297,7 @@ export function enrichTrackWithSnesHills(base: TrackGeometry): TrackGeometry {
   if (!features || features.length === 0) {
     const oriented = needsSnesDirectionFlip(base.samples[0]!.heading) ? reverseTrackDirection(base) : base;
     applySnesCrossingRamps(oriented);
+    applyRomElevationProfile(oriented, 1.0);
     applySnesGapMicroRamps(oriented);
     return oriented;
   }
@@ -267,6 +346,7 @@ export function enrichTrackWithSnesHills(base: TrackGeometry): TrackGeometry {
   const result = applied === 0 ? base : buildTrack({ ...base.def, pieces: sculpted });
   const oriented = needsSnesDirectionFlip(result.samples[0]!.heading) ? reverseTrackDirection(result) : result;
   applySnesCrossingRamps(oriented);
+  applyRomElevationProfile(oriented, 0.25);
   applySnesGapMicroRamps(oriented);
   return oriented;
 }
