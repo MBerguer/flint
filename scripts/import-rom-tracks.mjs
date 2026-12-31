@@ -100,6 +100,12 @@ function walkTrack(t) {
   return best;
 }
 
+const ALT_BRANCHES = {
+  'bogmire-2': { start: { row: 1, col: 2, heading: 270 }, steps: 'SSLSSSS' },
+  'newMojave-1': { start: { row: 2, col: 1, heading: 0 }, steps: 'SLS' },
+  'inferno-4': { start: { row: 3, col: 4, heading: 270 }, steps: 'SRSSS' },
+};
+
 const rom = JSON.parse(fs.readFileSync(path.join(EXTRACTED, 'tracks/all_tracks.json'), 'utf8')).tracks;
 const SAMPLES = 32;
 const entries = [];
@@ -204,6 +210,11 @@ const lines = [
   "  readonly kind: 'puddle' | 'turbo';",
   '}',
   '',
+  'export interface RomAltBranchSpec {',
+  '  readonly start: { readonly row: number; readonly col: number; readonly heading: number };',
+  '  readonly steps: string;',
+  '}',
+  '',
   'export interface RomTrackMeta {',
   '  readonly name: string;',
   '  readonly romTrack: number;',
@@ -212,6 +223,8 @@ const lines = [
   '  readonly start: { readonly row: number; readonly col: number; readonly heading: number };',
   '  /** Exact ROM tile sequence: S=straight, L/R=90deg turn, G=2-tile jump gap, C=cliff launch, X=flat crossroads. */',
   '  readonly steps: string;',
+  '  /** Optional ROM T-Junction shortcut branch (bogmire-2, newMojave-1, inferno-4). */',
+  '  readonly altBranch?: RomAltBranchSpec;',
   '  /** 32 evenly-spaced elevation deltas (ROM height units, relative to start line). */',
   '  readonly elev: readonly number[];',
   '  /** Exact ROM obstacle placements along the loop. */',
@@ -225,8 +238,12 @@ for (const e of entries) {
   const hzTyped = e.hazards
     .map((h) => `{ frac: ${h.frac}, lane: ${h.lane}, kind: '${h.kind}' }`)
     .join(', ');
+  const alt = ALT_BRANCHES[e.id];
+  const altStr = alt
+    ? `, altBranch: { start: { row: ${alt.start.row}, col: ${alt.start.col}, heading: ${alt.start.heading} }, steps: '${alt.steps}' }`
+    : '';
   lines.push(
-    `  '${e.id}': { name: '${e.name}', romTrack: ${e.romTrack}, blockCount: ${e.blockCount}, lengthM: ${e.lengthM}, start: { row: ${e.startRow}, col: ${e.startCol}, heading: ${e.startHeading} }, steps: '${e.steps}', elev: [${e.profile.join(',')}], hazards: [${hzTyped}] },`,
+    `  '${e.id}': { name: '${e.name}', romTrack: ${e.romTrack}, blockCount: ${e.blockCount}, lengthM: ${e.lengthM}, start: { row: ${e.startRow}, col: ${e.startCol}, heading: ${e.startHeading} }, steps: '${e.steps}'${altStr}, elev: [${e.profile.join(',')}], hazards: [${hzTyped}] },`,
   );
 }
 lines.push('};', '');

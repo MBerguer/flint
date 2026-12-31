@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ROM_CONSTANTS, ROM_TRACK_META } from '../src/data/tracks/romData';
 import { ROM_PLANET_PALETTES } from '../src/data/romPalettes';
 import { PLANET_TRACK_ENTRIES, getTrackForRace, getHazardsForTrack } from '../src/data/tracks/allTracks';
+import { projectOnTrack } from '../src/sim/track';
 import type { PlanetType } from '../src/sim/championship';
 
 describe('ROM track data & palettes integration (rrr-boosty/extracted)', () => {
@@ -42,5 +43,40 @@ describe('ROM track data & palettes integration (rrr-boosty/extracted)', () => {
     expect(ROM_TRACK_META['nho-6']!.hazards.length).toBe(5);
     expect(ROM_TRACK_META['inferno-5']!.hazards.length).toBe(8);
     expect(ROM_TRACK_META['inferno-7']!.hazards.length).toBe(7);
+  });
+
+  it('matches exact ROM distances, flat crossroads (bogmire-4, nho-2, inferno-1), and drivable T-Junction shortcuts', () => {
+    const countCliffs = (p: PlanetType, race: number) =>
+      getTrackForRace(p, race).samples.filter((s) => s.cliffDrop).length;
+    expect(countCliffs('bogmire', 4)).toBe(1);
+    expect(countCliffs('nho', 2)).toBe(3);
+    expect(countCliffs('inferno', 1)).toBe(1);
+    expect(countCliffs('newMojave', 1)).toBe(1);
+    expect(countCliffs('inferno', 7)).toBe(1);
+
+    // Verify all 3 ROM T-Junction shortcut tracks have drivable altBranches
+    for (const [p, race] of [['bogmire', 2], ['newMojave', 1], ['inferno', 4]] as const) {
+      const t = getTrackForRace(p, race);
+      expect(t.altBranches?.length, `${t.def.id} must have ROM altBranch shortcut`).toBe(1);
+      const br = t.altBranches![0]!;
+      const mid = br[Math.floor(br.length / 2)]!;
+      const proj = projectOnTrack(t, mid.pos);
+      expect(proj.onRoad, `${t.def.id} shortcut midpoint must project onRoad`).toBe(true);
+    }
+
+    // Verify tight ROM distance scale across all 36 tracks (ideal TILE/BLOCK_SIZE_M = 0.884; includes altBranches road)
+    for (const [id, meta] of Object.entries(ROM_TRACK_META)) {
+      const [planet, num] = id.split('-') as [PlanetType, string];
+      const t = getTrackForRace(planet, Number(num));
+      let branchLen = 0;
+      for (const br of t.altBranches ?? []) {
+        for (let k = 1; k < br.length; k++) {
+          branchLen += Math.hypot(br[k]!.pos.x - br[k - 1]!.pos.x, br[k]!.pos.y - br[k - 1]!.pos.y);
+        }
+      }
+      const ratio = (t.length + branchLen) / meta.lengthM;
+      expect(ratio, `${id} scale ${ratio.toFixed(3)} out of ROM bounds`).toBeGreaterThan(0.78);
+      expect(ratio, `${id} scale ${ratio.toFixed(3)} out of ROM bounds`).toBeLessThan(0.96);
+    }
   });
 });

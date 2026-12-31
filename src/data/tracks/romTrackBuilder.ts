@@ -1,8 +1,8 @@
 // src/data/tracks/romTrackBuilder.ts - Compiles exact 1:1 ROM 8x8 track grids into TrackGeometry
 // with exact ROM distances, flat 4-way crossroads (X), one-way cliff jumps (C), void gaps (G), and elevations.
 
-import { buildTrack, TILE, type Piece, type TrackGeometry } from '../../sim/track';
-import { ROM_CONSTANTS, ROM_TRACK_META } from './romData';
+import { buildTrack, projectOnTrack, TILE, type Piece, type TrackGeometry, type TrackSample } from '../../sim/track';
+import { ROM_CONSTANTS, ROM_TRACK_META, type RomAltBranchSpec } from './romData';
 
 const ROAD_WIDTH_TILES = 0.6;
 const ROM_HEIGHT_STEP_U = (ROM_CONSTANTS.HEIGHT_STEP_M / ROM_CONSTANTS.BLOCK_SIZE_M) * TILE;
@@ -229,6 +229,30 @@ function alignStartLineOnStartBlock(track: TrackGeometry, shift: number): TrackG
   return { ...track, samples: rotated };
 }
 
+/** Compiles an optional ROM T-Junction shortcut branch, interpolating its arc `s` and `z` cleanly between split & merge. */
+function buildAltBranch(main: TrackGeometry, spec: RomAltBranchSpec): TrackSample[] {
+  const { pieces } = compileSteps(spec.steps);
+  const branchGeo = buildTrack({
+    id: `${main.def.id}-shortcut`,
+    name: `${main.def.name} Shortcut`,
+    width: ROAD_WIDTH_TILES,
+    pieces,
+    start: { row: spec.start.row, col: spec.start.col, heading: spec.start.heading },
+  });
+  const bs = branchGeo.samples;
+  if (bs.length < 2) return bs;
+  const p0 = projectOnTrack(main, bs[0]!.pos);
+  const p1 = projectOnTrack(main, bs[bs.length - 1]!.pos);
+  let deltaS = p1.s - p0.s;
+  if (deltaS < 0) deltaS += main.length;
+  for (let i = 0; i < bs.length; i++) {
+    const t = i / (bs.length - 1);
+    bs[i]!.s = (p0.s + deltaS * t) % main.length;
+    bs[i]!.z = p0.z * (1 - t) + p1.z * t;
+  }
+  return bs;
+}
+
 /** Builds a complete TrackGeometry directly from the exact ROM 8x8 grid metadata. */
 export function buildRomTrack(id: string): TrackGeometry | null {
   const meta = ROM_TRACK_META[id];
@@ -245,5 +269,9 @@ export function buildRomTrack(id: string): TrackGeometry | null {
   applyRomCliffCrossings(raw, cliffExitS);
   applyRomElevations(raw, meta.elev, shift);
   applyRomGapMicroRamps(raw);
-  return alignStartLineOnStartBlock(raw, shift);
+  const aligned = alignStartLineOnStartBlock(raw, shift);
+  if (meta.altBranch) {
+    aligned.altBranches = [buildAltBranch(aligned, meta.altBranch)];
+  }
+  return aligned;
 }

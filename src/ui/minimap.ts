@@ -142,6 +142,43 @@ function renderSnEsMinimapLayer(ctx: CanvasRenderingContext2D, track: TrackGeome
   strokeBoundaryRange(ctx, track, 0, n, 3.6, EDGE_SHADOW);
   strokeBoundaryRange(ctx, track, 0, n, 1.4, EDGE_LIGHT);
 
+  // 1b. Draw optional ROM T-Junction shortcut branches (bogmire-2, newMojave-1, inferno-4)
+  if (track.altBranches) {
+    for (const br of track.altBranches) {
+      for (const [lw, col] of [[3.6, EDGE_SHADOW], [1.4, EDGE_LIGHT]] as const) {
+        ctx.lineWidth = lw;
+        ctx.strokeStyle = col;
+        for (const side of [-1, 1] as const) {
+          ctx.beginPath();
+          for (let i = 0; i < br.length; i++) {
+            const s = br[i]!;
+            const p = minimapPoint(track, s.pos.x, s.pos.y);
+            const nx = Math.sin(s.heading);
+            const ny = Math.cos(s.heading);
+            const px = p.x + nx * HALF_TRACK_PX * side;
+            const py = p.y + ny * HALF_TRACK_PX * side;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+      }
+      // Open the T-Junction mouths cleanly so main-road rails don't cut across the shortcut entrance/exit
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = HALF_TRACK_PX * 2 - 0.8;
+      ctx.lineCap = 'butt';
+      ctx.beginPath();
+      for (let i = 0; i < br.length; i++) {
+        const p = minimapPoint(track, br[i]!.pos.x, br[i]!.pos.y);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   // 2. Draw end-caps at real void gaps AND at one-way cliff lips (closing the green U before the cliffVoid!)
   for (const [lw, col] of [[3.6, EDGE_SHADOW], [1.4, EDGE_LIGHT]] as const) {
     ctx.lineWidth = lw;

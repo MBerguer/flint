@@ -164,6 +164,17 @@ export function kitComputeFlatCrossingMask(track: TrackGeometry): Uint8Array {
       if (i > j && Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y) < b.width / 2 + 2.5) bits |= 4;
       if (bits === 7) break;
     }
+    if (track.altBranches) {
+      for (const br of track.altBranches) {
+        for (const endIdx of [0, br.length - 1]) {
+          const ep = br[endIdx];
+          if (!ep) continue;
+          const thr = ep.width / 2 + 3.0;
+          if (Math.hypot(lx - ep.pos.x, ly - ep.pos.y) < thr) bits |= 1;
+          if (Math.hypot(rx - ep.pos.x, ry - ep.pos.y) < thr) bits |= 2;
+        }
+      }
+    }
     mask[i] = bits;
   }
   return mask;
@@ -301,6 +312,34 @@ export function kitBuildSpineMeshes(
       kitQuad(wallPos, kitAt(a, outA, a.z + curbHeight, v[0]), kitAt(a, outA, botA, v[1]),
         kitAt(b, outB, botB, v[2]), kitAt(b, outB, b.z + curbHeight, v[3]));
       kitUvQuad(wallUv, u0, u1, 0, (a.z + curbHeight - botA) / wallUvScale);
+    }
+  }
+
+  if (track.altBranches) {
+    for (const br of track.altBranches) {
+      for (let i = 0; i < br.length - 1; i++) {
+        const a = kitFrameOf(br[i]!);
+        const b = kitFrameOf(br[i + 1]!);
+        const nearEnd = i < 10 || i > br.length - 12;
+        const hwA = a.s.width / 2 - (nearEnd ? 0 : curbWidth);
+        const hwB = b.s.width / 2 - (nearEnd ? 0 : curbWidth);
+        kitAt(a, hwA, a.z + 0.01, v[0]); kitAt(a, -hwA, a.z + 0.01, v[1]);
+        kitAt(b, -hwB, b.z + 0.01, v[2]); kitAt(b, hwB, b.z + 0.01, v[3]);
+        kitQuad(roadPos, v[0]!, v[1]!, v[2]!, v[3]!);
+        for (const pt of [v[0]!, v[1]!, v[2]!, v[0]!, v[2]!, v[3]!]) roadUv.push(pt.x / roadUvScale, -pt.z / roadUvScale);
+        if (nearEnd) continue;
+        const u0 = a.s.s / wallUvScale, u1 = b.s.s / wallUvScale;
+        for (const side of [1, -1]) {
+          const outA = side * (a.s.width / 2), inA = side * (a.s.width / 2 - curbWidth);
+          const outB = side * (b.s.width / 2), inB = side * (b.s.width / 2 - curbWidth);
+          kitQuad(curbPos, kitAt(a, inA, a.z + curbHeight, v[0]), kitAt(a, outA, a.z + curbHeight, v[1]),
+            kitAt(b, outB, b.z + curbHeight, v[2]), kitAt(b, inB, b.z + curbHeight, v[3]));
+          kitUvQuad(curbUv, u0, u1, 0, 0.5);
+          kitQuad(wallPos, kitAt(a, outA, a.z + curbHeight, v[0]), kitAt(a, outA, 0, v[1]),
+            kitAt(b, outB, 0, v[2]), kitAt(b, outB, b.z + curbHeight, v[3]));
+          kitUvQuad(wallUv, u0, u1, 0, (a.z + curbHeight) / wallUvScale);
+        }
+      }
     }
   }
 

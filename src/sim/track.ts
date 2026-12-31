@@ -70,6 +70,8 @@ export interface TrackSample {
 export interface TrackGeometry {
   def: TrackDef;
   samples: TrackSample[];
+  /** Optional drivable ROM T-Junction shortcut branches (e.g. bogmire-2, newMojave-1, inferno-4). */
+  altBranches?: readonly TrackSample[][];
   length: number;
   /** distance between the end of the last piece and the start line, in world units; ~0 for a closed loop */
   closureError: number;
@@ -161,9 +163,29 @@ export function projectOnTrack(track: TrackGeometry, pos: Vec2, hint?: number): 
     // Fallback to global scan only if car was teleported far from previous track sample
     if (bestD > 400) scan(0, n - 1);
   }
-  const smp = track.samples[best]!;
-  const nx = -Math.sin(smp.heading);
-  const ny = Math.cos(smp.heading);
-  const lateral = (pos.x - smp.pos.x) * nx + (pos.y - smp.pos.y) * ny;
-  return { index: best, s: smp.s, lateral, z: smp.z, onRoad: Math.abs(lateral) <= smp.width / 2, gap: smp.gap };
+  let bestSmp = track.samples[best]!;
+  // If the track has ROM T-Junction shortcut branches, check if the car is driving on a branch
+  if (track.altBranches && track.altBranches.length > 0) {
+    for (const branch of track.altBranches) {
+      for (let k = 0; k < branch.length; k++) {
+        const bp = branch[k]!.pos;
+        const bd = (bp.x - pos.x) ** 2 + (bp.y - pos.y) ** 2;
+        if (bd < bestD) {
+          bestD = bd;
+          bestSmp = branch[k]!;
+        }
+      }
+    }
+  }
+  const nx = -Math.sin(bestSmp.heading);
+  const ny = Math.cos(bestSmp.heading);
+  const lateral = (pos.x - bestSmp.pos.x) * nx + (pos.y - bestSmp.pos.y) * ny;
+  return {
+    index: best,
+    s: bestSmp.s,
+    lateral,
+    z: bestSmp.z,
+    onRoad: Math.abs(lateral) <= bestSmp.width / 2,
+    gap: bestSmp.gap,
+  };
 }
