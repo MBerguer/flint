@@ -162,56 +162,69 @@ export function getWaterTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** New Mojave / Chem VI / BF's Slip Sauce oil slick: glossy obsidian petroleum spill with bright iridescent petrol swirls (readable even on LOW). */
+/** SNES-faithful oil slick (Chem VI / New Mojave / BF's Slip Sauce): jet-black petroleum puddle with crisp white & silver specular highlights (zero purple). */
 export function getOilTexture(): THREE.CanvasTexture {
   const cached = texCache.get('oil');
   if (cached) return cached;
   const [c, ctx] = makeCanvas(256);
 
-  // Glossy dark-indigo petrol body with bright rim so oil pops clearly over dark Chem VI asphalt even on LOW
-  traceOrganicBlob(ctx, 128, 128, 96, 3.8, 7, 0.25);
-  const base = ctx.createRadialGradient(118, 114, 12, 128, 128, 98);
-  base.addColorStop(0, '#3b2e6e');
-  base.addColorStop(0.45, '#1e1b3a');
-  base.addColorStop(0.82, '#0f1224');
-  base.addColorStop(1, '#1e293b');
+  // Subtle dark-silver sheen rim so the jet-black oil puddle reads cleanly on dark Chem VI asphalt even on LOW
+  traceOrganicBlob(ctx, 128, 128, 96, 3.8, 7, 0.24);
+  const base = ctx.createRadialGradient(124, 122, 12, 128, 128, 98);
+  base.addColorStop(0, '#101216');
+  base.addColorStop(0.55, '#07080a');
+  base.addColorStop(0.88, '#040507');
+  base.addColorStop(1, '#1a1d22');
   ctx.fillStyle = base;
   ctx.fill();
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = 'rgba(167, 139, 250, 0.92)';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(180, 188, 198, 0.72)';
   ctx.stroke();
 
-  // Bright iridescent petrol rainbow bands + crisp glossy sheen clipped inside spill
+  // Crisp SNES-style white & silver-grey liquid glare reflections clipped inside the black spill
   ctx.save();
-  traceOrganicBlob(ctx, 128, 128, 92, 3.8, 7, 0.25);
+  traceOrganicBlob(ctx, 128, 128, 90, 3.8, 7, 0.24);
   ctx.clip();
-  const swirls = [
-    [102, 98, 56, 'rgba(56, 189, 248, 0.72)'],
-    [150, 136, 62, 'rgba(192, 132, 252, 0.72)'],
-    [116, 154, 46, 'rgba(244, 114, 182, 0.62)'],
-    [148, 92, 40, 'rgba(52, 211, 153, 0.58)'],
-  ] as const;
-  for (const [sx, sy, sr, col] of swirls) {
+
+  // Soft silver-grey specular sheen pools
+  for (const [sx, sy, sr, alpha] of [[104, 108, 46, 0.28], [154, 134, 42, 0.22]] as const) {
     const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, sr);
-    sg.addColorStop(0, col);
+    sg.addColorStop(0, `rgba(226, 232, 240, ${alpha})`);
     sg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = sg;
     ctx.beginPath();
     ctx.arc(sx, sy, sr, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Crisp white-cyan glossy wet specular arcs so player spots oil instantly on dark road
-  ctx.strokeStyle = 'rgba(224, 242, 254, 0.88)';
-  ctx.lineWidth = 6;
+
+  // Sharp white specular highlights (inspired directly by the SNES twin white glare bars + silver lower rim)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+  ctx.lineWidth = 8;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(124, 124, 58, 3.35, 4.45);
+  ctx.arc(124, 126, 54, 3.4, 4.35);
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(196, 181, 253, 0.65)';
-  ctx.lineWidth = 4;
+
+  ctx.strokeStyle = 'rgba(241, 245, 249, 0.92)';
+  ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.arc(130, 132, 40, 0.3, 1.45);
+  ctx.arc(132, 128, 34, 3.6, 4.5);
   ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(203, 213, 225, 0.75)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(130, 134, 52, 0.35, 1.35);
+  ctx.stroke();
+
+  // Bright white specular glints
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(98, 96, 12, 5, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(148, 102, 8, 4, -0.35, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 
   // Separate oil droplets

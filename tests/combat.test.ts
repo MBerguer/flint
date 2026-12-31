@@ -225,4 +225,40 @@ describe('combat mechanics & events', () => {
     expect(fallingCar.grounded).toBe(true);
     expect(fallingCar.z).toBe(14);
   });
+
+  it('floor pickups are strictly money/armor and one-shot per race (never respawn)', () => {
+    const combat = createCombatState(TRACK);
+    expect(combat.pickups.every((p) => p.kind === 'money' || p.kind === 'armor')).toBe(true);
+    const first = combat.pickups[0]!;
+    const car = createCar({ pos: { x: first.pos.x, y: first.pos.y }, z: first.z, heading: 0 });
+    stepCombat(combat, [car], [testInput()], TRACK, 1 / 60);
+    expect(first.active).toBe(false);
+    // Advance 20 seconds: pickup must NEVER respawn in SNES rules
+    for (let t = 0; t < 1200; t++) stepCombat(combat, [car], [testInput()], TRACK, 1 / 60);
+    expect(first.active).toBe(false);
+  });
+
+  it('tier-1 cars (dirtDevil/marauder) jump without nitro; tier-2+ (airBlade/battleTrak/havac) nitro without jumping & missiles home gently', () => {
+    const combat = createCombatState(TRACK);
+    const jumper = createCar({ pos: { x: 0, y: 0 }, z: 14, heading: 0 }, 'dirtDevil');
+    jumper.boostCharges = 2;
+    const nitroCar = createCar({ pos: { x: 0, y: 20 }, z: 14, heading: 0 }, 'airBlade');
+    nitroCar.boostCharges = 2;
+    nitroCar.forwardCharges = 2;
+    const rival = createCar({ pos: { x: 24, y: 25 }, z: 14, heading: 0 }, 'marauder');
+
+    stepCombat(combat, [jumper, nitroCar, rival], [testInput({ boost: true }), testInput({ boost: true, fire: true }), testInput()], TRACK, 1 / 60);
+    // Jumper jumps vertically with zero horizontal nitro acceleration
+    expect(jumper.grounded).toBe(false);
+    expect(jumper.vz).toBeGreaterThan(5);
+    expect(jumper.vel.x).toBe(0);
+    // Air Blade stays grounded with nitro thrust and fires a homing missile
+    expect(nitroCar.grounded).toBe(true);
+    expect(nitroCar.vel.x).toBeGreaterThan(0);
+    const missile = combat.projectiles[0]!;
+    expect(missile.kind).toBe('missile');
+    // Step 10 ticks: missile should curve upward (+y) toward rival at y=25
+    for (let t = 0; t < 10; t++) stepCombat(combat, [jumper, nitroCar, rival], [testInput(), testInput(), testInput()], TRACK, 1 / 60);
+    expect(missile.vel.y).toBeGreaterThan(0.5);
+  });
 });

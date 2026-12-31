@@ -50,18 +50,18 @@ export function buildCombatFx(): CombatFxHandle {
   beamAuraGeo.rotateZ(Math.PI / 2);
   const beamAuraMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false });
 
-  // BF's Slip Sauce organic textured oil puddle drop (bright iridescent sheen visible even on LOW)
+  // BF's Slip Sauce jet-black oil puddle with crisp white specular glare (visible even on LOW, zero purple)
   const oilTex = getOilTexture();
   const oilPlaneGeo = new THREE.PlaneGeometry(5.0, 5.0);
   const oilPlaneMat = new THREE.MeshStandardMaterial({
     map: oilTex,
     emissiveMap: oilTex,
-    emissive: new THREE.Color(0x93c5fd),
-    emissiveIntensity: 0.72,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0.48,
     transparent: true,
     alphaTest: 0.04,
-    roughness: 0.12,
-    metalness: 0.42,
+    roughness: 0.14,
+    metalness: 0.32,
     polygonOffset: true,
     polygonOffsetFactor: -1,
   });

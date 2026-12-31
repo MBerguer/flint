@@ -7,6 +7,7 @@ import { projectOnTrack } from './track';
 import { findSafeRespawnSample } from './trackStateMachine';
 import type { SimEvent } from './events';
 import { areTeammates, type TeamMode } from './edition2027';
+import { guideHomingMissile } from './missileHoming';
 
 export type ProjectileKind = 'plasma' | 'missile' | 'beam';
 export type DropKind = 'oil' | 'mine' | 'scatter';
@@ -113,11 +114,16 @@ export function stepCombat(
     if (car.fireCooldown > 0) car.fireCooldown -= dt;
     if (car.dropCooldown > 0) car.dropCooldown -= dt;
 
-    // Forward weapon (VK Plasma Rifle / Rogue Missile / Sundog Beam per vehicle)
+    // Forward weapon (VK Plasma Rifle / homing Rogue Missile / Sundog Beam per vehicle)
     if (input.fire && car.fireCooldown <= 0 && (car.charges > 0 || car.forwardCharges > 0)) {
       car.fireCooldown = 0.5;
-      if (car.forwardCharges > 0) car.forwardCharges--;
-      else if (car.charges > 0) car.charges--;
+      if (car.forwardCharges > 0) {
+        car.forwardCharges--;
+        car.charges = car.forwardCharges;
+      } else if (car.charges > 0) {
+        car.charges--;
+        car.forwardCharges = car.charges;
+      }
 
       const fwd = { x: Math.cos(car.heading), y: Math.sin(car.heading) };
       const isMissile = car.model === 'airBlade' || car.model === 'battleTrak';
@@ -195,32 +201,36 @@ export function stepCombat(
       combat.events.push({ type: 'mine_drop', carIndex: i });
     }
 
-    // Boost (Nitro or Jump Jets per RESEARCH.md lines 459-460)
+    // Boost slot: Jump Jets (Dirt Devil & Marauder ONLY — pure jump, NO nitro!) vs Nitro (Air Blade / Battle Trak / Havac — pure nitro, NO jump!)
+    const isJumper = car.model === 'dirtDevil' || car.model === 'marauder';
     if (input.boost && car.boostCharges > 0 && car.boostTimer <= 0) {
       car.boostCharges--;
-      car.boostTimer = JUMP.NITRO_DURATION;
-      if (car.model === 'dirtDevil' || car.model === 'marauder') {
+      if (isJumper) {
         car.vz = JUMP.JET_VY;
         car.grounded = false;
+        car.boostTimer = 0.25; // brief re-trigger cooldown only (no nitro acceleration)
         combat.events.push({ type: 'jump', carIndex: i });
       } else {
+        car.boostTimer = JUMP.NITRO_DURATION;
         combat.events.push({ type: 'nitro_boost', carIndex: i });
       }
     }
 
-    // Apply active boost
+    // Apply active nitro boost (strictly for nitro-equipped vehicles; jumpers do NOT get nitro thrust)
     if (car.boostTimer > 0) {
-      car.boostTimer -= dt;
-      const fwd = { x: Math.cos(car.heading), y: Math.sin(car.heading) };
-      const boostAccel = (car.model === 'dirtDevil' || car.model === 'marauder') ? 22 : 52;
-      car.vel.x += fwd.x * boostAccel * dt;
-      car.vel.y += fwd.y * boostAccel * dt;
+      car.boostTimer = Math.max(0, car.boostTimer - dt);
+      if (!isJumper) {
+        const fwd = { x: Math.cos(car.heading), y: Math.sin(car.heading) };
+        car.vel.x += fwd.x * 52 * dt;
+        car.vel.y += fwd.y * 52 * dt;
+      }
     }
   }
 
-  // 2. Advance projectiles and check collisions
+  // 2. Advance projectiles (with gentle SNES homing for KO/Rogue Missiles) and check collisions
   for (let pIdx = combat.projectiles.length - 1; pIdx >= 0; pIdx--) {
     const p = combat.projectiles[pIdx]!;
+    guideHomingMissile(p, cars, dt, teamMode);
     p.pos.x += p.vel.x * dt;
     p.pos.y += p.vel.y * dt;
     p.life -= dt;
@@ -318,20 +328,16 @@ export function stepCombat(
     }
   }
 
-  // 4. Check pickups
+  // 4. Check floor pickups (SNES-authentic: ONLY money & armor medkits; one-shot per race, NO respawn!)
   for (const pickup of combat.pickups) {
-    if (!pickup.active) {
-      pickup.respawnTime -= dt;
-      if (pickup.respawnTime <= 0) pickup.active = true;
-      continue;
-    }
+    if (!pickup.active) continue;
     for (let i = 0; i < cars.length; i++) {
       const car = cars[i]!;
       if (car.armor <= 0) continue;
       const d = Math.hypot(pickup.pos.x - car.pos.x, pickup.pos.y - car.pos.y);
       if (d < PICKUP_TRIGGER_RADIUS) {
         pickup.active = false;
-        pickup.respawnTime = 10;
+        pickup.respawnTime = 0;
         if (pickup.kind === 'money') {
           (car as any).money = ((car as any).money ?? 0) + RACE.MONEY_BONUS;
           combat.events.push({ type: 'pickup_money', carIndex: i });
