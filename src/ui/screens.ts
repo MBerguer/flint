@@ -1,16 +1,16 @@
 import {
   DRIVERS,
   PLANET_BOSSES,
+  PLANET_ORDER,
   PLANET_RACES_COUNT,
   type ChampionshipState,
   canAdvance,
-  advanceChampionship,
 } from '../sim/championship';
-import { encodePassword } from '../sim/password';
 import type { ScreenName, ScreenManagerCallbacks } from './screenTypes';
 import { createPixelCanvas, drawHubIcon } from './portraits';
-import { applyScreenBackdrop, createDriverPortraitEl, createNpcPortraitEl } from './artAssets';
+import { applyScreenBackdrop, createDriverPortraitEl } from './artAssets';
 import { renderShopView } from './shopView';
+import { renderBay2View } from './bay2View';
 import { renderDealerView, type DealerViewHandle } from './dealerView';
 import { renderPasswordView } from './passwordView';
 import { renderOnlineView, type OnlineViewHandle } from './onlineView';
@@ -110,11 +110,12 @@ export class ScreenManager {
 
   private createCard(title: string, width = '520px', glowTitle = false): { box: HTMLElement; body: HTMLElement } {
     const box = document.createElement('div');
-    box.style.cssText = `background:rgba(8,15,30,0.88);backdrop-filter:blur(3px);border:4px outset #3b82f6;border-radius:4px;box-shadow:inset 0 0 18px rgba(0,30,80,0.85),0 0 36px rgba(0,0,0,0.92);padding:16px;width:${width};max-width:94vw;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;color:#fff;display:flex;flex-direction:column;gap:10px;text-align:center;box-sizing:border-box;`;
+    // Authentic SNES 1993 crimson-granite textured panel with beveled steel border
+    box.style.cssText = `background:radial-gradient(circle at 20% 15%,rgba(115,20,20,0.95),rgba(48,8,10,0.96) 72%,rgba(26,4,6,0.98));backdrop-filter:blur(3px);border:4px ridge #9ca3af;border-radius:4px;box-shadow:inset 0 0 22px rgba(0,0,0,0.65),0 0 38px rgba(0,0,0,0.94);padding:16px;width:${width};max-width:95vw;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;color:#fff;display:flex;flex-direction:column;gap:10px;text-align:center;box-sizing:border-box;`;
     const h = document.createElement('div');
     h.innerText = title;
     if (glowTitle) h.className = 'rnr-logo-title';
-    h.style.cssText = `font-size: ${glowTitle ? '18px' : '13px'}; font-weight: bold; color: #facc15; letter-spacing: 1px; text-shadow: 0 0 8px rgba(250, 204, 21, 0.6); text-transform: uppercase;`;
+    h.style.cssText = `font-size: ${glowTitle ? '18px' : '13px'}; font-weight: bold; color: #facc15; letter-spacing: 1px; text-shadow: 2px 2px 0 #000, 0 0 8px rgba(250, 204, 21, 0.55); text-transform: uppercase;`;
     box.appendChild(h);
 
     const body = document.createElement('div');
@@ -252,31 +253,49 @@ export class ScreenManager {
   }
 
   private renderHub(): void {
-    const { body } = this.createCard('CHAMPIONSHIP HUB', '560px');
+    const { body } = this.createCard('CHAMPIONSHIP HUB', '580px');
     const c = this.champ;
     const boss = PLANET_BOSSES[c.planet];
     const totalRaces = PLANET_RACES_COUNT[c.planet];
     const readyToAdvance = canAdvance(c);
+    const isDivA = c.division === 'A';
+    const nextPlanetIdx = PLANET_ORDER.indexOf(c.planet) + 1;
+    const nextPlanetName = nextPlanetIdx < PLANET_ORDER.length ? PLANET_ORDER[nextPlanetIdx]!.toUpperCase() : 'FINALS';
+    const goalLabel = isDivA ? `WARP TO ${nextPlanetName}` : 'PROMOTE TO DIV A';
+    const pct = Math.min(100, Math.round((c.score / Math.max(1, c.pointsNeeded)) * 100));
+
+    // Unmistakable Division Banner (Silver Qualifier for Div B vs Glowing Gold Elite Banner for Div A!)
+    const divBanner = document.createElement('div');
+    divBanner.style.cssText = isDivA
+      ? 'background:linear-gradient(90deg,#713f12,#ca8a04,#713f12);border:2px outset #fde047;border-radius:3px;padding:6px 10px;font-size:9px;color:#fef9c3;text-shadow:2px 2px 0 #000;letter-spacing:1px;'
+      : 'background:linear-gradient(90deg,#1e293b,#475569,#1e293b);border:2px outset #94a3b8;border-radius:3px;padding:5px 10px;font-size:8px;color:#e2e8f0;text-shadow:1px 1px 0 #000;letter-spacing:1px;';
+    divBanner.innerText = isDivA
+      ? `★ ${c.planet.toUpperCase()} — DIVISION A (ELITE) • GOAL: ${goalLabel} ★`
+      : `${c.planet.toUpperCase()} — DIVISION B (QUALIFIER) • GOAL: ${goalLabel}`;
+    body.appendChild(divBanner);
 
     const row = document.createElement('div');
-    row.style.cssText = 'display: flex; flex-wrap: wrap; justify-content: space-around; align-items: center; background: #0f172a; padding: 10px; border: 2px solid #334155; border-radius: 4px; gap: 8px;';
+    row.style.cssText = 'display: flex; flex-wrap: wrap; justify-content: space-around; align-items: center; background: linear-gradient(180deg,#525866 0%,#363b45 100%); padding: 10px; border: 3px outset #9ca3af; border-radius: 4px; gap: 8px; box-shadow: inset 0 0 12px rgba(0,0,0,0.45);';
 
     const p1Col = document.createElement('div');
     p1Col.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 90px;';
     p1Col.append(
       createDriverPortraitEl(c.driver.id, 72),
-      Object.assign(document.createElement('div'), { innerText: c.driver.name, style: 'font-size: 8px; color: #facc15;' }),
-      Object.assign(document.createElement('div'), { innerText: c.carModel.toUpperCase(), style: 'font-size: 7px; color: #38bdf8;' }),
+      Object.assign(document.createElement('div'), { innerText: c.driver.name, style: 'font-size: 8px; color: #facc15; text-shadow: 1px 1px 0 #000;' }),
+      Object.assign(document.createElement('div'), { innerText: c.carModel.toUpperCase(), style: 'font-size: 7px; color: #7dd3fc;' }),
     );
 
     const mid = document.createElement('div');
-    mid.style.cssText = 'font-size: 9px; text-align: center; line-height: 1.7; display: flex; flex-direction: column; gap: 2px;';
+    mid.style.cssText = 'font-size: 9px; text-align: center; line-height: 1.7; display: flex; flex-direction: column; gap: 3px; min-width: 210px; text-shadow: 1px 1px 0 #000;';
     mid.innerHTML = `
-      <div style="color: #38bdf8;">PLANET: ${c.planet.toUpperCase()} (DIV ${c.division})</div>
-      <div style="color: #4ade80;">CASH: $${c.money.toLocaleString()}</div>
-      <div style="color: #fb923c;">RACE: ${Math.min(c.raceNumber, totalRaces)} OF ${totalRaces}</div>
-      <div style="color: #cbd5e1;">POINTS: ${c.score} / NEEDED: ${c.pointsNeeded}</div>
-      ${readyToAdvance ? '<div style="color:#facc15; font-size:8px; margin-top:2px;">★ BAY 2 READY TO ADVANCE! ★</div>' : ''}
+      <div style="color: ${isDivA ? '#fde047' : '#38bdf8'};">PLANET: ${c.planet.toUpperCase()} (DIV ${c.division})</div>
+      <div style="color: #86efac;">CASH: $${c.money.toLocaleString()}</div>
+      <div style="color: #fdba74;">RACE: ${Math.min(c.raceNumber, totalRaces)} OF ${totalRaces}</div>
+      <div style="color: #f8fafc;">PTS: ${c.score} / ${c.pointsNeeded}</div>
+      <div style="width:100%;height:8px;background:#0f172a;border:1px solid #9ca3af;border-radius:3px;overflow:hidden;">
+        <div style="width:${pct}%;height:100%;background:${isDivA ? 'linear-gradient(90deg,#eab308,#fde047)' : 'linear-gradient(90deg,#0284c7,#38bdf8)'};"></div>
+      </div>
+      ${readyToAdvance ? `<div style="color:#fde047; font-size:8px; margin-top:2px;">★ BAY 2 READY: ${goalLabel}! ★</div>` : ''}
     `;
 
     const rivalCol = document.createElement('div');
@@ -322,62 +341,20 @@ export class ScreenManager {
   }
 
   private renderShop(): void {
-    const { body } = this.createCard("GORDO'S HARDWARE", '540px');
+    const { body } = this.createCard("GORDO'S HARDWARE", '590px');
     renderShopView(body, this.champ, () => { playCashRegister(); this.callbacks.onChampionshipUpdated?.(); this.render(); }, () => this.setScreen('hub'));
   }
 
   private renderBay2(): void {
-    const { body } = this.createCard('BAY 2 / CAPTAIN BRADDOCK', '520px');
-    const c = this.champ;
-    const canAdv = canAdvance(c);
-
-    const row = document.createElement('div');
-    row.style.cssText = 'display: flex; gap: 12px; align-items: center; background: #0f172a; padding: 10px; border-radius: 4px;';
-    row.appendChild(createNpcPortraitEl('braddock', 76));
-
-    const speech = document.createElement('div');
-    speech.style.cssText = 'font-size: 8px; color: #facc15; text-align: left; line-height: 1.5;';
-    speech.innerText = canAdv
-      ? `"Outstanding driving, hero! You're cleared for launch!"`
-      : `"You ain't earned the right yet! Need ${Math.max(0, c.pointsNeeded - c.score)} more points to advance."`;
-    row.appendChild(speech);
-    body.appendChild(row);
-
-    const pwdBox = document.createElement('div');
-    pwdBox.style.cssText = 'background: #090e1a; padding: 8px; font-size: 9px; color: #38bdf8; border: 1px solid #1e293b;';
-    pwdBox.innerText = `PASSWORD: ${encodePassword(c)}`;
-    body.appendChild(pwdBox);
-
-    const floydHints = [
-      "Keep your missiles primed for the corners—opponents can't dodge while sliding!",
-      "Upgrade your armor before buying fancy engines. Dead racers win zero points!",
-      "Drop mines right on the jump ramps. Sends them flying into the stratosphere!",
-      "Watch the minimap for rival positions before taking tight turns.",
-    ];
-    const hintBox = document.createElement('div');
-    hintBox.id = 'floyd-hint';
-    hintBox.style.cssText = 'background: #090e1a; border-left: 3px solid #facc15; padding: 8px 10px; font-size: 8px; text-align: left; color: #cbd5e1; line-height: 1.4;';
-    hintBox.innerHTML = `<span style="color:#facc15; font-weight:bold;">HINTS BY FLOYD:</span> "${floydHints[c.raceNumber % floydHints.length]}"`;
-    body.appendChild(hintBox);
-
-    if (canAdv) {
-      const advBtn = this.createBtn(
-        c.division === 'B' ? 'ADVANCE TO DIVISION A' : 'LAUNCH SPACE TRAVEL',
-        () => {
-          const res = advanceChampionship(c);
-          this.callbacks.onChampionshipUpdated?.();
-          if (res.status === 'promoted_division') this.setScreen('promotion');
-          else if (res.status === 'promoted_planet') this.setScreen('travel');
-          else if (res.status === 'won_game') this.setScreen('ending');
-          else if (res.status === 'replayed_division') this.setScreen('seasonEnd');
-          else this.render();
-        },
-        '#16a34a',
-      );
-      advBtn.classList.add('rnr-btn-pulse');
-      body.appendChild(advBtn);
-    }
-    body.appendChild(this.createBtn('RETURN TO HUB', () => this.setScreen('hub')));
+    const { body } = this.createCard('BAY 2 / CAPTAIN BRADDOCK', '540px');
+    renderBay2View(
+      body,
+      this.champ,
+      (l, fn, col) => this.createBtn(l, fn, col),
+      () => this.callbacks.onChampionshipUpdated?.(),
+      (s) => this.setScreen(s),
+      () => this.render(),
+    );
   }
 
   private renderPassword(): void {

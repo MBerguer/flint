@@ -2,6 +2,7 @@
 
 import {
   PLANET_BOSSES,
+  PLANET_ORDER,
   PLANET_RACES_COUNT,
   type ChampionshipState,
   type PlanetType,
@@ -30,7 +31,7 @@ function makeCard(width = '640px'): HTMLElement {
   ensureArcadeStyles();
   const box = document.createElement('div');
   box.className = 'rnr-screen-enter';
-  box.style.cssText = `background:rgba(6,11,24,0.92);border:4px outset #3b82f6;border-radius:6px;box-shadow:inset 0 0 24px rgba(0,30,80,0.9),0 0 42px rgba(0,0,0,0.95);padding:18px;width:${width};max-width:96vw;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;color:#fff;display:flex;flex-direction:column;gap:12px;text-align:center;box-sizing:border-box;font-family:'Press Start 2P',monospace;`;
+  box.style.cssText = `background:radial-gradient(circle at 20% 15%,rgba(115,20,20,0.95),rgba(48,8,10,0.96) 72%,rgba(26,4,6,0.98));border:4px ridge #9ca3af;border-radius:5px;box-shadow:inset 0 0 24px rgba(0,0,0,0.68),0 0 42px rgba(0,0,0,0.95);padding:18px;width:${width};max-width:96vw;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;color:#fff;display:flex;flex-direction:column;gap:12px;text-align:center;box-sizing:border-box;font-family:'Press Start 2P',monospace;`;
   return box;
 }
 
@@ -111,33 +112,107 @@ export function renderTravelCutscene(champ: ChampionshipState, onArrive: () => v
   };
 }
 
-/** Animated Division B -> Division A promotion fanfare cutscene. */
+/** Animated Division B -> Division A promotion fanfare cutscene with live golden badge transition. */
 export function renderPromotionCutscene(champ: ChampionshipState, onContinue: () => void): CutsceneHandle {
   playPromotionFanfare();
   const box = makeCard('580px');
   const meta = PLANET_META[champ.planet];
+  const nextIdx = PLANET_ORDER.indexOf(champ.planet) + 1;
+  const nextMeta = nextIdx < PLANET_ORDER.length ? PLANET_META[PLANET_ORDER[nextIdx]!] : null;
 
   const title = document.createElement('div');
-  title.innerText = `PROMOTED TO DIVISION A!`;
+  title.innerText = `★ PROMOTED TO DIVISION A! ★`;
   title.className = 'rnr-logo-title';
-  title.style.cssText = 'font-size: 16px; color: #facc15;';
+  title.style.cssText = 'font-size: 16px; color: #fde047; text-shadow: 2px 2px 0 #000, 0 0 14px rgba(250,204,21,0.7);';
   box.appendChild(title);
 
   const sub = document.createElement('div');
-  sub.innerText = `${meta.title} — ELITE BRACKET UNLOCKED`;
-  sub.style.cssText = 'font-size: 9px; color: #38bdf8;';
+  sub.innerText = `${meta.title} — ELITE BRACKET UNLOCKED (STEP 2 OF 2)`;
+  sub.style.cssText = 'font-size: 9px; color: #7dd3fc;';
   box.appendChild(sub);
 
+  // Live animated 16-bit promotion banner: DIV B -> ★ DIV A ★ with golden sparks
+  const canvas = document.createElement('canvas');
+  canvas.width = 520;
+  canvas.height = 110;
+  canvas.style.cssText = 'width:100%;height:110px;border:3px ridge #facc15;border-radius:4px;background:#09050a;display:block;';
+  box.appendChild(canvas);
+
+  const ctx = canvas.getContext('2d');
+  let rafId = 0;
+  const t0 = performance.now();
+  const drawFrame = (now: number) => {
+    if (!ctx) return;
+    const elapsed = (now - t0) / 1000;
+    const prog = Math.min(1, elapsed / 1.4);
+    ctx.fillStyle = '#09050c';
+    ctx.fillRect(0, 0, 520, 110);
+
+    // Golden speed-lines & celebration sparks
+    for (let i = 0; i < 24; i++) {
+      const sx = ((i * 73 + elapsed * 140) % 540) - 10;
+      const sy = (i * 31) % 104 + 3;
+      ctx.fillStyle = i % 3 === 0 ? '#fde047' : i % 3 === 1 ? '#f97316' : '#38bdf8';
+      ctx.fillRect(sx, sy, i % 2 === 0 ? 6 : 3, 2);
+    }
+
+    // Left badge: DIV B (dimmed/completed)
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(36, 30, 120, 50);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(36, 30, 120, 50);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 14px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('DIV B ✓', 96, 60);
+
+    // Animated progress arrow
+    const arrowW = Math.round(130 * prog);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(174, 51, arrowW, 8);
+    if (prog > 0.7) {
+      ctx.beginPath();
+      ctx.moveTo(304, 41);
+      ctx.lineTo(324, 55);
+      ctx.lineTo(304, 69);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Right badge: ★ DIV A ★ (glowing gold pulse)
+    const pulse = 0.85 + 0.15 * Math.sin(elapsed * 7);
+    ctx.save();
+    ctx.translate(410, 55);
+    const sc = 0.85 + 0.15 * prog + (prog >= 1 ? 0.04 * Math.sin(elapsed * 6) : 0);
+    ctx.scale(sc, sc);
+    ctx.fillStyle = `rgba(202, 138, 4, ${pulse})`;
+    ctx.fillRect(-74, -28, 148, 56);
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-74, -28, 148, 56);
+    ctx.fillStyle = '#fef9c3';
+    ctx.font = 'bold 16px monospace';
+    ctx.fillText('★ DIV A ★', 0, 6);
+    ctx.restore();
+
+    rafId = requestAnimationFrame(drawFrame);
+  };
+  rafId = requestAnimationFrame(drawFrame);
+
   const row = document.createElement('div');
-  row.style.cssText = 'display: flex; align-items: center; gap: 14px; background: #0f172a; border: 2px solid #facc15; border-radius: 4px; padding: 14px; text-align: left;';
-  row.appendChild(createDriverPortraitEl(champ.driver.id, 84));
+  row.style.cssText = 'display: flex; align-items: center; gap: 14px; background: linear-gradient(180deg,#525866,#363b45); border: 3px outset #facc15; border-radius: 4px; padding: 12px; text-align: left;';
+  row.appendChild(createDriverPortraitEl(champ.driver.id, 80));
 
   const copy = document.createElement('div');
-  copy.style.cssText = 'font-size: 8px; line-height: 1.7; color: #e2e8f0;';
+  copy.style.cssText = 'font-size: 8px; line-height: 1.7; color: #f8fafc; text-shadow: 1px 1px 0 #000;';
+  const nextGoalText = nextMeta
+    ? `Earn <span style="color:#fde047;">${champ.pointsNeeded} PTS</span> in Division A to launch the spaceship to <span style="color:#7dd3fc;">${nextMeta.title}</span>!`
+    : `Earn <span style="color:#fde047;">${champ.pointsNeeded} PTS</span> in Division A to win the Championship!`;
   copy.innerHTML = `
-    <div style="color:#4ade80;">"${champ.driver.name.toUpperCase()} DOMINATES DIVISION B!"</div>
-    <div style="margin-top:6px;">Score reset to 0. Earn <span style="color:#facc15;">${champ.pointsNeeded} PTS</span> in Division A to warp off ${meta.title}!</div>
-    <div style="color:#38bdf8; margin-top:6px;">NEW PASSWORD: ${encodePassword(champ)}</div>
+    <div style="color:#86efac;">"${champ.driver.name.toUpperCase()} CONQUERS DIVISION B!"</div>
+    <div style="margin-top:5px;">Division A starts fresh at 0 PTS (tougher bracket). ${nextGoalText}</div>
+    <div style="color:#7dd3fc; margin-top:5px;">NEW PASSWORD: ${encodePassword(champ)}</div>
   `;
   row.appendChild(copy);
   box.appendChild(row);
@@ -146,7 +221,7 @@ export function renderPromotionCutscene(champ: ChampionshipState, onContinue: ()
   btn.classList.add('rnr-btn-pulse');
   box.appendChild(btn);
 
-  return { element: box, dispose() {} };
+  return { element: box, dispose() { cancelAnimationFrame(rafId); } };
 }
 
 /** Authentic RESEARCH 1.5 season-end replay division notice (keeps money, car & upgrades). */

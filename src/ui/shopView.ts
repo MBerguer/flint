@@ -1,4 +1,4 @@
-// src/ui/shopView.ts - Gordo's Hardware Shop UI & Catalog Model
+// src/ui/shopView.ts - SNES-faithful clickable Gordo's Hardware Shop with progressive part artwork
 // Sourced strictly from docs/RESEARCH.md sections 4.2 & 4.3
 
 import type { ChampionshipState } from '../sim/championship';
@@ -10,6 +10,13 @@ import {
 } from '../sim/catalog';
 import { createNpcPortraitEl } from './artAssets';
 import { mountShopCarPreview3D } from './livePreview3d';
+import {
+  getArmamentSvg,
+  getArmorSvg,
+  getEngineSvg,
+  getShocksSvg,
+  getTiresSvg,
+} from './shopPartArt';
 
 export interface ShopCatalogItem {
   id: string;
@@ -26,8 +33,6 @@ export function getShopCatalogItems(champ: ChampionshipState): ShopCatalogItem[]
   const carDef = CAR_CATALOG.find((c) => c.id === champ.carModel) ?? CAR_CATALOG[0]!;
   const items: ShopCatalogItem[] = [];
 
-  // Section 1: Equipment / Parts Upgrades (RESEARCH lines 468-474)
-  // Armor
   const armorLvl = champ.upgrades.armor;
   const nextArmor = PARTS_UPGRADES.armor[armorLvl + 1];
   items.push({
@@ -46,7 +51,6 @@ export function getShopCatalogItems(champ: ChampionshipState): ShopCatalogItem[]
     },
   });
 
-  // Engine
   const engineLvl = champ.upgrades.engine;
   const nextEngine = PARTS_UPGRADES.engine[engineLvl + 1];
   items.push({
@@ -65,7 +69,6 @@ export function getShopCatalogItems(champ: ChampionshipState): ShopCatalogItem[]
     },
   });
 
-  // Shocks
   const shocksLvl = champ.upgrades.shocks ?? 0;
   const shocksAvailable = carDef.shocksUpgradable;
   const nextShocks = shocksAvailable ? PARTS_UPGRADES.shocks[shocksLvl + 1] : undefined;
@@ -85,7 +88,6 @@ export function getShopCatalogItems(champ: ChampionshipState): ShopCatalogItem[]
     },
   });
 
-  // Tires
   const tiresLvl = champ.upgrades.tires;
   const tiresAvailable = carDef.tiresUpgradable;
   const nextTires = tiresAvailable ? PARTS_UPGRADES.tires[tiresLvl + 1] : undefined;
@@ -105,8 +107,6 @@ export function getShopCatalogItems(champ: ChampionshipState): ShopCatalogItem[]
     },
   });
 
-  // Section 2: Armaments / Ammo Refills (RESEARCH lines 451-460)
-  // Forward weapon
   const fwdDef = Object.values(ARMAMENTS).find((a) => a.name === carDef.forwardWeapon && a.slot === 'forward');
   const fwdCharges = champ.upgrades.forward;
   const fwdCost = fwdDef?.pricePerCharge ?? 14000;
@@ -126,7 +126,6 @@ export function getShopCatalogItems(champ: ChampionshipState): ShopCatalogItem[]
     },
   });
 
-  // Drop weapon
   const dropDef = Object.values(ARMAMENTS).find((a) => a.name === carDef.dropWeapon && a.slot === 'drop');
   const dropCharges = champ.upgrades.drop;
   const dropCost = dropDef?.pricePerCharge ?? 20000;
@@ -146,7 +145,6 @@ export function getShopCatalogItems(champ: ChampionshipState): ShopCatalogItem[]
     },
   });
 
-  // Boost
   const boostDef = Object.values(ARMAMENTS).find((a) => a.name === carDef.boost && a.slot === 'boost');
   const boostCharges = champ.upgrades.boost;
   const boostCost = boostDef?.pricePerCharge ?? 6000;
@@ -170,16 +168,34 @@ export function getShopCatalogItems(champ: ChampionshipState): ShopCatalogItem[]
 }
 
 const GORDO_JOKES = [
-  '"Gordo got prime racing hardware! What you buying?"',
+  '"Gordo got prime racing hardware! Click any part to upgrade!"',
   '"Sold! Buy two more and we\'ll give you a free haircut!"',
-  '"Prime Saurion steel — bolted on tight! No refunds, no returns!"',
+  '"Prime Saurion steel — bolted on tight! No refunds!"',
   '"Heh heh! That\'ll make Shred eat your exhaust!"',
   '"Installed! Try not to blow it up on lap one, kid!"',
 ];
 let gordoJokeIdx = 0;
 
-function renderPips(level: number, max: number, filledChar: string, emptyChar: string, color: string): string {
-  return `<span style="color:${color}; letter-spacing:2px;">${filledChar.repeat(level)}</span><span style="color:#334155; letter-spacing:2px;">${emptyChar.repeat(Math.max(0, max - level))}</span>`;
+function renderPips(level: number, max: number, color: string): string {
+  return `<span style="color:${color};letter-spacing:2px;">${'■'.repeat(level)}</span><span style="color:#334155;letter-spacing:2px;">${'□'.repeat(Math.max(0, max - level))}</span>`;
+}
+
+function getItemArt(item: ShopCatalogItem, champ: ChampionshipState): string {
+  if (item.id === 'engine') return getEngineSvg(champ.upgrades.engine);
+  if (item.id === 'armor') return getArmorSvg(champ.upgrades.armor);
+  if (item.id === 'shocks') return getShocksSvg(champ.upgrades.shocks ?? 0);
+  if (item.id === 'tires') return getTiresSvg(champ.upgrades.tires);
+  return getArmamentSvg(item.id as 'forward' | 'drop' | 'boost', champ.carModel);
+}
+
+function getItemLevel(item: ShopCatalogItem, champ: ChampionshipState): number {
+  if (item.id === 'engine') return champ.upgrades.engine;
+  if (item.id === 'armor') return champ.upgrades.armor;
+  if (item.id === 'shocks') return champ.upgrades.shocks ?? 0;
+  if (item.id === 'tires') return champ.upgrades.tires;
+  if (item.id === 'forward') return champ.upgrades.forward;
+  if (item.id === 'drop') return champ.upgrades.drop;
+  return champ.upgrades.boost;
 }
 
 export function renderShopView(
@@ -188,108 +204,126 @@ export function renderShopView(
   onUpdated: () => void,
   onReturn: () => void,
 ): void {
-  // Header row with Gordo's Saurion portrait and rotating joke dialogue (RESEARCH 4.4)
-  const row = document.createElement('div');
-  row.style.cssText = 'display: flex; gap: 12px; align-items: center; background: #0f172a; border: 2px solid #1e293b; padding: 10px; border-radius: 4px;';
-  row.appendChild(createNpcPortraitEl('gordo', 76));
+  // SNES-authentic header: Gordo portrait left + beveled stone-steel info plaque right
+  const header = document.createElement('div');
+  header.style.cssText = 'display:flex;gap:10px;align-items:stretch;';
+  const portraitWrap = document.createElement('div');
+  portraitWrap.style.cssText = 'border:3px ridge #9ca3af;background:#111318;padding:2px;flex-shrink:0;display:flex;align-items:center;';
+  portraitWrap.appendChild(createNpcPortraitEl('gordo', 74));
 
-  const txt = document.createElement('div');
-  txt.style.cssText = 'font-size: 8px; color: #4ade80; text-align: left; line-height: 1.5;';
-  txt.innerText = GORDO_JOKES[gordoJokeIdx % GORDO_JOKES.length]!;
-  row.appendChild(txt);
-  body.appendChild(row);
+  const plaque = document.createElement('div');
+  plaque.style.cssText = 'flex:1;background:linear-gradient(180deg,#525866 0%,#3a3f4a 100%);border:3px outset #9ca3af;border-radius:3px;padding:8px 10px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:4px;box-shadow:inset 0 0 10px rgba(0,0,0,0.45);';
 
-  const balanceRow = document.createElement('div');
-  balanceRow.style.cssText = 'display: flex; justify-content: space-between; align-items: center; font-size: 9px; margin: 2px 0;';
-  balanceRow.innerHTML = `<span style="color:#38bdf8;">CAR: ${champ.carModel.toUpperCase()}</span><span style="color:#facc15;">CASH: $${champ.money.toLocaleString()}</span>`;
-  body.appendChild(balanceRow);
+  const statusLine = document.createElement('div');
+  statusLine.style.cssText = 'display:flex;justify-content:space-between;font-size:8px;';
+  statusLine.innerHTML = `<span style="color:#f8fafc;">${champ.carModel.toUpperCase()}</span><span style="color:#facc15;">CASH: $${champ.money.toLocaleString()}</span>`;
+
+  const inspectLine = document.createElement('div');
+  inspectLine.style.cssText = 'font-size:8px;color:#38bdf8;min-height:14px;';
+  inspectLine.innerText = 'CLICK ANY PART TILE BELOW TO UPGRADE';
+
+  const quoteLine = document.createElement('div');
+  quoteLine.style.cssText = 'font-size:7px;color:#86efac;line-height:1.4;';
+  quoteLine.innerText = GORDO_JOKES[gordoJokeIdx % GORDO_JOKES.length]!;
+
+  plaque.append(statusLine, inspectLine, quoteLine);
+  header.append(portraitWrap, plaque);
+  body.appendChild(header);
 
   mountShopCarPreview3D(body, champ);
 
-  const container = document.createElement('div');
-  container.style.cssText = 'display: flex; flex-direction: column; gap: 6px; max-height: 245px; overflow-y: auto;';
-
   const items = getShopCatalogItems(champ);
-  let lastCat: string | null = null;
-  for (const item of items) {
-    if (item.category !== lastCat) {
-      lastCat = item.category;
-      const sec = document.createElement('div');
-      sec.style.cssText = 'font-size: 7px; color: #facc15; text-align: left; margin-top: 4px; border-bottom: 1px solid #334155; padding-bottom: 3px;';
-      sec.innerText = item.category === 'parts'
-        ? 'EQUIPMENT PARTS (PERMANENT FOR THIS CAR)'
-        : 'ARMAMENTS (+1 SHOT — ALL CHARGES REFILL EVERY LAP)';
-      container.appendChild(sec);
+  const parts = items.filter((i) => i.category === 'parts');
+  const arms = items.filter((i) => i.category === 'armaments');
+
+  const buildTile = (item: ShopCatalogItem): HTMLButtonElement => {
+    const canAfford = !item.maxed && !item.disabled && champ.money >= item.cost;
+    const lvl = getItemLevel(item, champ);
+    const max = item.category === 'parts' ? 3 : MAX_ARMAMENT_CHARGES;
+
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.disabled = !canAfford;
+    tile.style.cssText = `
+      display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;
+      padding:7px 5px;border-radius:4px;font-family:inherit;text-align:center;
+      background:${item.maxed ? 'linear-gradient(180deg,#1e3a2f,#0f241c)' : canAfford ? 'linear-gradient(180deg,#2b3344,#151a24)' : 'linear-gradient(180deg,#1c1f28,#101218)'};
+      border:3px outset ${item.maxed ? '#22c55e' : canAfford ? '#facc15' : '#475569'};
+      cursor:${canAfford ? 'pointer' : 'default'};opacity:${item.disabled ? '0.45' : '1'};
+      transition:transform 0.08s, border-color 0.12s;
+    `;
+
+    const artWrap = document.createElement('div');
+    artWrap.style.cssText = 'height:46px;display:flex;align-items:center;justify-content:center;';
+    artWrap.innerHTML = getItemArt(item, champ);
+
+    const shortTitle = item.label.split(':')[0]!.replace(' (+1 shot)', '').replace(' (+1 charge)', '');
+    const nameEl = document.createElement('div');
+    nameEl.style.cssText = 'font-size:7px;color:#f8fafc;line-height:1.25;';
+    nameEl.innerText = shortTitle;
+
+    const subEl = document.createElement('div');
+    subEl.style.cssText = 'font-size:6px;color:#94a3b8;line-height:1.2;min-height:10px;';
+    subEl.innerText = item.category === 'parts'
+      ? (item.label.split(':')[1]?.trim() ?? '')
+      : `${lvl}/${max} SHOTS`;
+
+    const pipsEl = document.createElement('div');
+    pipsEl.style.cssText = 'font-size:7px;line-height:1;';
+    pipsEl.innerHTML = renderPips(lvl, max, item.category === 'parts' ? '#38bdf8' : '#f97316');
+
+    const priceEl = document.createElement('div');
+    priceEl.style.cssText = `font-size:7px;padding:2px 6px;border-radius:2px;margin-top:2px;background:${item.maxed ? '#166534' : canAfford ? '#16a34a' : '#334155'};color:${item.maxed ? '#bbf7d0' : '#fff'};`;
+    priceEl.innerText = item.maxed ? 'MAX' : item.disabled ? 'N/A' : `$${item.cost.toLocaleString()}`;
+
+    tile.append(artWrap, nameEl, subEl, pipsEl, priceEl);
+
+    tile.onmouseenter = () => {
+      inspectLine.innerText = item.maxed
+        ? `${item.label} — MAXED OUT`
+        : item.disabled
+          ? `${item.label} — ${item.detail}`
+          : `${item.detail.toUpperCase()} • COST: $${item.cost.toLocaleString()}`;
+      if (canAfford) tile.style.transform = 'scale(1.03)';
+    };
+    tile.onmouseleave = () => {
+      tile.style.transform = 'scale(1)';
+    };
+
+    if (canAfford) {
+      tile.onclick = () => {
+        item.buy();
+        gordoJokeIdx = (gordoJokeIdx + 1) % GORDO_JOKES.length;
+        if (gordoJokeIdx === 0) gordoJokeIdx = 1;
+        onUpdated();
+      };
     }
+    return tile;
+  };
 
-    const r = document.createElement('div');
-    r.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #090e1a; padding: 7px 9px; font-size: 8px; border: 1px solid #1e293b; border-radius: 3px;';
+  const partsTitle = document.createElement('div');
+  partsTitle.style.cssText = 'font-size:7px;color:#facc15;text-align:left;border-bottom:2px solid #7f1d1d;padding-bottom:2px;';
+  partsTitle.innerText = 'EQUIPMENT PARTS — CLICK TILE TO INSTALL NEXT TIER';
+  body.appendChild(partsTitle);
 
-    const info = document.createElement('div');
-    info.style.cssText = 'display: flex; flex-direction: column; gap: 3px; text-align: left;';
-    const titleSpan = document.createElement('span');
-    titleSpan.style.cssText = 'color: #f8fafc; font-weight: bold;';
-    titleSpan.innerText = item.label;
+  const partsGrid = document.createElement('div');
+  partsGrid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;';
+  for (const item of parts) partsGrid.appendChild(buildTile(item));
+  body.appendChild(partsGrid);
 
-    const pipsHtml = item.category === 'parts'
-      ? renderPips(
-          item.id === 'armor' ? champ.upgrades.armor
-            : item.id === 'engine' ? champ.upgrades.engine
-              : item.id === 'shocks' ? (champ.upgrades.shocks ?? 0)
-                : champ.upgrades.tires,
-          3, '■', '□', '#38bdf8',
-        )
-      : renderPips(
-          item.id === 'forward' ? champ.upgrades.forward
-            : item.id === 'drop' ? champ.upgrades.drop
-              : champ.upgrades.boost,
-          MAX_ARMAMENT_CHARGES, '●', '○', '#f97316',
-        );
+  const armsTitle = document.createElement('div');
+  armsTitle.style.cssText = 'font-size:7px;color:#facc15;text-align:left;border-bottom:2px solid #7f1d1d;padding-bottom:2px;margin-top:2px;';
+  armsTitle.innerText = 'ARMAMENTS — CLICK TILE FOR +1 CHARGE (REFILLS EVERY LAP)';
+  body.appendChild(armsTitle);
 
-    const subSpan = document.createElement('span');
-    subSpan.style.cssText = 'color: #94a3b8; font-size: 7px;';
-    subSpan.innerHTML = `${pipsHtml} &nbsp; ${item.detail}`;
-    info.append(titleSpan, subSpan);
+  const armsGrid = document.createElement('div');
+  armsGrid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;';
+  for (const item of arms) armsGrid.appendChild(buildTile(item));
+  body.appendChild(armsGrid);
 
-    const btn = document.createElement('button');
-    btn.style.cssText = 'padding: 6px 10px; font-family: inherit; font-size: 8px; border: 2px outset #64748b; border-radius: 3px; cursor: pointer; min-width: 82px;';
-
-    if (item.maxed) {
-      btn.innerText = 'MAX';
-      btn.style.background = '#334155';
-      btn.style.color = '#94a3b8';
-      btn.disabled = true;
-    } else if (item.disabled) {
-      btn.innerText = 'N/A';
-      btn.style.background = '#1e293b';
-      btn.style.color = '#64748b';
-      btn.disabled = true;
-    } else {
-      const canAfford = champ.money >= item.cost;
-      btn.innerText = `$${item.cost.toLocaleString()}`;
-      btn.style.background = canAfford ? '#16a34a' : '#475569';
-      btn.style.color = '#ffffff';
-      btn.disabled = !canAfford;
-      if (canAfford) {
-        btn.onclick = () => {
-          item.buy();
-          gordoJokeIdx = (gordoJokeIdx + 1) % GORDO_JOKES.length;
-          if (gordoJokeIdx === 0) gordoJokeIdx = 1;
-          onUpdated();
-        };
-      }
-    }
-
-    r.append(info, btn);
-    container.appendChild(r);
-  }
-
-  body.appendChild(container);
-
-  // Return button
   const returnBtn = document.createElement('button');
   returnBtn.innerText = 'RETURN TO HUB';
-  returnBtn.style.cssText = 'margin-top: 8px; padding: 10px; font-family: inherit; font-size: 9px; background: #dc2626; color: #fff; border: 3px outset #f87171; border-radius: 4px; cursor: pointer; width: 100%;';
+  returnBtn.style.cssText = 'margin-top:4px;padding:10px;font-family:inherit;font-size:9px;background:#b91c1c;color:#fff;border:3px outset #fca5a5;border-radius:4px;cursor:pointer;width:100%;';
   returnBtn.onclick = onReturn;
   body.appendChild(returnBtn);
 }
